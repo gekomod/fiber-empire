@@ -60,10 +60,146 @@ func _process(delta: float) -> void:
         _save_game()
         _refresh_hud()
 
+var game_started := false
+var menu_layer: CanvasLayer
+var settings_panel: PanelContainer
+
 func _ready() -> void:
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    _show_main_menu()
+
+func _show_main_menu() -> void:
+    if menu_layer != null and is_instance_valid(menu_layer):
+        menu_layer.queue_free()
+    menu_layer = CanvasLayer.new()
+    menu_layer.layer = 20
+    add_child(menu_layer)
+    var root := Control.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    menu_layer.add_child(root)
+    var background := ColorRect.new()
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    background.color = Color(0.025, 0.055, 0.095, 1.0)
+    root.add_child(background)
+    var accent := ColorRect.new()
+    accent.color = Color(0.04, 0.42, 0.72, 1.0)
+    accent.anchor_left = 0.0
+    accent.anchor_right = 0.012
+    accent.anchor_bottom = 1.0
+    root.add_child(accent)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.add_child(center)
+    var content := VBoxContainer.new()
+    content.custom_minimum_size = Vector2(430, 0)
+    content.add_theme_constant_override("separation", 14)
+    center.add_child(content)
+    var brand := Label.new()
+    brand.text = "FIBER EMPIRE"
+    brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    brand.add_theme_font_size_override("font_size", 42)
+    brand.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+    content.add_child(brand)
+    var subtitle := Label.new()
+    subtitle.text = "ZBUDUJ WŁASNEGO OPERATORA ŚWIATŁOWODOWEGO"
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size", 13)
+    subtitle.add_theme_color_override("font_color", Color(0.42, 0.72, 0.91))
+    content.add_child(subtitle)
+    var spacer := Control.new()
+    spacer.custom_minimum_size.y = 24
+    content.add_child(spacer)
+    var new_game := Button.new()
+    new_game.text = "NOWA GRA"
+    new_game.custom_minimum_size = Vector2(0, 58)
+    new_game.pressed.connect(_start_new_game)
+    content.add_child(new_game)
+    var continue_game := Button.new()
+    continue_game.text = "KONTYNUUJ"
+    continue_game.custom_minimum_size = Vector2(0, 58)
+    var save := ConfigFile.new()
+    continue_game.disabled = save.load("user://fiber_empire_save.cfg") != OK
+    continue_game.pressed.connect(_continue_game)
+    content.add_child(continue_game)
+    var settings := Button.new()
+    settings.text = "USTAWIENIA"
+    settings.custom_minimum_size = Vector2(0, 52)
+    settings.pressed.connect(_show_settings)
+    content.add_child(settings)
+    var quit := Button.new()
+    quit.text = "ZAMKNIJ"
+    quit.custom_minimum_size = Vector2(0, 52)
+    quit.pressed.connect(func(): get_tree().quit())
+    content.add_child(quit)
+    var version := Label.new()
+    version.text = "FIBERNET  •  WERSJA 0.3"
+    version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    version.add_theme_color_override("font_color", Color(0.45, 0.55, 0.65))
+    content.add_child(version)
+
+func _show_settings() -> void:
+    if settings_panel != null and is_instance_valid(settings_panel):
+        settings_panel.queue_free()
+    settings_panel = PanelContainer.new()
+    settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+    settings_panel.position = Vector2(-210, -125)
+    settings_panel.custom_minimum_size = Vector2(420, 250)
+    menu_layer.add_child(settings_panel)
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 14)
+    settings_panel.add_child(box)
+    var title := Label.new()
+    title.text = "USTAWIENIA"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 24)
+    box.add_child(title)
+    var controls := Label.new()
+    controls.text = "STEROWANIE\\nAndroid: joystick + przyciski ekranowe\\nKomputer: WASD / strzałki + mysz"
+    controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    box.add_child(controls)
+    var back := Button.new()
+    back.text = "POWRÓT"
+    back.pressed.connect(func(): settings_panel.queue_free())
+    box.add_child(back)
+
+func _start_new_game() -> void:
+    money = 12500
+    customers = 12
+    mission_done = false
+    mission_stage = 0
+    contract_index = 1
+    side_contract_active = false
+    side_contract_stage = 0
+    cabinet_count = 0
+    employee_count = 1
+    fleet_level = 1
+    olt_level = 0
+    headquarters_built = false
+    headquarters_city = 0
+    current_city = 0
+    unlocked_cities = [true, false, false]
+    growth_missions_claimed = [false, false, false]
+    repair_active = false
+    repair_stage = 0
+    selected_package = 0
+    package_customers = [12, 0, 0, 0]
+    var save := ConfigFile.new()
+    save.save("user://fiber_empire_save.cfg")
+    _launch_game(false)
+
+func _continue_game() -> void:
+    _launch_game(true)
+
+func _launch_game(load_saved_game: bool) -> void:
+    if game_started:
+        return
+    game_started = true
+    if menu_layer != null:
+        menu_layer.queue_free()
     _create_world()
     _create_player()
-    _load_game()
+    if load_saved_game:
+        _load_game()
     player.global_position = Vector3(CITY_ORIGINS[current_city], 0, 12)
     _restore_company_assets()
     _create_hud()
