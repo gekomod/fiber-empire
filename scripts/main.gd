@@ -446,6 +446,13 @@ func _create_world() -> void:
     _box("Krawężnik prawy", Vector3(4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
     for z in range(-42, 48, 8):
         _box("Linia drogowa", Vector3(0, 0.005, z), Vector3(0.14, 0.025, 3.2), Color(0.91, 0.84, 0.57))
+    _detail_box("Linia krawędziowa lewa", Vector3(-3.55, 0.006, 0), Vector3(0.055, 0.018, 100), Color(0.72, 0.75, 0.72))
+    _detail_box("Linia krawędziowa prawa", Vector3(3.55, 0.006, 0), Vector3(0.055, 0.018, 100), Color(0.72, 0.75, 0.72))
+    for z in [-30.0, -4.0, 22.0]:
+        _road_manhole(Vector3(2.55, 0.012, z))
+    for z in [-34.0, -10.0, 14.0, 38.0]:
+        _road_drain(Vector3(-3.72, 0.08, z))
+        _road_drain(Vector3(3.72, 0.08, z))
     for z in range(-38, 43, 16):
         _street_light(Vector3(-5.6, 0, float(z)))
         _street_light(Vector3(5.6, 0, float(z)))
@@ -469,6 +476,57 @@ func _create_world() -> void:
     _tree(Vector3(-16, 0, 22))
     _tree(Vector3(17, 0, 30))
     _box("Szpula światłowodu", Vector3(7.5, 0.65, 7), Vector3(1.3, 1.3, 1.0), Color(0.58, 0.34, 0.15))
+
+func _detail_box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node = null) -> MeshInstance3D:
+    var part := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    part.mesh = mesh
+    part.position = pos
+    part.name = label
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.78
+    material.metallic = 0.18
+    part.material_override = material
+    var target_parent: Node = self if parent == null else parent
+    target_parent.add_child(part)
+    return part
+
+func _road_manhole(pos: Vector3) -> void:
+    var rim := MeshInstance3D.new()
+    var rim_mesh := CylinderMesh.new()
+    rim_mesh.top_radius = 0.47
+    rim_mesh.bottom_radius = 0.47
+    rim_mesh.height = 0.035
+    rim.mesh = rim_mesh
+    rim.position = pos
+    var rim_material := StandardMaterial3D.new()
+    rim_material.albedo_color = Color(0.19, 0.22, 0.23)
+    rim_material.metallic = 0.68
+    rim_material.roughness = 0.42
+    rim.material_override = rim_material
+    add_child(rim)
+    var cover := MeshInstance3D.new()
+    var cover_mesh := CylinderMesh.new()
+    cover_mesh.top_radius = 0.405
+    cover_mesh.bottom_radius = 0.405
+    cover_mesh.height = 0.026
+    cover.mesh = cover_mesh
+    cover.position = pos + Vector3(0, 0.022, 0)
+    var cover_material := StandardMaterial3D.new()
+    cover_material.albedo_color = Color(0.31, 0.34, 0.34)
+    cover_material.metallic = 0.42
+    cover_material.roughness = 0.72
+    cover.material_override = cover_material
+    add_child(cover)
+    for offset in [-0.2, -0.1, 0.0, 0.1, 0.2]:
+        _detail_box("Szczelina włazu", pos + Vector3(0, 0.04, offset), Vector3(0.48, 0.008, 0.018), Color(0.09, 0.11, 0.12))
+
+func _road_drain(pos: Vector3) -> void:
+    _detail_box("Rama wpustu ulicznego", pos, Vector3(0.48, 0.055, 0.82), Color(0.2, 0.23, 0.24))
+    for index in range(7):
+        _detail_box("Żeliwna krata wpustu", pos + Vector3(-0.19 + float(index) * 0.063, 0.032, 0), Vector3(0.025, 0.012, 0.7), Color(0.075, 0.09, 0.1))
 
 func _box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node = null) -> MeshInstance3D:
     var mesh_instance := MeshInstance3D.new()
