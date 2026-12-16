@@ -107,8 +107,8 @@ func _fiber_hq_and_tower() -> void:
     var step_mat := _mat(Color(0.48, 0.52, 0.53), 0.88, 0.04)
     for step in range(3):
         var stair := BoxMesh.new()
-        stair.size = Vector3(3.35 + float(step) * 0.42, 0.14, 0.42)
-        _part(hq, stair, Vector3(0, 0.07 + float(step) * 0.14, -4.82 - float(step) * 0.40), step_mat)
+        stair.size = Vector3(4.19 - float(step) * 0.42, 0.14, 0.42)
+        _part(hq, stair, Vector3(0, 0.07 + float(2 - step) * 0.14, -5.62 + float(step) * 0.40), step_mat)
     for side in [-1.0, 1.0]:
         var canopy_post := CylinderMesh.new()
         canopy_post.top_radius = 0.045
