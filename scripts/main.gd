@@ -449,7 +449,8 @@ func _create_world() -> void:
     add_child(sun)
 
     _box("Trawa", Vector3(0, -0.35, 0), Vector3(100, 0.5, 100), Color(0.24, 0.43, 0.23))
-    _box("Asfalt", Vector3(0, -0.07, 0), Vector3(8, 0.12, 100), Color(0.13, 0.15, 0.17))
+    var asphalt := _box("Asfalt", Vector3(0, -0.07, 0), Vector3(8, 0.12, 100), Color(0.13, 0.15, 0.17))
+    asphalt.material_override = _asphalt_material()
     _box("Chodnik lewy", Vector3(-5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
     _box("Chodnik prawy", Vector3(5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
     _box("Krawężnik lewy", Vector3(-4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
@@ -541,6 +542,36 @@ func _pedestrian_crossing(center_z: float) -> void:
     for side in [-1.0, 1.0]:
         for tactile_index in range(5):
             _detail_box("Wypustka płyty ostrzegawczej", Vector3(side * 3.35, 0.04, center_z - 1.0 + float(tactile_index) * 0.5), Vector3(0.22, 0.035, 0.08), Color(0.83, 0.77, 0.62))
+
+func _asphalt_material() -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 world_position;
+void vertex() {
+    world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+void fragment() {
+    vec2 p = world_position.xz * 3.2;
+    float grain = hash21(floor(p));
+    float fine_grain = hash21(floor(p * 5.7));
+    float variation = (grain - 0.5) * 0.075 + (fine_grain - 0.5) * 0.035;
+    float broad = sin(world_position.x * 0.7 + sin(world_position.z * 0.18)) * 0.012;
+    vec3 asphalt = vec3(0.105, 0.119, 0.132) + vec3(variation + broad);
+    ALBEDO = asphalt;
+    ROUGHNESS = 0.97;
+    METALLIC = 0.0;
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    return material
 
 func _detail_box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node = null) -> MeshInstance3D:
     var part := MeshInstance3D.new()
