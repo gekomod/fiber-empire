@@ -328,7 +328,7 @@ func _create_hud() -> void:
     company_panel = PanelContainer.new()
     company_panel.set_anchors_preset(Control.PRESET_CENTER)
     company_panel.position = Vector2(-230, -190)
-    company_panel.custom_minimum_size = Vector2(460, 380)
+    company_panel.custom_minimum_size = Vector2(460, 520)
     company_panel.visible = false
     layer.add_child(company_panel)
     var company_box := VBoxContainer.new()
@@ -360,6 +360,14 @@ func _create_hud() -> void:
     olt_buy.text = "ROZBUDUJ OLT  •  12 000 zł / poziom"
     olt_buy.pressed.connect(_upgrade_olt)
     company_box.add_child(olt_buy)
+    var package_title := Label.new()
+    package_title.text = "PAKIETY DLA NOWYCH ABONENTÓW"
+    company_box.add_child(package_title)
+    for package_id in range(PACKAGE_NAMES.size()):
+        var package_button := Button.new()
+        package_button.text = PACKAGE_NAMES[package_id] + "  •  " + str(PACKAGE_PRICES[package_id]) + " zł/mies."
+        package_button.pressed.connect(_select_package.bind(package_id))
+        company_box.add_child(package_button)
     var close_company := Button.new()
     close_company.text = "ZAMKNIJ"
     close_company.pressed.connect(func(): company_panel.visible = false)
@@ -422,6 +430,7 @@ func _on_interact() -> void:
             mission_done = true
             mission_marker.visible = false
             customers += 1
+            package_customers[selected_package] += 1
             money += 450
             mission_label.text = "ZLECENIE UKOŃCZONE  ✓\\nKlient podłączony do FiberNet! +450 zł"
             status_label.text = "Nowy abonent aktywny. Przychody firmy wzrosły."
@@ -450,6 +459,8 @@ func _save_game() -> void:
     save.set_value("company", "fleet_level", fleet_level)
     save.set_value("company", "olt_level", olt_level)
     save.set_value("company", "headquarters_built", headquarters_built)
+    save.set_value("company", "selected_package", selected_package)
+    save.set_value("company", "package_customers", package_customers)
     save.save("user://fiber_empire_save.cfg")
 
 func _load_game() -> void:
@@ -468,6 +479,13 @@ func _load_game() -> void:
     fleet_level = int(save.get_value("company", "fleet_level", fleet_level))
     olt_level = int(save.get_value("company", "olt_level", olt_level))
     headquarters_built = bool(save.get_value("company", "headquarters_built", headquarters_built))
+    selected_package = clampi(int(save.get_value("company", "selected_package", selected_package)), 0, 3)
+    if save.has_section_key("company", "package_customers"):
+        package_customers = save.get_value("company", "package_customers", package_customers)
+    else:
+        package_customers = [customers, 0, 0, 0]
+    if package_customers.size() != 4:
+        package_customers = [customers, 0, 0, 0]
     if side_contract_active:
         _prepare_side_contract_target()
 
@@ -627,6 +645,7 @@ func _on_side_contract_interact() -> void:
         side_contract_stage = 0
         contract_index += 1
         customers += 1
+        package_customers[selected_package] += 1
         var contract_reward := 850 + (employee_count - 1) * 50 + (fleet_level - 1) * 75
         money += contract_reward
         mission_marker.visible = false
@@ -649,4 +668,5 @@ func _on_climb() -> void:
         return
     player.begin_climb(mission_pole)
     status_label.text = "Wchodzisz na słup. Zabezpiecz stanowisko i przygotuj kabel."
-\nfunc _passive_income_per_minute() -> int:\n    var income := 0\n    for package_id in range(package_customers.size()):\n        income += int(package_customers[package_id]) * (PACKAGE_INCOME_TICK[package_id] + olt_level)\n    return income\n\nfunc _select_package(package_id: int) -> void:\n    selected_package = clampi(package_id, 0, PACKAGE_NAMES.size() - 1)\n    status_label.text = "Nowi abonenci będą otrzymywać pakiet " + PACKAGE_NAMES[selected_package] + " za " + str(PACKAGE_PRICES[selected_package]) + " zł miesięcznie."\n    _save_game()\n    _refresh_hud()\n
+
+func _passive_income_per_minute() -> int:\n    var income := 0\n    for package_id in range(package_customers.size()):\n        income += int(package_customers[package_id]) * (PACKAGE_INCOME_TICK[package_id] + olt_level)\n    return income\n\nfunc _select_package(package_id: int) -> void:\n    selected_package = clampi(package_id, 0, PACKAGE_NAMES.size() - 1)\n    status_label.text = "Nowi abonenci będą otrzymywać pakiet " + PACKAGE_NAMES[selected_package] + " za " + str(PACKAGE_PRICES[selected_package]) + " zł miesięcznie."\n    _save_game()\n    _refresh_hud()\n
