@@ -36,7 +36,7 @@ func _ready() -> void:
         mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu jest już gotowy."
     if side_contract_active:
         mission_marker.visible = true
-        mission_marker.position = side_contract_house + Vector3(0, 0.06, -3.2)
+        mission_marker.position = (side_contract_target if side_contract_stage == 0 else side_contract_house + Vector3(0, 0, -3.2)) + Vector3(0, 0.06, 0)
         contract_button.text = "ZLECENIE AKTYWNE"
     elif mission_stage > 0:
         mission_label.text = "WZNÓW ZADANIE  •  Etap " + str(mission_stage) + "/3\\nWróć do oznaczonego słupa i kontynuuj pracę."
@@ -71,6 +71,7 @@ func _create_world() -> void:
         _house(Vector3(11, 0, z + 4), Color(0.73, 0.76, 0.68))
         _pole(Vector3(5.8, 0, z))
         _pole(Vector3(5.8, 0, z - 7.0))
+        _distribution_cabinet(Vector3(5.8, 0, z + 2.2))
         _cable(Vector3(5.8, 7.0, z), Vector3(5.8, 7.0, z - 7.0), Color(0.035, 0.035, 0.04))
 
     _van(Vector3(-4.3, 0, 5))
@@ -143,6 +144,14 @@ func _pole(pos: Vector3) -> void:
         step.position = pos + Vector3(0, 0.55 + float(rung) * 0.56, 0.24)
         step.material_override = ladder_mat
         add_child(step)
+
+func _distribution_cabinet(pos: Vector3) -> void:
+    _box("Szafka dystrybucyjna FTTH", pos + Vector3(0, 1.0, 0), Vector3(1.0, 1.8, 0.72), Color(0.42, 0.48, 0.53))
+    _box("Drzwi szafki FTTH", pos + Vector3(0, 1.0, -0.38), Vector3(0.88, 1.58, 0.06), Color(0.25, 0.31, 0.36))
+    _box("Panel portów optycznych", pos + Vector3(0, 1.12, -0.42), Vector3(0.62, 0.34, 0.035), Color(0.08, 0.11, 0.14))
+    for port in range(6):
+        _box("Port FTTH " + str(port + 1), pos + Vector3(-0.23 + float(port) * 0.092, 1.12, -0.45), Vector3(0.045, 0.055, 0.025), Color(0.1, 0.75, 0.32))
+    _box("Oznaczenie FiberNet", pos + Vector3(0, 1.72, -0.42), Vector3(0.52, 0.12, 0.025), Color(0.05, 0.35, 0.85))
 
 func _cable(a: Vector3, b: Vector3, color: Color) -> void:
     var mesh_instance := MeshInstance3D.new()
@@ -390,8 +399,8 @@ func _on_contract_button() -> void:
     side_contract_stage = 0
     _prepare_side_contract_target()
     mission_marker.visible = true
-    mission_marker.position = side_contract_house + Vector3(0, 0.06, -3.2)
-    mission_label.text = "NOWY KONTRAKT  •  Przyłącze FTTH nr " + str(contract_index) + "\nZamontuj ONT u kolejnego abonenta."
+    mission_marker.position = side_contract_target + Vector3(0, 0.06, 0)
+    mission_label.text = "KONTRAKT FTTH  •  Etap 1/3\nPodejdź do szafki i przygotuj port optyczny."
     status_label.text = "Przyjęto zlecenie. Oznaczony dom czeka na instalację."
     contract_button.text = "ZLECENIE AKTYWNE"
     _save_game()
@@ -399,23 +408,31 @@ func _on_contract_button() -> void:
 func _prepare_side_contract_target() -> void:
     var house_z := -28.0 + float((contract_index % 5)) * 11.0
     side_contract_house = Vector3(-10.0, 0.0, house_z)
-    side_contract_target = Vector3(5.8, 0.0, house_z)
+    side_contract_target = Vector3(5.8, 0.0, house_z + 2.2)
 
 func _on_side_contract_interact() -> void:
     if not side_contract_active:
         status_label.text = "Tablica kontraktów: przyjmij NOWE ZLECENIE."
         return
-    var distance := Vector2(player.global_position.x - side_contract_house.x, player.global_position.z - (side_contract_house.z - 3.2)).length()
+    var target_position := side_contract_target if side_contract_stage == 0 else side_contract_house + Vector3(0, 0, -3.2)
+    var distance := Vector2(player.global_position.x - target_position.x, player.global_position.z - target_position.z).length()
     if distance > 4.5:
-        status_label.text = "Podejdź do oznaczonego domu. Odległość: " + str(snapped(distance, 0.1)) + " m"
+        status_label.text = "Podejdź do oznaczonego punktu. Odległość: " + str(snapped(distance, 0.1)) + " m"
         return
     if side_contract_stage == 0:
+        _box("Splitter optyczny kontrakt " + str(contract_index), side_contract_target + Vector3(0, 1.42, -0.48), Vector3(0.52, 0.42, 0.18), Color(0.12, 0.18, 0.24))
+        _box("Port aktywny kontrakt " + str(contract_index), side_contract_target + Vector3(0.2, 1.42, -0.59), Vector3(0.07, 0.08, 0.025), Color(0.1, 0.9, 0.38))
+        side_contract_stage = 1
+        mission_marker.position = side_contract_house + Vector3(0, 0.06, -3.2)
+        mission_label.text = "KONTRAKT FTTH  •  Etap 2/3\\nPort przygotowany. Wykonaj przyłącze do domu."
+        status_label.text = "Port optyczny przygotowany. Przejdź do wskazanego domu."
+    elif side_contract_stage == 1:
         _box("ONT abonenta " + str(contract_index), side_contract_house + Vector3(0.0, 1.65, -3.42), Vector3(0.42, 0.55, 0.16), Color(0.78, 0.82, 0.86))
         _box("Kontrolka ONT " + str(contract_index), side_contract_house + Vector3(0.0, 1.72, -3.52), Vector3(0.12, 0.08, 0.025), Color(0.1, 0.9, 0.38))
-        _cable(side_contract_target + Vector3(0, 7.0, 0), side_contract_house + Vector3(0, 5.2, -3.2), Color(0.035, 0.035, 0.04))
-        side_contract_stage = 1
-        mission_label.text = "KONTRAKT FTTH  •  Aktywacja ONT\nSprawdź sygnał i aktywuj usługę klienta."
-        status_label.text = "ONT zamontowany. Wykonaj test i aktywuj abonenta."
+        _cable(side_contract_target + Vector3(0, 1.5, -0.5), side_contract_house + Vector3(0, 2.0, -3.2), Color(0.035, 0.035, 0.04))
+        side_contract_stage = 2
+        mission_label.text = "KONTRAKT FTTH  •  Etap 3/3\\nONT zamontowany. Wykonaj pomiar i aktywuj usługę."
+        status_label.text = "ONT zamontowany. Pozostał test i aktywacja abonenta."
     else:
         side_contract_active = false
         side_contract_stage = 0
@@ -424,8 +441,8 @@ func _on_side_contract_interact() -> void:
         money += 650
         mission_marker.visible = false
         contract_button.text = "NOWE ZLECENIE"
-        mission_label.text = "KONTRAKT ZAKOŃCZONY  ✓\nNowy abonent podłączony. Premia: 650 zł."
-        status_label.text = "Usługa aktywna. Możesz przyjąć następny kontrakt."
+        mission_label.text = "KONTRAKT ZAKOŃCZONY  ✓\\nNowy abonent podłączony. Premia: 650 zł."
+        status_label.text = "Pomiar poprawny. Usługa aktywna. Możesz przyjąć następny kontrakt."
     _save_game()
     _refresh_hud()
 
