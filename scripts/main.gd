@@ -41,6 +41,7 @@ func _ready() -> void:
     _create_world()
     _create_player()
     _load_game()
+    _restore_company_assets()
     _create_hud()
     _refresh_hud()
     if mission_stage >= 3 and not mission_done:
@@ -451,6 +452,11 @@ func _load_game() -> void:
     if side_contract_active:
         _prepare_side_contract_target()
 
+func _restore_company_assets() -> void:
+    for i in range(cabinet_count):
+        var z := -36.0 + float(i % 9) * 9.0
+        _distribution_cabinet(Vector3(8.5, 0, z))
+
 func _toggle_company_panel() -> void:
     company_panel.visible = not company_panel.visible
     _refresh_hud()
@@ -463,7 +469,7 @@ func _buy_cabinet() -> void:
     money -= cost
     cabinet_count += 1
     var z := -36.0 + float((cabinet_count - 1) % 9) * 9.0
-    _distribution_cabinet(Vector3(5.8, 0, z))
+    _distribution_cabinet(Vector3(8.5, 0, z))
     status_label.text = "Zbudowano nową szafę FTTH. Sieć zyskała kolejny punkt dystrybucyjny."
     _save_game()
     _refresh_hud()
@@ -565,10 +571,11 @@ func _on_side_contract_interact() -> void:
         side_contract_stage = 0
         contract_index += 1
         customers += 1
-        money += 850
+        var contract_reward := 850 + (employee_count - 1) * 50 + (fleet_level - 1) * 75
+        money += contract_reward
         mission_marker.visible = false
         contract_button.text = "NOWE ZLECENIE"
-        mission_label.text = "KONTRAKT ZAKOŃCZONY  ✓\\nSpaw i pomiar poprawne. Premia: 850 zł."
+        mission_label.text = "KONTRAKT ZAKOŃCZONY  ✓\\nSpaw i pomiar poprawne. Premia: " + str(contract_reward) + " zł."
         status_label.text = "Usługa aktywna. Możesz przyjąć następny kontrakt."
     _save_game()
     _refresh_hud()
