@@ -27,6 +27,8 @@ var right_arm_pivot: Node3D
 var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var gait_phase := 0.0
+var work_animation_time := 0.0
+var work_animation_kind := ""
 
 func _material(color: Color, roughness_value: float = 0.72, metallic_value: float = 0.0) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()
@@ -186,8 +188,26 @@ func _build_character() -> void:
     tool_bag.size = Vector3(0.34, 0.34, 0.18)
     _mesh_part(visual_root, tool_bag, Vector3(0, 1.12, 0.31), navy_light)
 
+func play_work_animation(kind: String) -> void:
+    work_animation_kind = kind
+    work_animation_time = 0.0
+
 func _animate_character(delta: float) -> void:
     var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    if work_animation_time < 1.65 and work_animation_kind != "":
+        work_animation_time += delta
+        var phase := clampf(work_animation_time / 1.65, 0.0, 1.0)
+        var pulse := sin(phase * PI * 4.0)
+        left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, -1.05 + pulse * 0.12, delta * 9.0)
+        right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, -1.18 - pulse * 0.16, delta * 9.0)
+        left_arm_pivot.rotation.z = lerpf(left_arm_pivot.rotation.z, 0.18, delta * 8.0)
+        right_arm_pivot.rotation.z = lerpf(right_arm_pivot.rotation.z, -0.18, delta * 8.0)
+        left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, -0.08, delta * 6.0)
+        right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, 0.08, delta * 6.0)
+        visual_root.position.y = sin(phase * PI) * 0.035
+        if work_animation_time >= 1.65:
+            work_animation_kind = ""
+        return
     if climbing:
         gait_phase += delta * 7.0
         left_arm_pivot.rotation.x = -0.85 + sin(gait_phase) * 0.22
