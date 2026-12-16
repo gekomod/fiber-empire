@@ -451,8 +451,10 @@ func _create_world() -> void:
     _box("Trawa", Vector3(0, -0.35, 0), Vector3(100, 0.5, 100), Color(0.24, 0.43, 0.23))
     var asphalt := _box("Asfalt", Vector3(0, -0.07, 0), Vector3(8, 0.12, 100), Color(0.13, 0.15, 0.17))
     asphalt.material_override = _asphalt_material()
-    _box("Chodnik lewy", Vector3(-5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
-    _box("Chodnik prawy", Vector3(5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
+    var sidewalk_left := _box("Chodnik lewy", Vector3(-5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
+    sidewalk_left.material_override = _concrete_material()
+    var sidewalk_right := _box("Chodnik prawy", Vector3(5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
+    sidewalk_right.material_override = _concrete_material()
     _box("Krawężnik lewy", Vector3(-4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
     _box("Krawężnik prawy", Vector3(4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
     for z in range(-42, 48, 8):
@@ -566,6 +568,37 @@ void fragment() {
     vec3 asphalt = vec3(0.105, 0.119, 0.132) + vec3(variation + broad);
     ALBEDO = asphalt;
     ROUGHNESS = 0.97;
+    METALLIC = 0.0;
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    return material
+
+func _concrete_material() -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 world_position;
+void vertex() {
+    world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+float hash21(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 19.19);
+    return fract(p.x * p.y);
+}
+void fragment() {
+    vec2 p = world_position.xz * 2.8;
+    float aggregate = hash21(floor(p));
+    float fine = hash21(floor(p * 8.0));
+    float mottling = (aggregate - 0.5) * 0.055 + (fine - 0.5) * 0.025;
+    float seams = smoothstep(0.965, 0.995, abs(sin(world_position.z * 0.42)));
+    vec3 concrete = vec3(0.39, 0.405, 0.395) + vec3(mottling);
+    concrete = mix(concrete, vec3(0.31, 0.325, 0.315), seams * 0.12);
+    ALBEDO = concrete;
+    ROUGHNESS = 0.94;
     METALLIC = 0.0;
 }
 """
