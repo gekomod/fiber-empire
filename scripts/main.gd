@@ -478,7 +478,23 @@ func _box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node
     mesh_instance.position = pos
     var mat := StandardMaterial3D.new()
     mat.albedo_color = color
-    mat.roughness = 0.9
+    mat.roughness = 0.82
+    mat.metallic = 0.0
+    mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+    var surface_name := label.to_lower()
+    if surface_name.contains("asfalt") or surface_name.contains("guma") or surface_name.contains("opona"):
+        mat.roughness = 0.96
+    elif surface_name.contains("szk") or surface_name.contains("szyb") or surface_name.contains("ekran"):
+        mat.roughness = 0.2
+        mat.metallic = 0.12
+    elif surface_name.contains("metal") or surface_name.contains("stal") or surface_name.contains("uchwyt") or surface_name.contains("drabina") or surface_name.contains("złącze"):
+        mat.roughness = 0.32
+        mat.metallic = 0.72
+    elif surface_name.contains("dach") or surface_name.contains("blacha"):
+        mat.roughness = 0.58
+        mat.metallic = 0.18
+    elif surface_name.contains("kabel") or surface_name.contains("przewód") or surface_name.contains("izolac"):
+        mat.roughness = 0.74
     mesh_instance.material_override = mat
     mesh_instance.name = label
     var target_parent: Node = self if parent == null else parent
