@@ -602,8 +602,31 @@ func _service_van(at: Vector3) -> void:
         wheel.height = 0.25
         wheel.radial_segments = 24
         for z in [-1.48, 1.42]:
+            # Deep tyre sidewall plus a separate alloy wheel face. The torus
+            # gives the wheel a rounded shoulder instead of a flat black disc.
             _part(van, wheel, Vector3(side * 1.08, 0.53, z), rubber, Vector3(0, 0, PI / 2.0))
-            _cylinder(van, Vector3(side * 1.22, 0.53, z), 0.22, 0.035, chrome, 0.22).rotation.z = PI / 2.0
+            var tyre_lip := TorusMesh.new()
+            tyre_lip.inner_radius = 0.295
+            tyre_lip.outer_radius = 0.425
+            tyre_lip.rings = 32
+            tyre_lip.ring_segments = 12
+            _part(van, tyre_lip, Vector3(side * 1.205, 0.53, z), rubber, Vector3(0, 0, PI / 2.0))
+            var rim_face := CylinderMesh.new()
+            rim_face.top_radius = 0.265
+            rim_face.bottom_radius = 0.265
+            rim_face.height = 0.045
+            rim_face.radial_segments = 32
+            _part(van, rim_face, Vector3(side * 1.245, 0.53, z), chrome, Vector3(0, 0, PI / 2.0))
+            var rim_ring := TorusMesh.new()
+            rim_ring.inner_radius = 0.225
+            rim_ring.outer_radius = 0.255
+            rim_ring.rings = 32
+            rim_ring.ring_segments = 10
+            _part(van, rim_ring, Vector3(side * 1.273, 0.53, z), chrome, Vector3(0, 0, PI / 2.0))
+            _cylinder(van, Vector3(side * 1.278, 0.53, z), 0.075, 0.025, rubber, 0.075).rotation.z = PI / 2.0
+            for lug in range(6):
+                var lug_angle := TAU * float(lug) / 6.0
+                _sphere(van, Vector3(side * 1.294, 0.53 + cos(lug_angle) * 0.17, z + sin(lug_angle) * 0.17), 0.022, chrome)
     _rounded_box(van, Vector3(2.17, 0.34, 4.58), Vector3(0, 1.1, 0), blue, 0.08)
     var logo := Label3D.new()
     logo.text = "FIBERNET"
