@@ -424,6 +424,16 @@ func _create_world() -> void:
     environment.glow_enabled = true
     environment.glow_intensity = 0.28
     environment.glow_strength = 0.62
+    environment.ssao_enabled = true
+    environment.ssao_radius = 1.8
+    environment.ssao_intensity = 1.15
+    environment.ssao_power = 1.35
+    environment.ssil_enabled = true
+    environment.ssil_radius = 4.0
+    environment.ssil_intensity = 0.42
+    environment.adjustment_enabled = true
+    environment.adjustment_contrast = 1.06
+    environment.adjustment_saturation = 1.08
     env.environment = environment
     add_child(env)
 
