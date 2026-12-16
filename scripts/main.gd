@@ -453,7 +453,8 @@ func _create_world() -> void:
     sun.light_color = Color(1.0, 0.86, 0.7)
     add_child(sun)
 
-    _box("Trawa", Vector3(0, -0.35, 0), Vector3(100, 0.5, 100), Color(0.24, 0.43, 0.23))
+    var ground := _box("Trawa", Vector3(0, -0.35, 0), Vector3(100, 0.5, 100), Color(0.24, 0.43, 0.23))
+    ground.material_override = _grass_material()
     var asphalt := _box("Asfalt", Vector3(0, -0.07, 0), Vector3(8, 0.12, 100), Color(0.13, 0.15, 0.17))
     asphalt.material_override = _asphalt_material()
     var sidewalk_left := _box("Chodnik lewy", Vector3(-5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
@@ -564,6 +565,28 @@ func _pedestrian_crossing(center_z: float) -> void:
     for side in [-1.0, 1.0]:
         for tactile_index in range(5):
             _detail_box("Wypustka płyty ostrzegawczej", Vector3(side * 3.35, 0.04, center_z - 1.0 + float(tactile_index) * 0.5), Vector3(0.22, 0.035, 0.08), Color(0.83, 0.77, 0.62))
+
+func _grass_material() -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D grass_tex : source_color, repeat_enable, filter_linear_mipmap;
+varying vec3 world_position;
+void vertex() {
+    world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+    vec3 grass = texture(grass_tex, world_position.xz * 0.34).rgb;
+    ALBEDO = grass;
+    ROUGHNESS = 1.0;
+    METALLIC = 0.0;
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    material.set_shader_parameter("grass_tex", load("res://assets/textures/grass.svg"))
+    return material
 
 func _asphalt_material() -> ShaderMaterial:
     var shader := Shader.new()
