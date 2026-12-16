@@ -76,68 +76,137 @@ func _show_main_menu() -> void:
     menu_layer = CanvasLayer.new()
     menu_layer.layer = 20
     add_child(menu_layer)
+
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     menu_layer.add_child(root)
-    var background := ColorRect.new()
-    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    background.color = Color(0.025, 0.055, 0.095, 1.0)
-    root.add_child(background)
+
+    var backdrop := TextureRect.new()
+    backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    var menu_texture_path := "res://assets/menu/fiber_empire_menu.jpg"
+    if ResourceLoader.exists(menu_texture_path):
+        backdrop.texture = load(menu_texture_path) as Texture2D
+    else:
+        var fallback := GradientTexture2D.new()
+        var gradient := Gradient.new()
+        gradient.set_color(0, Color(0.035, 0.075, 0.12))
+        gradient.set_color(1, Color(0.12, 0.24, 0.34))
+        fallback.gradient = gradient
+        backdrop.texture = fallback
+    root.add_child(backdrop)
+
+    var shade := ColorRect.new()
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.color = Color(0.015, 0.035, 0.065, 0.28)
+    root.add_child(shade)
+
+    var left_gradient := ColorRect.new()
+    left_gradient.anchor_left = 0.0
+    left_gradient.anchor_top = 0.0
+    left_gradient.anchor_right = 0.43
+    left_gradient.anchor_bottom = 1.0
+    left_gradient.color = Color(0.012, 0.028, 0.052, 0.88)
+    root.add_child(left_gradient)
+
     var accent := ColorRect.new()
-    accent.color = Color(0.04, 0.42, 0.72, 1.0)
     accent.anchor_left = 0.0
-    accent.anchor_right = 0.012
+    accent.anchor_right = 0.006
     accent.anchor_bottom = 1.0
+    accent.color = Color(0.05, 0.62, 0.96, 0.95)
     root.add_child(accent)
-    var center := CenterContainer.new()
-    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.add_child(center)
+
+    var menu_area := MarginContainer.new()
+    menu_area.anchor_left = 0.055
+    menu_area.anchor_top = 0.08
+    menu_area.anchor_right = 0.39
+    menu_area.anchor_bottom = 0.92
+    menu_area.add_theme_constant_override("margin_left", 8)
+    menu_area.add_theme_constant_override("margin_right", 22)
+    menu_area.add_theme_constant_override("margin_top", 10)
+    menu_area.add_theme_constant_override("margin_bottom", 10)
+    root.add_child(menu_area)
+
     var content := VBoxContainer.new()
-    content.custom_minimum_size = Vector2(430, 0)
-    content.add_theme_constant_override("separation", 14)
-    center.add_child(content)
+    content.alignment = BoxContainer.ALIGNMENT_CENTER
+    content.add_theme_constant_override("separation", 13)
+    menu_area.add_child(content)
+
+    var eyebrow := Label.new()
+    eyebrow.text = "SYMULATOR OPERATORA TELEKOMUNIKACYJNEGO"
+    eyebrow.add_theme_font_size_override("font_size", 12)
+    eyebrow.add_theme_color_override("font_color", Color(0.36, 0.76, 0.98))
+    content.add_child(eyebrow)
+
     var brand := Label.new()
     brand.text = "FIBER EMPIRE"
-    brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    brand.add_theme_font_size_override("font_size", 42)
-    brand.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+    brand.add_theme_font_size_override("font_size", 48)
+    brand.add_theme_color_override("font_color", Color(0.97, 0.99, 1.0))
     content.add_child(brand)
+
     var subtitle := Label.new()
-    subtitle.text = "ZBUDUJ WŁASNEGO OPERATORA ŚWIATŁOWODOWEGO"
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.add_theme_font_size_override("font_size", 13)
-    subtitle.add_theme_color_override("font_color", Color(0.42, 0.72, 0.91))
+    subtitle.text = "Zbuduj sieć. Rozwijaj firmę. Połącz całe miasto."
+    subtitle.add_theme_font_size_override("font_size", 17)
+    subtitle.add_theme_color_override("font_color", Color(0.76, 0.85, 0.93))
     content.add_child(subtitle)
-    var spacer := Control.new()
-    spacer.custom_minimum_size.y = 24
-    content.add_child(spacer)
-    var new_game := Button.new()
-    new_game.text = "NOWA GRA"
-    new_game.custom_minimum_size = Vector2(0, 58)
+
+    var divider := ColorRect.new()
+    divider.custom_minimum_size = Vector2(0, 2)
+    divider.color = Color(0.05, 0.58, 0.92, 0.9)
+    content.add_child(divider)
+
+    var gap := Control.new()
+    gap.custom_minimum_size.y = 12
+    content.add_child(gap)
+
+    var new_game := _menu_button("NOWA GRA", true)
     new_game.pressed.connect(_start_new_game)
     content.add_child(new_game)
-    var continue_game := Button.new()
-    continue_game.text = "KONTYNUUJ"
-    continue_game.custom_minimum_size = Vector2(0, 58)
+
+    var continue_game := _menu_button("KONTYNUUJ", false)
     var save := ConfigFile.new()
     continue_game.disabled = save.load("user://fiber_empire_save.cfg") != OK
     continue_game.pressed.connect(_continue_game)
     content.add_child(continue_game)
-    var settings := Button.new()
-    settings.text = "USTAWIENIA"
-    settings.custom_minimum_size = Vector2(0, 52)
+
+    var settings := _menu_button("USTAWIENIA", false)
     settings.pressed.connect(_show_settings)
     content.add_child(settings)
-    var quit := Button.new()
-    quit.text = "ZAMKNIJ"
-    quit.custom_minimum_size = Vector2(0, 52)
+
+    var quit := _menu_button("ZAMKNIJ GRĘ", false)
     quit.pressed.connect(func(): get_tree().quit())
     content.add_child(quit)
-    var version := Label.new()
-    version.text = "FIBERNET  •  WERSJA 0.3"
-    version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    version.add_theme_color_override("font_color", Color(0.45, 0.55, 0.65))
-    content.add_child(version)
+
+    var footer := Label.new()
+    footer.text = "FIBERNET  •  WERSJA 0.3  •  ANDROID"
+    footer.add_theme_font_size_override("font_size", 11)
+    footer.add_theme_color_override("font_color", Color(0.58, 0.69, 0.78))
+    content.add_child(footer)
+
+func _menu_button(caption: String, primary: bool) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = Vector2(0, 54)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.add_theme_font_size_override("font_size", 17)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.025, 0.34, 0.57, 0.96) if primary else Color(0.055, 0.105, 0.16, 0.88)
+    normal.border_color = Color(0.12, 0.68, 0.98, 0.95) if primary else Color(0.34, 0.52, 0.65, 0.62)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(5)
+    normal.content_margin_left = 22
+    normal.content_margin_right = 22
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color(0.04, 0.48, 0.75, 1.0) if primary else Color(0.09, 0.2, 0.29, 0.98)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", hover)
+    button.add_theme_stylebox_override("focus", hover)
+    button.add_theme_color_override("font_color", Color(0.97, 0.99, 1.0))
+    button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+    return button
 
 func _show_settings() -> void:
     if settings_panel != null and is_instance_valid(settings_panel):
