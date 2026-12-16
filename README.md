@@ -1,35 +1,52 @@
 # Fiber Empire
 
-**Fiber Empire** is a third-person 3D telecom-company simulator for Android, built with Godot 4.
+**Fiber Empire** is a third-person 3D telecom-company simulator for Android, built with Godot 4.4.1.
 
-## Current prototype
+The game is set in a stylized Polish village. You play as a field technician and grow a small internet provider into a regional fiber operator.
 
-- Third-person character controller.
-- Keyboard movement for desktop testing and touch-friendly interaction buttons.
-- Procedurally generated Polish village environment.
-- Telecom utility poles, overhead cable spans, service van and FTTH worksite props.
-- First tutorial mission: start building a fiber route.
-- Android ARM64 export preset.
+## Playable prototype
 
-## Build Android APK
+- Third-person player controller with follow camera.
+- Android touch joystick, sprint, climb and interaction buttons.
+- Procedurally generated village street, houses, trees, utility poles and overhead lines.
+- FiberNet service van and telecom worksite props.
+- Pole installation mission with proximity checks and three work stages.
+- Pole climbing action required to finish the overhead cable installation.
+- Company money and customer count.
+- Local save game for company progress and mission completion.
+- Collision geometry for the ground, roads, houses and props.
 
-Every push to `main` starts the **Android APK** GitHub Actions workflow.
+## Android build
+
+Every push to `main` starts the **Android APK** workflow.
 
 1. Open the repository's **Actions** tab.
-2. Select the latest **Android APK** run.
+2. Open the newest successful **Android APK** run.
 3. Download the `Fiber-Empire-Android-APK` artifact.
 4. Extract the ZIP and install `FiberEmpire.apk` on an Android ARM64 device.
 
 You can also start a build manually with **Actions → Android APK → Run workflow**.
 
+The CI job installs Java 17, Android SDK packages and matching Godot 4.4.1 export templates, then validates and exports the project.
+
 ## Local development
 
-Open `project.godot` in Godot 4.4.1 or newer. For Android export, install the matching Godot export templates and configure the Android SDK/JDK in Editor Settings.
+Open `project.godot` in Godot 4.4.1. Install the matching export templates for Android builds. Configure the Android SDK and Java SDK paths in Editor Settings.
 
-## Planned roadmap
+## Current controls
 
-1. Character animation, proper mobile joystick and camera controls.
-2. Interactive pole climbing and overhead fiber installation.
-3. Trenching, duct placement and underground cable construction.
-4. Fiber splicing, splitters, OLT/ONT and customer activations.
-5. Company management, employees, vehicles, contracts and regional expansion.
+- Desktop: WASD / arrow keys to move; mouse drag to rotate the camera.
+- Android: left virtual joystick to move; drag the right side to rotate the camera.
+- Sprint: **BIEG**.
+- Interact: **INTERAKCJA** near the highlighted pole.
+- Climb: **WSPINAJ SIĘ** near the highlighted pole.
+
+## Roadmap
+
+1. Improve character rig and walking / running / climbing animations.
+2. Add proper pole climbing, safety equipment and overhead cable installation sequence.
+3. Add trench digging, HDPE ducts and underground fiber construction.
+4. Add fiber splicing, closures, splitters, OLT/ONT and customer activations.
+5. Add drivable service vans, excavators and bucket trucks.
+6. Add employees, contracts, finances, fleet management and regional expansion.
+7. Add richer Polish towns, day/night cycle, weather and sound.
