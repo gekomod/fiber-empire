@@ -70,6 +70,16 @@ func _box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInsta
     mesh_instance.material_override = mat
     mesh_instance.name = label
     add_child(mesh_instance)
+
+    var body := StaticBody3D.new()
+    body.name = label + "Collision"
+    body.position = pos
+    var collision := CollisionShape3D.new()
+    var box_shape := BoxShape3D.new()
+    box_shape.size = size
+    collision.shape = box_shape
+    body.add_child(collision)
+    add_child(body)
     return mesh_instance
 
 func _house(pos: Vector3, color: Color) -> void:
