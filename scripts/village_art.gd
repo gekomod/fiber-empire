@@ -638,7 +638,17 @@ func _service_van(at: Vector3) -> void:
     van.add_child(logo)
     for side in [-1.0, 1.0]:
         var headlight := _mat(Color(0.95, 0.86, 0.58), 0.22)
-        _sphere(van, Vector3(side * 0.76, 1.0, -2.3), 0.15, headlight, Vector3(1.0, 0.65, 0.28))
+        var headlamp_bezel := _mat(Color(0.12, 0.15, 0.17), 0.34, 0.48)
+        _sphere(van, Vector3(side * 0.76, 1.0, -2.3), 0.19, headlamp_bezel, Vector3(1.0, 0.72, 0.32))
+        _sphere(van, Vector3(side * 0.76, 1.0, -2.335), 0.135, headlight, Vector3(1.0, 0.68, 0.28))
+        var indicator := _mat(Color(1.0, 0.48, 0.06), 0.28)
+        _sphere(van, Vector3(side * 0.98, 0.92, -2.27), 0.065, indicator, Vector3(0.8, 0.55, 0.3))
+        _sphere(van, Vector3(side * 0.78, 0.66, -2.34), 0.075, headlight, Vector3(1.0, 0.72, 0.3))
+    # A recessed lower front valance breaks up the tall flat nose.
+    _rounded_box(van, Vector3(1.38, 0.24, 0.055), Vector3(0, 0.72, -2.365), rubber, 0.035)
+    var hood_edge := BoxMesh.new()
+    hood_edge.size = Vector3(1.78, 0.025, 0.025)
+    _part(van, hood_edge, Vector3(0, 1.49, -2.385), chrome)
     _rounded_box(van, Vector3(1.25, 0.13, 2.25), Vector3(0, 2.85, 0.15), blue, 0.05)
     for i in range(3):
         _cylinder(van, Vector3(-0.42 + float(i) * 0.42, 3.0, 0.15), 0.055, 0.16, chrome)
@@ -689,9 +699,23 @@ func _service_van(at: Vector3) -> void:
         var handle := BoxMesh.new()
         handle.size = Vector3(0.045, 0.055, 0.22)
         _part(van, handle, Vector3(side * 1.11, 1.66, -0.75), chrome)
+        var rear_housing := _mat(Color(0.12, 0.14, 0.15), 0.38, 0.34)
+        _rounded_box(van, Vector3(0.16, 0.50, 0.09), Vector3(side * 0.88, 1.18, 2.34), rear_housing, 0.025)
         var rear_light := BoxMesh.new()
         rear_light.size = Vector3(0.12, 0.42, 0.075)
-        _part(van, rear_light, Vector3(side * 0.88, 1.15, 2.34), _mat(Color(0.72, 0.055, 0.035), 0.24))
+        _part(van, rear_light, Vector3(side * 0.88, 1.18, 2.395), _mat(Color(0.72, 0.055, 0.035), 0.24))
+        var rear_indicator := BoxMesh.new()
+        rear_indicator.size = Vector3(0.12, 0.09, 0.078)
+        _part(van, rear_indicator, Vector3(side * 0.88, 1.0, 2.395), _mat(Color(1.0, 0.42, 0.035), 0.28))
+    # Twin rear-door split, recessed handles and registration plate.
+    var rear_split := BoxMesh.new()
+    rear_split.size = Vector3(0.018, 1.25, 0.025)
+    _part(van, rear_split, Vector3(0, 1.28, 2.302), chrome)
+    for side in [-1.0, 1.0]:
+        _rounded_box(van, Vector3(0.12, 0.22, 0.035), Vector3(side * 0.18, 1.52, 2.325), rubber, 0.018)
+    var rear_plate := BoxMesh.new()
+    rear_plate.size = Vector3(0.52, 0.16, 0.025)
+    _part(van, rear_plate, Vector3(0, 0.78, 2.325), _mat(Color(0.88, 0.90, 0.86), 0.48))
     var roof_bar := BoxMesh.new()
     roof_bar.size = Vector3(1.48, 0.075, 0.075)
     for z in [-0.78, 1.08]:
