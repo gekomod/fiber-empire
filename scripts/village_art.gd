@@ -122,9 +122,10 @@ func _bus_stop(at: Vector3) -> void:
     var steel := _mat(Color(0.13, 0.18, 0.21), 0.38, 0.72)
     var glass := _mat(Color(0.28, 0.43, 0.48), 0.16, 0.28)
     glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    glass.albedo_color.a = 0.38
+    glass.albedo_color = Color(0.28, 0.43, 0.48, 0.38)
     var roof_mat := _mat(Color(0.12, 0.17, 0.20), 0.34, 0.62)
     var bench_mat := _mat(Color(0.34, 0.22, 0.13), 0.76)
+    var blue := _mat(Color(0.025, 0.20, 0.42), 0.38, 0.12)
     # Paved platform and slim steel frame.
     var platform := BoxMesh.new()
     platform.size = Vector3(2.15, 0.10, 3.65)
