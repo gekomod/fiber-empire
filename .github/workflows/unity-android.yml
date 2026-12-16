@@ -1,0 +1,55 @@
+name: Unity Android APK
+
+on:
+  push:
+    branches: [unity-migration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fiber-empire-unity-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Unity Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Unity license secret
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error::Missing UNITY_LICENSE GitHub Actions secret. Add a Unity Personal/Pro license file as repository secret UNITY_LICENSE."
+            exit 1
+          fi
+
+      - name: Build Android APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: .
+          unityVersion: 6000.0.40f1
+          targetPlatform: Android
+          buildsPath: build
+          buildName: FiberEmpire
+          allowDirtyBuild: true
+
+      - name: Locate generated APK
+        run: |
+          find build -type f -name '*.apk' -print
+          test -n "$(find build -type f -name '*.apk' -print -quit)"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fiber-Empire-Unity-Android
+          path: build/**/*.apk
+          if-no-files-found: error
+          retention-days: 30
