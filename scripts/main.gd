@@ -481,6 +481,28 @@ _pedestrian_crossing(11.0)
     _tree(Vector3(17, 0, 30))
     _box("Szpula światłowodu", Vector3(7.5, 0.65, 7), Vector3(1.3, 1.3, 1.0), Color(0.58, 0.34, 0.15))
 
+func _road_sign(pos: Vector3, sign_text: String, sign_color: Color) -> void:
+    var post := MeshInstance3D.new()
+    var post_mesh := CylinderMesh.new()
+    post_mesh.top_radius = 0.035
+    post_mesh.bottom_radius = 0.05
+    post_mesh.height = 2.45
+    post.mesh = post_mesh
+    post.position = pos + Vector3(0, 1.225, 0)
+    var post_mat := StandardMaterial3D.new()
+    post_mat.albedo_color = Color(0.25, 0.28, 0.3)
+    post_mat.metallic = 0.7
+    post_mat.roughness = 0.38
+    post.material_override = post_mat
+    add_child(post)
+    var board := _detail_box("Tarcza znaku drogowego", pos + Vector3(0, 2.15, -0.035), Vector3(0.78, 0.78, 0.075), Color(0.94, 0.94, 0.91))
+    board.material_override.roughness = 0.36
+    var face := _detail_box("Lico znaku " + sign_text, pos + Vector3(0, 2.15, -0.08), Vector3(0.66, 0.66, 0.018), sign_color)
+    face.material_override.roughness = 0.4
+    var text_plate := _detail_box("Oznaczenie " + sign_text, pos + Vector3(0, 2.15, -0.095), Vector3(0.48, 0.2, 0.012), Color(0.96, 0.96, 0.93))
+    text_plate.material_override.emission_enabled = true
+    text_plate.material_override.emission = Color(0.08, 0.08, 0.08)
+
 func _telecom_handhole(pos: Vector3) -> void:
     var frame := MeshInstance3D.new()
     var frame_mesh := BoxMesh.new()
