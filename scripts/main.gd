@@ -22,6 +22,20 @@ var side_contract_target := Vector3.ZERO
 var side_contract_house := Vector3.ZERO
 var side_contract_pole := Vector3.ZERO
 var contract_button: Button
+var company_panel: PanelContainer
+var company_info: Label
+var cabinet_count := 0
+var employee_count := 1
+var fleet_level := 1
+var passive_income_timer := 0.0
+
+func _process(delta: float) -> void:
+    passive_income_timer += delta
+    if passive_income_timer >= 60.0:
+        passive_income_timer -= 60.0
+        money += customers * 2
+        _save_game()
+        _refresh_hud()
 
 func _ready() -> void:
     _create_world()
@@ -295,6 +309,46 @@ func _create_hud() -> void:
     contract_button.pressed.connect(_on_contract_button)
     layer.add_child(contract_button)
 
+    var company_button := Button.new()
+    company_button.text = "FIRMA"
+    company_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    company_button.position = Vector2(-210, 82)
+    company_button.custom_minimum_size = Vector2(190, 48)
+    company_button.pressed.connect(_toggle_company_panel)
+    layer.add_child(company_button)
+
+    company_panel = PanelContainer.new()
+    company_panel.set_anchors_preset(Control.PRESET_CENTER)
+    company_panel.position = Vector2(-230, -190)
+    company_panel.custom_minimum_size = Vector2(460, 380)
+    company_panel.visible = false
+    layer.add_child(company_panel)
+    var company_box := VBoxContainer.new()
+    company_box.add_theme_constant_override("separation", 10)
+    company_panel.add_child(company_box)
+    var company_title := Label.new()
+    company_title.text = "ZARZĄDZANIE FIBERNET"
+    company_title.add_theme_font_size_override("font_size", 22)
+    company_box.add_child(company_title)
+    company_info = Label.new()
+    company_box.add_child(company_info)
+    var cabinet_buy := Button.new()
+    cabinet_buy.text = "ZBUDUJ SZAFĘ FTTH  •  3 500 zł"
+    cabinet_buy.pressed.connect(_buy_cabinet)
+    company_box.add_child(cabinet_buy)
+    var employee_buy := Button.new()
+    employee_buy.text = "ZATRUDNIJ MONTERA  •  5 000 zł"
+    employee_buy.pressed.connect(_hire_employee)
+    company_box.add_child(employee_buy)
+    var van_buy := Button.new()
+    van_buy.text = "ULEPSZ FLOTĘ  •  7 500 zł"
+    van_buy.pressed.connect(_upgrade_fleet)
+    company_box.add_child(van_buy)
+    var close_company := Button.new()
+    close_company.text = "ZAMKNIJ"
+    close_company.pressed.connect(func(): company_panel.visible = false)
+    company_box.add_child(close_company)
+
     var sprint_button := Button.new()
     sprint_button.text = "BIEG"
     sprint_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -363,6 +417,8 @@ func _on_interact() -> void:
 func _refresh_hud() -> void:
     if stats_label != null:
         stats_label.text = str(money) + " zł     •     " + str(customers) + " klientów     •     Sieć FTTH"
+    if company_info != null:
+        company_info.text = "Kapitał: " + str(money) + " zł\nAbonenci: " + str(customers) + "\nSzafy FTTH: " + str(cabinet_count) + "\nMonterzy: " + str(employee_count) + "\nFlota: poziom " + str(fleet_level) + "\nPrzychód pasywny: " + str(customers * 2) + " zł/min"
 
 func _save_game() -> void:
     var save := ConfigFile.new()
@@ -373,6 +429,9 @@ func _save_game() -> void:
     save.set_value("contracts", "index", contract_index)
     save.set_value("contracts", "active", side_contract_active)
     save.set_value("contracts", "stage", side_contract_stage)
+    save.set_value("company", "cabinets", cabinet_count)
+    save.set_value("company", "employees", employee_count)
+    save.set_value("company", "fleet_level", fleet_level)
     save.save("user://fiber_empire_save.cfg")
 
 func _load_game() -> void:
@@ -386,8 +445,50 @@ func _load_game() -> void:
     contract_index = int(save.get_value("contracts", "index", contract_index))
     side_contract_active = bool(save.get_value("contracts", "active", side_contract_active))
     side_contract_stage = int(save.get_value("contracts", "stage", side_contract_stage))
+    cabinet_count = int(save.get_value("company", "cabinets", cabinet_count))
+    employee_count = int(save.get_value("company", "employees", employee_count))
+    fleet_level = int(save.get_value("company", "fleet_level", fleet_level))
     if side_contract_active:
         _prepare_side_contract_target()
+
+func _toggle_company_panel() -> void:
+    company_panel.visible = not company_panel.visible
+    _refresh_hud()
+
+func _buy_cabinet() -> void:
+    var cost := 3500
+    if money < cost:
+        status_label.text = "Za mało środków na budowę szafy FTTH. Brakuje " + str(cost - money) + " zł."
+        return
+    money -= cost
+    cabinet_count += 1
+    var z := -36.0 + float((cabinet_count - 1) % 9) * 9.0
+    _distribution_cabinet(Vector3(5.8, 0, z))
+    status_label.text = "Zbudowano nową szafę FTTH. Sieć zyskała kolejny punkt dystrybucyjny."
+    _save_game()
+    _refresh_hud()
+
+func _hire_employee() -> void:
+    var cost := 5000 * employee_count
+    if money < cost:
+        status_label.text = "Za mało środków na zatrudnienie montera. Koszt: " + str(cost) + " zł."
+        return
+    money -= cost
+    employee_count += 1
+    status_label.text = "Nowy monter dołączył do FiberNet."
+    _save_game()
+    _refresh_hud()
+
+func _upgrade_fleet() -> void:
+    var cost := 7500 * fleet_level
+    if money < cost:
+        status_label.text = "Za mało środków na rozbudowę floty. Koszt: " + str(cost) + " zł."
+        return
+    money -= cost
+    fleet_level += 1
+    status_label.text = "Flota ulepszona. Kolejny poziom pojazdów serwisowych odblokowany."
+    _save_game()
+    _refresh_hud()
 
 func _on_contract_button() -> void:
     if not mission_done:
