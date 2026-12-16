@@ -796,10 +796,6 @@ func _service_van(at: Vector3) -> void:
     var rear_plate := BoxMesh.new()
     rear_plate.size = Vector3(0.52, 0.16, 0.025)
     _part(van, rear_plate, Vector3(0, 0.78, 2.325), _mat(Color(0.88, 0.90, 0.86), 0.48))
-    var roof_bar := BoxMesh.new()
-    roof_bar.size = Vector3(1.48, 0.075, 0.075)
-    for z in [-0.78, 1.08]:
-        _part(van, roof_bar, Vector3(0, 2.91, z), chrome)
     # Ladder secured to the roof rack, with visible rungs.
     for side in [-1.0, 1.0]:
         var rack_rail := _cylinder(van, Vector3(side * 0.42, 3.12, 0.2), 0.035, 2.0, chrome, 0.035)
