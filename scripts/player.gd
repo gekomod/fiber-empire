@@ -204,7 +204,7 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventScreenDrag and event.index == touch_look_id:
         camera_yaw -= event.relative.x * 0.004
         camera_pitch = clamp(camera_pitch - event.relative.y * 0.003, -0.75, 0.18)
-        pivot.rotation.y = camera_yaw
+        pivot.rotation.y = wrapf(camera_yaw - rotation.y, -PI, PI)
         pivot.rotation.x = camera_pitch
 
 func set_move_stick(value: Vector2) -> void:
