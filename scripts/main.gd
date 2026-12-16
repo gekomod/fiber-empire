@@ -669,4 +669,14 @@ func _on_climb() -> void:
     player.begin_climb(mission_pole)
     status_label.text = "Wchodzisz na słup. Zabezpiecz stanowisko i przygotuj kabel."
 
-func _passive_income_per_minute() -> int:\n    var income := 0\n    for package_id in range(package_customers.size()):\n        income += int(package_customers[package_id]) * (PACKAGE_INCOME_TICK[package_id] + olt_level)\n    return income\n\nfunc _select_package(package_id: int) -> void:\n    selected_package = clampi(package_id, 0, PACKAGE_NAMES.size() - 1)\n    status_label.text = "Nowi abonenci będą otrzymywać pakiet " + PACKAGE_NAMES[selected_package] + " za " + str(PACKAGE_PRICES[selected_package]) + " zł miesięcznie."\n    _save_game()\n    _refresh_hud()\n
+func _passive_income_per_minute() -> int:
+    var income := 0
+    for package_id in range(package_customers.size()):
+        income += int(package_customers[package_id]) * (PACKAGE_INCOME_TICK[package_id] + olt_level)
+    return income
+
+func _select_package(package_id: int) -> void:
+    selected_package = clampi(package_id, 0, PACKAGE_NAMES.size() - 1)
+    status_label.text = "Nowi abonenci będą otrzymywać pakiet " + PACKAGE_NAMES[selected_package] + " za " + str(PACKAGE_PRICES[selected_package]) + " zł miesięcznie."
+    _save_game()
+    _refresh_hud()
