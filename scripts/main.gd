@@ -53,6 +53,8 @@ const PACKAGE_PRICES := [49, 69, 89, 119]
 const PACKAGE_INCOME_TICK := [2, 3, 4, 5]
 
 func _process(delta: float) -> void:
+    if not game_started:
+        return
     passive_income_timer += delta
     if passive_income_timer >= 60.0:
         passive_income_timer -= 60.0
