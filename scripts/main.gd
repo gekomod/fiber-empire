@@ -463,8 +463,7 @@ func _refresh_hud() -> void:
     if stats_label != null:
         stats_label.text = str(money) + " zł     •     " + str(customers) + " klientów     •     Sieć FTTH"
     if company_info != null:
-        company_info.text = "Kapitał: " + str(money) + " zł\nAbonenci: " + str(customers) + "\nSzafy FTTH: " + str(cabinet_count) + "\nMonterzy: " + str(employee_count) + "\nFlota: poziom " + str(fleet_level) + "\nPrzychód pasywny: " + str(customers * 2) + " zł/min"
-
+        company_info.text = "Kapitał: " + str(money) + " zł\\nAbonenci: " + str(customers) + "\\n300 Mb/s: " + str(package_customers[0]) + " | 600 Mb/s: " + str(package_customers[1]) + "\\n1 Gb/s: " + str(package_customers[2]) + " | 2.5 Gb/s: " + str(package_customers[3]) + "\\nNowy klient: " + PACKAGE_NAMES[selected_package] + " — " + str(PACKAGE_PRICES[selected_package]) + " zł/mies.\\nSzafy FTTH: " + str(cabinet_count) + " | Monterzy: " + str(employee_count) + "\\nFlota: " + str(fleet_level) + " | OLT: " + str(olt_level) + "\\nPrzychód operacyjny: " + str(_passive_income_per_minute()) + " zł/min gry"
 func _save_game() -> void:
     var save := ConfigFile.new()
     save.set_value("company", "money", money)
@@ -684,6 +683,17 @@ func _on_side_contract_interact() -> void:
     _refresh_hud()
 
 func _on_climb() -> void:
+    if repair_active and repair_stage == 1:
+        var repair_distance := Vector2(player.global_position.x - repair_pole.x, player.global_position.z - repair_pole.z).length()
+        if repair_distance > 4.0:
+            status_label.text = "Podejdź do słupa wskazanego czerwonym znacznikiem."
+            return
+        if player.is_climbing():
+            status_label.text = "Jesteś już na słupie. Wykonaj naprawę mufy."
+            return
+        player.begin_climb(repair_pole)
+        status_label.text = "Wchodzisz na słup, aby naprawić uszkodzoną mufę."
+        return
     if mission_stage >= 3:
         status_label.text = "To zlecenie nie wymaga wspinania. Podejdź do domu."
         return
