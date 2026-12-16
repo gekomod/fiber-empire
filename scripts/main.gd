@@ -448,7 +448,9 @@ func _create_world() -> void:
         _box("Linia drogowa", Vector3(0, 0.005, z), Vector3(0.14, 0.025, 3.2), Color(0.91, 0.84, 0.57))
     _detail_box("Linia krawędziowa lewa", Vector3(-3.55, 0.006, 0), Vector3(0.055, 0.018, 100), Color(0.72, 0.75, 0.72))
     _detail_box("Linia krawędziowa prawa", Vector3(3.55, 0.006, 0), Vector3(0.055, 0.018, 100), Color(0.72, 0.75, 0.72))
-    _pedestrian_crossing(11.0)
+        for z in [-24.0, -2.0, 20.0, 42.0]:
+        _telecom_handhole(Vector3(4.05, 0.015, z))
+_pedestrian_crossing(11.0)
     _detail_box("Linia zatrzymania", Vector3(0, 0.009, 9.35), Vector3(6.7, 0.018, 0.12), Color(0.91, 0.92, 0.88))
     for z in [-30.0, -4.0, 22.0]:
         _road_manhole(Vector3(2.55, 0.012, z))
@@ -478,6 +480,25 @@ func _create_world() -> void:
     _tree(Vector3(-16, 0, 22))
     _tree(Vector3(17, 0, 30))
     _box("Szpula światłowodu", Vector3(7.5, 0.65, 7), Vector3(1.3, 1.3, 1.0), Color(0.58, 0.34, 0.15))
+
+func _telecom_handhole(pos: Vector3) -> void:
+    var frame := MeshInstance3D.new()
+    var frame_mesh := BoxMesh.new()
+    frame_mesh.size = Vector3(0.82, 0.065, 0.62)
+    frame.mesh = frame_mesh
+    frame.position = pos
+    var frame_mat := StandardMaterial3D.new()
+    frame_mat.albedo_color = Color(0.17, 0.19, 0.2)
+    frame_mat.metallic = 0.62
+    frame_mat.roughness = 0.52
+    frame.material_override = frame_mat
+    add_child(frame)
+    var lid := _detail_box("Pokrywa studni teletechnicznej", pos + Vector3(0, 0.04, 0), Vector3(0.72, 0.045, 0.52), Color(0.31, 0.34, 0.35))
+    lid.material_override.metallic = 0.72
+    lid.material_override.roughness = 0.48
+    for rib in range(5):
+        _detail_box("Żebro pokrywy studni", pos + Vector3(-0.25 + float(rib) * 0.125, 0.067, 0), Vector3(0.025, 0.012, 0.42), Color(0.18, 0.21, 0.22))
+    _detail_box("Oznaczenie sieci światłowodowej", pos + Vector3(0, 0.071, -0.17), Vector3(0.22, 0.012, 0.075), Color(0.035, 0.34, 0.78))
 
 func _pedestrian_crossing(center_z: float) -> void:
     for stripe_index in range(8):
