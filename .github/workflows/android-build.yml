@@ -67,7 +67,14 @@ jobs:
         run: godot --headless --editor --path . --import
 
       - name: Smoke test main menu startup
-        run: godot --headless --path . --quit-after 3
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 5 2>&1 | tee /tmp/fiber-empire-smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed to load" /tmp/fiber-empire-smoke.log; then
+            echo "::error::Godot reported script errors during startup."
+            exit 1
+          fi
 
       - name: Set Android release version
         if: github.event_name != 'pull_request'
