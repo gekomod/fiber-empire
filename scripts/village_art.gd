@@ -611,6 +611,13 @@ func _service_van(at: Vector3) -> void:
             tyre_lip.rings = 32
             tyre_lip.ring_segments = 12
             _part(van, tyre_lip, Vector3(side * 1.205, 0.53, z), rubber, Vector3(0, 0, PI / 2.0))
+            # Molded wheel-arch trim follows the tyre contour on the body side.
+            var arch_trim := TorusMesh.new()
+            arch_trim.inner_radius = 0.475
+            arch_trim.outer_radius = 0.515
+            arch_trim.rings = 40
+            arch_trim.ring_segments = 10
+            _part(van, arch_trim, Vector3(side * 1.105, 0.53, z), rubber, Vector3(0, 0, PI / 2.0))
             var rim_face := CylinderMesh.new()
             rim_face.top_radius = 0.265
             rim_face.bottom_radius = 0.265
@@ -722,7 +729,11 @@ func _service_van(at: Vector3) -> void:
         _part(van, roof_bar, Vector3(0, 2.91, z), chrome)
     # Ladder secured to the roof rack, with visible rungs.
     for side in [-1.0, 1.0]:
-        _cylinder(van, Vector3(side * 0.42, 3.12, 0.2), 0.035, 2.0, chrome, 0.035)
+        var rack_rail := _cylinder(van, Vector3(side * 0.42, 3.12, 0.2), 0.035, 2.0, chrome, 0.035)
+        # Roof rails run lengthwise, parallel to the van body, not vertically.
+        rack_rail.rotation.x = PI / 2.0
+        for clamp_z in [-0.62, 0.18, 0.98]:
+            _rounded_box(van, Vector3(0.13, 0.09, 0.13), Vector3(side * 0.42, 2.99, clamp_z), rubber, 0.025)
     for rung in range(7):
         _cylinder(van, Vector3(0, 3.12, -0.72 + float(rung) * 0.31), 0.028, 0.88, chrome, 0.028).rotation.z = PI / 2.0
     var side_brand := Label3D.new()
@@ -733,6 +744,24 @@ func _service_van(at: Vector3) -> void:
     side_brand.rotation.y = PI / 2.0
     side_brand.modulate = Color.WHITE
     van.add_child(side_brand)
+    # Clean two-tone service livery and small fleet identification on both sides.
+    var livery := _mat(Color(0.025, 0.24, 0.56), 0.36, 0.12)
+    var accent := _mat(Color(0.08, 0.68, 0.88), 0.32, 0.18)
+    for side in [-1.0, 1.0]:
+        var belt := BoxMesh.new()
+        belt.size = Vector3(0.022, 0.055, 2.65)
+        _part(van, belt, Vector3(side * 1.092, 1.78, 0.35), livery)
+        var accent_belt := BoxMesh.new()
+        accent_belt.size = Vector3(0.024, 0.022, 2.35)
+        _part(van, accent_belt, Vector3(side * 1.094, 1.70, 0.35), accent)
+        var fleet_id := Label3D.new()
+        fleet_id.text = "FTTH  •  014"
+        fleet_id.font_size = 18
+        fleet_id.pixel_size = 0.003
+        fleet_id.position = Vector3(side * 1.105, 0.98, 1.08)
+        fleet_id.rotation.y = PI / 2.0
+        fleet_id.modulate = Color(0.08, 0.20, 0.29)
+        van.add_child(fleet_id)
 
 func _detail_box(label: String, at: Vector3, size: Vector3, surface: Variant, parent: Node3D) -> MeshInstance3D:
     # Accept either a Color for a small coated fitting or an existing Material
