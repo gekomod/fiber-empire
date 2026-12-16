@@ -224,6 +224,49 @@ func _build_character() -> void:
     radio_antenna.bottom_radius = 0.012
     radio_antenna.height = 0.16
     _mesh_part(visual_root, radio_antenna, Vector3(0.28, 1.73, 0.18), metal)
+    # Field technician harness and padded service backpack.
+    var backpack := CapsuleMesh.new()
+    backpack.radius = 0.205
+    backpack.height = 0.72
+    backpack.radial_segments = 20
+    _mesh_part(visual_root, backpack, Vector3(0, 1.42, 0.36), navy_light)
+    var pack_front := BoxMesh.new()
+    pack_front.size = Vector3(0.38, 0.27, 0.12)
+    _mesh_part(visual_root, pack_front, Vector3(0, 1.28, 0.51), navy)
+    for side in [-1.0, 1.0]:
+        var strap := CapsuleMesh.new()
+        strap.radius = 0.065
+        strap.height = 0.72
+        _mesh_part(visual_root, strap, Vector3(side * 0.245, 1.45, 0.015), orange, Vector3(0, 0, side * -0.10))
+        var pack_pocket := CapsuleMesh.new()
+        pack_pocket.radius = 0.09
+        pack_pocket.height = 0.32
+        _mesh_part(visual_root, pack_pocket, Vector3(side * 0.16, 1.38, 0.49), navy_light)
+        var belt_pouch := BoxMesh.new()
+        belt_pouch.size = Vector3(0.2, 0.23, 0.13)
+        _mesh_part(visual_root, belt_pouch, Vector3(side * 0.34, 0.91, -0.015), navy_light)
+        var pouch_lid := BoxMesh.new()
+        pouch_lid.size = Vector3(0.205, 0.055, 0.145)
+        _mesh_part(visual_root, pouch_lid, Vector3(side * 0.34, 1.025, -0.02), orange)
+    var chest_radio_clip := BoxMesh.new()
+    chest_radio_clip.size = Vector3(0.12, 0.055, 0.035)
+    _mesh_part(visual_root, chest_radio_clip, Vector3(0.28, 1.68, -0.30), metal)
+    var shoulder_patch := BoxMesh.new()
+    shoulder_patch.size = Vector3(0.2, 0.16, 0.035)
+    _mesh_part(left_arm_pivot, shoulder_patch, Vector3(0, -0.19, -0.12), navy)
+    var patch_mark := BoxMesh.new()
+    patch_mark.size = Vector3(0.11, 0.035, 0.012)
+    _mesh_part(left_arm_pivot, patch_mark, Vector3(0, -0.19, -0.142), reflective)
+    # Reinforced work trousers, visible seams and high-ankle safety boots.
+    for leg_pivot in [left_leg_pivot, right_leg_pivot]:
+        var outer_seam := BoxMesh.new()
+        outer_seam.size = Vector3(0.025, 0.58, 0.025)
+        _mesh_part(leg_pivot, outer_seam, Vector3(0.135, -0.38, -0.105), navy_light)
+        var boot_cuff := CylinderMesh.new()
+        boot_cuff.top_radius = 0.15
+        boot_cuff.bottom_radius = 0.16
+        boot_cuff.height = 0.12
+        _mesh_part(leg_pivot, boot_cuff, Vector3(0, -0.72, -0.01), navy_light)
     var tool_bag := BoxMesh.new()
     tool_bag.size = Vector3(0.34, 0.34, 0.18)
     _mesh_part(visual_root, tool_bag, Vector3(0, 1.12, 0.31), navy_light)
