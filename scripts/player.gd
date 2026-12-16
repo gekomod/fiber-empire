@@ -459,13 +459,18 @@ func _physics_process(delta: float) -> void:
         velocity.y = -0.2
     move_and_slide()
 
+    # CameraPivot is a child of the character. Keep its local yaw relative to
+    # the character so the world-space camera heading remains camera_yaw.
+    # Applying camera_yaw directly here compounds player rotation every frame
+    # and makes the view spin while the character tries to turn.
+    pivot.rotation.y = wrapf(camera_yaw - rotation.y, -PI, PI)
     _animate_character(delta)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         camera_yaw -= event.relative.x * 0.003
         camera_pitch = clamp(camera_pitch - event.relative.y * 0.002, -0.75, 0.18)
-        pivot.rotation.y = camera_yaw
+        pivot.rotation.y = wrapf(camera_yaw - rotation.y, -PI, PI)
         pivot.rotation.x = camera_pitch
     elif event is InputEventScreenTouch:
         if event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
