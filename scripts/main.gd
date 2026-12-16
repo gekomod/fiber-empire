@@ -30,6 +30,11 @@ var fleet_level := 1
 var passive_income_timer := 0.0
 var olt_level := 0
 var headquarters_built := false
+var repair_active := false
+var repair_stage := 0
+var repair_house := Vector3.ZERO
+var repair_pole := Vector3.ZERO
+var repair_marker: MeshInstance3D
 var selected_package := 0
 var package_customers := [12, 0, 0, 0]
 const PACKAGE_NAMES := ["300 Mb/s", "600 Mb/s", "1 Gb/s", "2.5 Gb/s"]
@@ -57,6 +62,9 @@ func _ready() -> void:
     if mission_done:
         mission_marker.visible = false
         mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu jest już gotowy."
+    if repair_active:
+        repair_marker.visible = true
+        repair_marker.position = _repair_marker_position()
     if side_contract_active:
         mission_marker.visible = true
         mission_marker.position = _side_contract_marker_position()
@@ -99,6 +107,7 @@ func _create_world() -> void:
 
     _van(Vector3(-4.3, 0, 5))
     _mission_marker()
+    _create_repair_marker()
     _tree(Vector3(-17, 0, -12))
     _tree(Vector3(17, 0, -18))
     _tree(Vector3(-16, 0, 22))
@@ -317,6 +326,14 @@ func _create_hud() -> void:
     contract_button.pressed.connect(_on_contract_button)
     layer.add_child(contract_button)
 
+    var repair_button := Button.new()
+    repair_button.text = "ZGŁOSZENIE AWARII"
+    repair_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    repair_button.position = Vector2(-210, 138)
+    repair_button.custom_minimum_size = Vector2(190, 48)
+    repair_button.pressed.connect(_on_repair_button)
+    layer.add_child(repair_button)
+
     var company_button := Button.new()
     company_button.text = "FIRMA"
     company_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -383,6 +400,9 @@ func _create_hud() -> void:
     layer.add_child(sprint_button)
 
 func _on_interact() -> void:
+    if repair_active:
+        _on_repair_interact()
+        return
     if mission_done:
         _on_side_contract_interact()
         return
@@ -461,6 +481,10 @@ func _save_game() -> void:
     save.set_value("company", "headquarters_built", headquarters_built)
     save.set_value("company", "selected_package", selected_package)
     save.set_value("company", "package_customers", package_customers)
+    save.set_value("repairs", "active", repair_active)
+    save.set_value("repairs", "stage", repair_stage)
+    save.set_value("repairs", "house_z", repair_house.z)
+    save.set_value("repairs", "pole_z", repair_pole.z)
     save.save("user://fiber_empire_save.cfg")
 
 func _load_game() -> void:
@@ -486,6 +510,10 @@ func _load_game() -> void:
         package_customers = [customers, 0, 0, 0]
     if package_customers.size() != 4:
         package_customers = [customers, 0, 0, 0]
+    repair_active = bool(save.get_value("repairs", "active", false))
+    repair_stage = int(save.get_value("repairs", "stage", 0))
+    repair_house = Vector3(-10.0, 0.0, float(save.get_value("repairs", "house_z", -28.0)))
+    repair_pole = Vector3(5.8, 0.0, float(save.get_value("repairs", "pole_z", -28.0)))
     if side_contract_active:
         _prepare_side_contract_target()
 
@@ -673,10 +701,89 @@ func _passive_income_per_minute() -> int:
     var income := 0
     for package_id in range(package_customers.size()):
         income += int(package_customers[package_id]) * (PACKAGE_INCOME_TICK[package_id] + olt_level)
+    if repair_active:
+        income = int(float(income) * 0.7)
     return income
 
 func _select_package(package_id: int) -> void:
     selected_package = clampi(package_id, 0, PACKAGE_NAMES.size() - 1)
     status_label.text = "Nowi abonenci będą otrzymywać pakiet " + PACKAGE_NAMES[selected_package] + " za " + str(PACKAGE_PRICES[selected_package]) + " zł miesięcznie."
+    _save_game()
+    _refresh_hud()
+
+func _create_repair_marker() -> void:
+    repair_marker = MeshInstance3D.new()
+    var ring := CylinderMesh.new()
+    ring.top_radius = 1.15
+    ring.bottom_radius = 1.15
+    ring.height = 0.06
+    repair_marker.mesh = ring
+    repair_marker.visible = false
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = Color(1.0, 0.16, 0.08, 0.9)
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    repair_marker.material_override = mat
+    add_child(repair_marker)
+
+func _on_repair_button() -> void:
+    if not mission_done:
+        status_label.text = "Najpierw ukończ pierwsze przyłącze FTTH."
+        return
+    if repair_active:
+        status_label.text = "Masz aktywne zgłoszenie. Kieruj się czerwonym znacznikiem."
+        return
+    var house_z := -28.0 + float((contract_index + 2) % 6) * 11.0
+    repair_house = Vector3(-10.0, 0.0, house_z)
+    repair_pole = Vector3(5.8, 0.0, clampf(round((house_z + 42.0) / 8.0) * 8.0 - 42.0, -42.0, 38.0))
+    repair_active = true
+    repair_stage = 0
+    repair_marker.visible = true
+    repair_marker.position = _repair_marker_position()
+    mission_label.text = "AWARIA FTTH  •  Etap 1/3\\nZgłoszono brak sygnału. Sprawdź ONT u abonenta."
+    status_label.text = "Przyjęto zgłoszenie serwisowe. Przychód sieci jest chwilowo ograniczony."
+    _save_game()
+    _refresh_hud()
+
+func _repair_marker_position() -> Vector3:
+    if repair_stage == 1:
+        return repair_pole + Vector3(0, 0.06, 0)
+    if repair_stage == 2:
+        return repair_house + Vector3(0, 0.06, -3.2)
+    return repair_house + Vector3(0, 0.06, -3.2)
+
+func _on_repair_interact() -> void:
+    var target := repair_house + Vector3(0, 0, -3.2)
+    if repair_stage == 1:
+        target = repair_pole
+    var distance := Vector2(player.global_position.x - target.x, player.global_position.z - target.z).length()
+    if distance > 4.5:
+        status_label.text = "Podejdź do czerwonego znacznika. Odległość: " + str(snapped(distance, 0.1)) + " m"
+        return
+    if repair_stage == 0:
+        _box("ONT alarm awaria", repair_house + Vector3(0, 1.72, -3.56), Vector3(0.14, 0.09, 0.03), Color(1.0, 0.08, 0.04))
+        repair_stage = 1
+        repair_marker.position = _repair_marker_position()
+        mission_label.text = "AWARIA FTTH  •  Etap 2/3\\nONT sprawdzony. Udaj się do mufy na słupie."
+        status_label.text = "ONT działa, problem jest na odcinku napowietrznym. Sprawdź mufę."
+    elif repair_stage == 1:
+        if not player.is_climbing():
+            status_label.text = "Podejdź do słupa i użyj WSPINAJ SIĘ przed naprawą mufy."
+            return
+        _box("Mufa naprawiona", repair_pole + Vector3(0, 5.72, 0.28), Vector3(0.62, 0.76, 0.34), Color(0.18, 0.24, 0.28))
+        _box("Kontrolka naprawy", repair_pole + Vector3(0, 5.78, 0.08), Vector3(0.12, 0.08, 0.03), Color(0.1, 0.9, 0.35))
+        player.finish_climb()
+        repair_stage = 2
+        repair_marker.position = _repair_marker_position()
+        mission_label.text = "AWARIA FTTH  •  Etap 3/3\\nMufa naprawiona. Wróć do klienta i wykonaj test."
+        status_label.text = "Połączenie na słupie przywrócone. Wykonaj test końcowy u abonenta."
+    else:
+        repair_active = false
+        repair_stage = 0
+        repair_marker.visible = false
+        var reward := 500 + (employee_count - 1) * 40 + (fleet_level - 1) * 60
+        money += reward
+        mission_label.text = "AWARIA USUNIĘTA  ✓\\nSygnał FTTH przywrócony. Premia: " + str(reward) + " zł."
+        status_label.text = "Zgłoszenie zamknięte. Pełny przychód sieci został przywrócony."
     _save_game()
     _refresh_hud()
