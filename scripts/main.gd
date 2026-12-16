@@ -569,8 +569,8 @@ func _load_game() -> void:
         package_customers = [customers, 0, 0, 0]
     repair_active = bool(save.get_value("repairs", "active", false))
     repair_stage = int(save.get_value("repairs", "stage", 0))
-    repair_house = Vector3(-10.0, 0.0, float(save.get_value("repairs", "house_z", -28.0)))
-    repair_pole = Vector3(5.8, 0.0, float(save.get_value("repairs", "pole_z", -28.0)))
+    repair_house = Vector3(CITY_ORIGINS[current_city] - 10.0, 0.0, float(save.get_value("repairs", "house_z", -28.0)))
+    repair_pole = Vector3(CITY_ORIGINS[current_city] + 5.8, 0.0, float(save.get_value("repairs", "pole_z", -28.0)))
     if side_contract_active:
         _prepare_side_contract_target()
 
