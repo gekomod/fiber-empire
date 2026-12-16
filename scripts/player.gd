@@ -6,6 +6,8 @@ class_name FiberPlayer
 @export var acceleration := 18.0
 @export var gravity := 18.0
 var sprinting := false
+var climbing := false
+var climb_top := 6.6
 var joystick := Vector2.ZERO
 var camera_yaw := 0.0
 var camera_pitch := -0.22
@@ -63,6 +65,15 @@ func _build_character() -> void:
     add_child(helmet)
 
 func _physics_process(delta: float) -> void:
+    if climbing:
+        velocity = Vector3.ZERO
+        velocity.y = 1.35
+        move_and_slide()
+        if global_position.y >= climb_top:
+            global_position.y = climb_top
+            velocity = Vector3.ZERO
+            climbing = false
+        return
     var input_vector := Vector2(
         float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
         float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
@@ -113,3 +124,14 @@ func interact() -> String:
 
 func set_sprint(enabled: bool) -> void:
     sprinting = enabled
+
+func begin_climb(pole_position: Vector3) -> void:
+    global_position.x = pole_position.x
+    global_position.z = pole_position.z
+    global_position.y = 0.0
+    climb_top = 6.6
+    climbing = true
+    velocity = Vector3.ZERO
+
+func is_climbing() -> bool:
+    return climbing or global_position.y > 1.0
