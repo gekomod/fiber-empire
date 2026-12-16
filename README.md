@@ -13,7 +13,8 @@ The game is set in a stylized Polish village. You play as a field technician and
 - Pole installation mission with proximity checks and three work stages.
 - First residential FTTH connection with ONT installation and activation.
 - Repeatable four-stage FTTH contracts: prepare a distribution cabinet port, splice fibers in a pole-mounted closure, install the customer ONT, then test/activate service and collect the reward.
-- Company finances, customer growth, contract progress and local save game.
+- Company management panel with persistent finances, passive subscriber revenue, buildable FTTH cabinets, staff hiring and fleet upgrades.
+- Contract rewards scale with employee and fleet upgrades; company assets and progress are saved locally.
 - Collision geometry for the ground, roads and buildings.
 
 ## Android Release build
@@ -83,7 +84,7 @@ Open `project.godot` in Godot 4.4.1. Install the matching export templates and c
 3. Trench digging, HDPE ducts and underground fiber construction.
 4. Fiber splicing, closures, splitters, OLT/ONT and customer activations.
 5. Drivable service vans, excavators and bucket trucks.
-6. Employees, contracts, finances, fleet management and regional expansion.
+6. Expandable company economy: contracts, recurring subscriber revenue, buildable distribution cabinets, employees, fleet upgrades and regional expansion.
 7. Richer Polish towns, day/night cycle, weather and sound.
 8. Contract board with varied construction, repair and maintenance jobs.
 9. Fiber distribution cabinets, splitters, splicing workflow and network signal testing.
