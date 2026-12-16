@@ -481,8 +481,12 @@ func _create_world() -> void:
 
     for i in range(6):
         var z := -28.0 + float(i) * 11.0
-        _house(Vector3(-10, 0, z), Color(0.82, 0.68, 0.49) if i % 2 == 0 else Color(0.78, 0.78, 0.68))
-        _house(Vector3(11, 0, z + 4), Color(0.73, 0.76, 0.68))
+        var left_house_pos := Vector3(-10, 0, z)
+        var right_house_pos := Vector3(11, 0, z + 4)
+        _house(left_house_pos, Color(0.82, 0.68, 0.49) if i % 2 == 0 else Color(0.78, 0.78, 0.68))
+        _house(right_house_pos, Color(0.73, 0.76, 0.68))
+        _garden_fence(left_house_pos, -1.0)
+        _garden_fence(right_house_pos, 1.0)
         _pole(Vector3(5.8, 0, z))
         _pole(Vector3(5.8, 0, z - 7.0))
         _distribution_cabinet(Vector3(5.8, 0, z + 2.2))
@@ -848,6 +852,82 @@ func _gable_face_mesh(width: float, height: float) -> ArrayMesh:
     st.add_vertex(Vector3(width * 0.5, 0, 0))
     st.generate_normals()
     return st.commit()
+
+
+func _garden_fence(house_pos: Vector3, road_side: float) -> void:
+    # Low metal garden boundary with masonry piers and a vehicle/pedestrian gate.
+    var fence_x: float = house_pos.x - road_side * 3.95
+    var z_center: float = house_pos.z
+    var pier_mat := _plaster_material(Color(0.68, 0.66, 0.59))
+    var metal_mat := _metal_finish(Color(0.12, 0.18, 0.22))
+    for z_offset in [-4.25, -2.35, 2.35, 4.25]:
+        var pier := BoxMesh.new()
+        pier.size = Vector3(0.34, 1.05, 0.34)
+        var node := MeshInstance3D.new()
+        node.name = "Słupek ogrodzenia"
+        node.mesh = pier
+        node.position = Vector3(fence_x, 0.53, z_center + z_offset)
+        node.material_override = pier_mat
+        add_child(node)
+        var cap := SphereMesh.new()
+        cap.radius = 0.22
+        cap.height = 0.12
+        var cap_node := MeshInstance3D.new()
+        cap_node.mesh = cap
+        cap_node.scale = Vector3(1.0, 0.55, 1.0)
+        cap_node.position = Vector3(fence_x, 1.12, z_center + z_offset)
+        cap_node.material_override = pier_mat
+        add_child(cap_node)
+    # Fence rails and narrow vertical pickets, leaving the central gate clear.
+    for segment in [[-3.3, -2.35], [2.35, 3.3]]:
+        var mid_z: float = z_center + (segment[0] + segment[1]) * 0.5
+        var length: float = segment[1] - segment[0]
+        for y in [0.42, 0.88]:
+            var rail := BoxMesh.new()
+            rail.size = Vector3(0.075, 0.065, length)
+            var rail_node := MeshInstance3D.new()
+            rail_node.mesh = rail
+            rail_node.position = Vector3(fence_x, y, mid_z)
+            rail_node.material_override = metal_mat
+            add_child(rail_node)
+        for picket_i in range(7):
+            var picket := BoxMesh.new()
+            picket.size = Vector3(0.055, 0.72, 0.055)
+            var picket_node := MeshInstance3D.new()
+            picket_node.mesh = picket
+            picket_node.position = Vector3(fence_x, 0.66, z_center + segment[0] + 0.12 + float(picket_i) * (length - 0.24) / 6.0)
+            picket_node.material_override = metal_mat
+            add_child(picket_node)
+    # Two-leaf gate with visible hinge posts and cross-bracing.
+    for leaf_side in [-1.0, 1.0]:
+        var leaf := Node3D.new()
+        leaf.name = "Brama wjazdowa"
+        leaf.position = Vector3(fence_x, 0, z_center + leaf_side * 1.0)
+        add_child(leaf)
+        for y in [0.42, 0.88]:
+            var bar := BoxMesh.new()
+            bar.size = Vector3(0.075, 0.065, 1.0)
+            var bar_node := MeshInstance3D.new()
+            bar_node.mesh = bar
+            bar_node.position = Vector3(0, y, -leaf_side * 0.5)
+            bar_node.material_override = metal_mat
+            leaf.add_child(bar_node)
+        for k in range(6):
+            var bar := BoxMesh.new()
+            bar.size = Vector3(0.055, 0.72, 0.055)
+            var bar_node := MeshInstance3D.new()
+            bar_node.mesh = bar
+            bar_node.position = Vector3(0, 0.66, -leaf_side * (0.08 + float(k) * 0.16))
+            bar_node.material_override = metal_mat
+            leaf.add_child(bar_node)
+    # Paved path links the gate to the front entrance without blocking gameplay.
+    var path := BoxMesh.new()
+    path.size = Vector3(1.1, 0.045, 4.2)
+    var path_node := MeshInstance3D.new()
+    path_node.mesh = path
+    path_node.position = Vector3(fence_x + road_side * 1.65, 0.035, z_center - 4.2)
+    path_node.material_override = _concrete_material()
+    add_child(path_node)
 
 func _house(pos: Vector3, color: Color) -> void:
     var wall := _box("Elewacja domu", pos + Vector3(0, 2.0, 0), Vector3(7.0, 4.0, 6.5), color)
