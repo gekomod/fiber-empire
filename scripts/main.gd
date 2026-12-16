@@ -448,6 +448,8 @@ func _create_world() -> void:
         _box("Linia drogowa", Vector3(0, 0.005, z), Vector3(0.14, 0.025, 3.2), Color(0.91, 0.84, 0.57))
     _detail_box("Linia krawędziowa lewa", Vector3(-3.55, 0.006, 0), Vector3(0.055, 0.018, 100), Color(0.72, 0.75, 0.72))
     _detail_box("Linia krawędziowa prawa", Vector3(3.55, 0.006, 0), Vector3(0.055, 0.018, 100), Color(0.72, 0.75, 0.72))
+    _pedestrian_crossing(11.0)
+    _detail_box("Linia zatrzymania", Vector3(0, 0.009, 9.35), Vector3(6.7, 0.018, 0.12), Color(0.91, 0.92, 0.88))
     for z in [-30.0, -4.0, 22.0]:
         _road_manhole(Vector3(2.55, 0.012, z))
     for z in [-34.0, -10.0, 14.0, 38.0]:
@@ -476,6 +478,16 @@ func _create_world() -> void:
     _tree(Vector3(-16, 0, 22))
     _tree(Vector3(17, 0, 30))
     _box("Szpula światłowodu", Vector3(7.5, 0.65, 7), Vector3(1.3, 1.3, 1.0), Color(0.58, 0.34, 0.15))
+
+func _pedestrian_crossing(center_z: float) -> void:
+    for stripe_index in range(8):
+        var x := -3.0 + float(stripe_index) * 0.86
+        _detail_box("Pas przejścia dla pieszych", Vector3(x, 0.012, center_z), Vector3(0.52, 0.022, 2.45), Color(0.9, 0.91, 0.87))
+    _detail_box("Płyta fakturowa przejścia lewa", Vector3(-3.35, 0.018, center_z), Vector3(0.42, 0.035, 2.8), Color(0.72, 0.68, 0.56))
+    _detail_box("Płyta fakturowa przejścia prawa", Vector3(3.35, 0.018, center_z), Vector3(0.42, 0.035, 2.8), Color(0.72, 0.68, 0.56))
+    for side in [-1.0, 1.0]:
+        for tactile_index in range(5):
+            _detail_box("Wypustka płyty ostrzegawczej", Vector3(side * 3.35, 0.04, center_z - 1.0 + float(tactile_index) * 0.5), Vector3(0.22, 0.035, 0.08), Color(0.83, 0.77, 0.62))
 
 func _detail_box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node = null) -> MeshInstance3D:
     var part := MeshInstance3D.new()
