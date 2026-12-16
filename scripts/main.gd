@@ -35,6 +35,7 @@ var current_city := 0
 var unlocked_cities := [true, false, false]
 var growth_missions_claimed := [false, false, false]
 var headquarters_root: Node3D
+var growth_mission_buttons: Array[Button] = []
 const CITY_NAMES := ["Nowa Wieś", "Radom", "Warszawa"]
 const CITY_ORIGINS := [0.0, 120.0, 240.0]
 const CITY_UNLOCK_CUSTOMERS := [0, 20, 50]
@@ -422,11 +423,13 @@ func _create_hud() -> void:
     mission_title.text = "MISJE ROZWOJOWE"
     company_box.add_child(mission_title)
     var mission_names := ["Podłącz 20 abonentów — premia 5 000 zł", "Zbuduj 2 szafy FTTH — premia 6 000 zł", "Rozbuduj OLT do poziomu 1 — premia 8 000 zł"]
+    growth_mission_buttons.clear()
     for mission_id in range(mission_names.size()):
         var growth_button := Button.new()
-        growth_button.text = ("✓ " if growth_missions_claimed[mission_id] else "ODBIERZ: ") + mission_names[mission_id]
+        growth_button.text = ("✓ ODEBRANO: " if growth_missions_claimed[mission_id] else "ODBIERZ: ") + mission_names[mission_id]
         growth_button.pressed.connect(_claim_growth_mission.bind(mission_id))
         company_box.add_child(growth_button)
+        growth_mission_buttons.append(growth_button)
     var close_company := Button.new()
     close_company.text = "ZAMKNIJ"
     close_company.pressed.connect(func(): company_panel.visible = false)
@@ -941,6 +944,9 @@ func _claim_growth_mission(mission_id: int) -> void:
         status_label.text = "Misja nie jest jeszcze ukończona. Sprawdź wymagania w panelu firmy."
         return
     growth_missions_claimed[mission_id] = true
+    if mission_id < growth_mission_buttons.size():
+        growth_mission_buttons[mission_id].text = "✓ NAGRODA ODEBRANA"
+        growth_mission_buttons[mission_id].disabled = true
     money += reward
     status_label.text = "Misja rozwojowa ukończona! Otrzymujesz " + str(reward) + " zł."
     _save_game()
