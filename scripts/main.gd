@@ -508,13 +508,31 @@ func _pole(pos: Vector3) -> void:
     cylinder.height = 8.0
     pole.mesh = cylinder
     pole.position = pos + Vector3(0, 4, 0)
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.34, 0.23, 0.14)
-    pole.material_override = mat
+    var timber := StandardMaterial3D.new()
+    timber.albedo_color = Color(0.28, 0.18, 0.11)
+    timber.roughness = 0.94
+    pole.material_override = timber
     add_child(pole)
-    _box("Poprzecznik", pos + Vector3(0, 7.2, 0), Vector3(1.6, 0.12, 0.16), Color(0.25, 0.2, 0.16))
+    _box("Metalowa obejma słupa", pos + Vector3(0, 6.95, 0), Vector3(0.42, 0.12, 0.42), Color(0.24, 0.27, 0.29))
+    _box("Poprzecznik energetyczny", pos + Vector3(0, 7.2, 0), Vector3(1.8, 0.14, 0.18), Color(0.22, 0.19, 0.16))
+    var porcelain := StandardMaterial3D.new()
+    porcelain.albedo_color = Color(0.78, 0.81, 0.79)
+    porcelain.roughness = 0.35
+    for insulator_x in [-0.72, 0.0, 0.72]:
+        var insulator := MeshInstance3D.new()
+        var insulator_mesh := CylinderMesh.new()
+        insulator_mesh.top_radius = 0.09
+        insulator_mesh.bottom_radius = 0.14
+        insulator_mesh.height = 0.38
+        insulator.mesh = insulator_mesh
+        insulator.position = pos + Vector3(insulator_x, 7.46, 0)
+        insulator.material_override = porcelain
+        add_child(insulator)
+        _box("Uchwyt kabla na poprzeczniku", pos + Vector3(insulator_x, 7.68, 0), Vector3(0.12, 0.08, 0.12), Color(0.18, 0.2, 0.22))
     var ladder_mat := StandardMaterial3D.new()
-    ladder_mat.albedo_color = Color(0.24, 0.27, 0.3)
+    ladder_mat.albedo_color = Color(0.2, 0.23, 0.26)
+    ladder_mat.metallic = 0.72
+    ladder_mat.roughness = 0.32
     for side in [-0.28, 0.28]:
         var rail := MeshInstance3D.new()
         var rail_mesh := BoxMesh.new()
@@ -525,9 +543,12 @@ func _pole(pos: Vector3) -> void:
         add_child(rail)
     for rung in range(11):
         var step := MeshInstance3D.new()
-        var step_mesh := BoxMesh.new()
-        step_mesh.size = Vector3(0.62, 0.065, 0.09)
+        var step_mesh := CylinderMesh.new()
+        step_mesh.top_radius = 0.035
+        step_mesh.bottom_radius = 0.035
+        step_mesh.height = 0.62
         step.mesh = step_mesh
+        step.rotation.z = PI / 2.0
         step.position = pos + Vector3(0, 0.55 + float(rung) * 0.56, 0.24)
         step.material_override = ladder_mat
         add_child(step)
