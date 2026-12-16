@@ -20,6 +20,11 @@ func _ready() -> void:
     _load_game()
     _create_hud()
     _refresh_hud()
+    if mission_done:
+        mission_marker.visible = false
+        mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu jest już gotowy."
+    elif mission_stage > 0:
+        mission_label.text = "WZNÓW ZADANIE  •  Etap " + str(mission_stage) + "/3\\nWróć do oznaczonego słupa i kontynuuj pracę."
 
 func _create_world() -> void:
     var env := WorldEnvironment.new()
@@ -301,13 +306,6 @@ func _load_game() -> void:
     customers = int(save.get_value("company", "customers", customers))
     mission_stage = int(save.get_value("mission", "stage", mission_stage))
     mission_done = bool(save.get_value("mission", "done", mission_done))
-    if mission_done:
-        mission_marker.visible = false
-    elif mission_stage > 0:
-        mission_label.text = "WZNÓW ZADANIE  •  Etap " + str(mission_stage) + "/3\\nWróć do oznaczonego słupa i kontynuuj pracę."
-    _:
-
-            status_label.text = "Zadanie wykonane. Nowy klient czeka na podłączenie!"
 
 func _on_climb() -> void:
     var distance := Vector2(player.global_position.x - mission_pole.x, player.global_position.z - mission_pole.z).length()
