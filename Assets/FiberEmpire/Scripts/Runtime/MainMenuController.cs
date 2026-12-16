@@ -1,8 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
-using TMPro;
 
 namespace FiberEmpire
 {
@@ -13,7 +11,7 @@ namespace FiberEmpire
 
         private void Awake()
         {
-            _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             BuildMenu();
         }
 
@@ -108,8 +106,23 @@ namespace FiberEmpire
             label.alignment = TextAnchor.MiddleLeft;
         }
 
-        private void StartNewGame() => SceneManager.LoadScene("Game");
-        private void ContinueGame() => SceneManager.LoadScene("Game");
-        private void OpenSettings() => Debug.Log("Settings panel is being prepared.");
+        private void StartNewGame()
+        {
+            if (_canvas != null) _canvas.gameObject.SetActive(false);
+            var world = gameObject.AddComponent<GameWorldController>();
+            world.Build();
+        }
+
+        private void ContinueGame() => StartNewGame();
+
+        private void OpenSettings()
+        {
+            var panel = Panel("Settings Dialog", _canvas.transform, new Color(0.018f, 0.045f, 0.075f, 0.98f),
+                new Vector2(0.31f, 0.22f), new Vector2(0.69f, 0.78f));
+            Label(panel.transform, "USTAWIENIA", 34, Color.white, new Vector2(0.1f, 0.72f), new Vector2(0.9f, 0.9f), FontStyle.Bold);
+            Label(panel.transform, "Grafika: URP / jakość wysoka\nSterowanie: ekran dotykowy\nOrientacja: pozioma\nDźwięk: ustawienia systemowe",
+                22, new Color(0.72f, 0.82f, 0.9f), new Vector2(0.1f, 0.32f), new Vector2(0.9f, 0.68f));
+            Button(panel.transform, "ZAMKNIJ", 0.08f, true, () => Destroy(panel));
+        }
     }
 }
