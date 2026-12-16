@@ -238,18 +238,35 @@ func play_work_animation(kind: String) -> void:
 
 func _animate_character(delta: float) -> void:
     var horizontal_speed := Vector2(velocity.x, velocity.z).length()
-    if work_animation_time < 1.65 and work_animation_kind != "":
+    if work_animation_time < 2.25 and work_animation_kind != "":
         work_animation_time += delta
-        var phase := clampf(work_animation_time / 1.65, 0.0, 1.0)
-        var pulse := sin(phase * PI * 4.0)
-        left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, -1.05 + pulse * 0.12, delta * 9.0)
-        right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, -1.18 - pulse * 0.16, delta * 9.0)
-        left_arm_pivot.rotation.z = lerpf(left_arm_pivot.rotation.z, 0.18, delta * 8.0)
-        right_arm_pivot.rotation.z = lerpf(right_arm_pivot.rotation.z, -0.18, delta * 8.0)
-        left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, -0.08, delta * 6.0)
-        right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, 0.08, delta * 6.0)
-        visual_root.position.y = sin(phase * PI) * 0.035
-        if work_animation_time >= 1.65:
+        var phase := clampf(work_animation_time / 2.25, 0.0, 1.0)
+        var pulse := sin(phase * PI * 6.0)
+        var left_target := -0.92
+        var right_target := -1.12
+        var left_roll := 0.12
+        var right_roll := -0.12
+        if work_animation_kind == "fiber_splice":
+            left_target = -1.28 + pulse * 0.09
+            right_target = -1.34 - pulse * 0.12
+            left_roll = 0.24
+            right_roll = -0.24
+        elif work_animation_kind == "repair":
+            left_target = -0.72 + sin(phase * PI * 2.0) * 0.08
+            right_target = -1.42 + pulse * 0.07
+            left_roll = 0.08
+            right_roll = -0.08
+        elif work_animation_kind == "mission":
+            left_target = -1.0 + pulse * 0.06
+            right_target = -0.96 - pulse * 0.08
+        left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, left_target, delta * 10.0)
+        right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, right_target, delta * 10.0)
+        left_arm_pivot.rotation.z = lerpf(left_arm_pivot.rotation.z, left_roll, delta * 8.0)
+        right_arm_pivot.rotation.z = lerpf(right_arm_pivot.rotation.z, right_roll, delta * 8.0)
+        left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, -0.04, delta * 6.0)
+        right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, 0.04, delta * 6.0)
+        visual_root.position.y = sin(phase * PI) * 0.025
+        if work_animation_time >= 2.25:
             work_animation_kind = ""
             if is_instance_valid(handheld_tester):
                 handheld_tester.visible = false
