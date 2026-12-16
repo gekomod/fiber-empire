@@ -174,6 +174,10 @@ func _show_main_menu() -> void:
     settings.pressed.connect(_show_settings)
     content.add_child(settings)
 
+    var profile := _menu_button("PROFIL FIRMY", false)
+    profile.pressed.connect(_show_profile)
+    content.add_child(profile)
+
     var quit := _menu_button("ZAMKNIJ GRĘ", false)
     quit.pressed.connect(func(): get_tree().quit())
     content.add_child(quit)
@@ -207,6 +211,55 @@ func _menu_button(caption: String, primary: bool) -> Button:
     button.add_theme_color_override("font_hover_color", Color.WHITE)
     button.alignment = HORIZONTAL_ALIGNMENT_LEFT
     return button
+
+
+func _show_profile() -> void:
+    if settings_panel != null and is_instance_valid(settings_panel):
+        settings_panel.queue_free()
+    settings_panel = PanelContainer.new()
+    settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+    settings_panel.position = Vector2(-260, -205)
+    settings_panel.custom_minimum_size = Vector2(520, 410)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.018, 0.045, 0.075, 0.98)
+    panel_style.border_color = Color(0.08, 0.56, 0.88, 0.95)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(8)
+    panel_style.content_margin_left = 24
+    panel_style.content_margin_right = 24
+    panel_style.content_margin_top = 20
+    panel_style.content_margin_bottom = 20
+    settings_panel.add_theme_stylebox_override("panel", panel_style)
+    menu_layer.add_child(settings_panel)
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 13)
+    settings_panel.add_child(box)
+    var title := Label.new()
+    title.text = "PROFIL OPERATORA"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 25)
+    title.add_theme_color_override("font_color", Color(0.28, 0.76, 1.0))
+    box.add_child(title)
+    var save := ConfigFile.new()
+    var has_save := save.load("user://fiber_empire_save.cfg") == OK
+    var profile_info := Label.new()
+    if has_save:
+        profile_info.text = "FIBERNET  •  KARTA FIRMY\\nStan konta: %s PLN\\nAbonenci: %s\\nSzafy FTTH: %s\\nPoziom OLT: %s\\nSiedziba: %s" % [
+            str(save.get_value("company", "money", 0)),
+            str(save.get_value("company", "customers", 0)),
+            str(save.get_value("company", "cabinet_count", 0)),
+            str(save.get_value("company", "olt_level", 0)),
+            CITY_NAMES[int(save.get_value("company", "headquarters_city", 0))]
+        ]
+    else:
+        profile_info.text = "Nie rozpoczęto jeszcze kariery.\\nUtwórz nową grę, aby założyć firmę FiberNet."
+    profile_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    profile_info.add_theme_font_size_override("font_size", 18)
+    profile_info.add_theme_color_override("font_color", Color(0.83, 0.9, 0.96))
+    box.add_child(profile_info)
+    var back := _menu_button("POWRÓT", true)
+    back.pressed.connect(func(): settings_panel.queue_free())
+    box.add_child(back)
 
 func _show_settings() -> void:
     if settings_panel != null and is_instance_valid(settings_panel):
