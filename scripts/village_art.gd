@@ -227,7 +227,7 @@ func _ftth_workstation(at: Vector3) -> void:
             var colour: Color = [Color(0.08, 0.36, 0.95), Color(0.98, 0.55, 0.08), Color(0.12, 0.72, 0.28), Color(0.65, 0.20, 0.78), Color(0.90, 0.82, 0.58), Color(0.18, 0.72, 0.78)][fibre]
             var strand := _mat(colour, 0.38, 0.05)
             var z := -0.19 + float(fibre) * 0.065
-            _cable_span(Vector3(-0.43, y + 0.055, z), Vector3(0.43, y + 0.055, z), 0.018, strand)
+            _cable_span(Vector3(-0.43, y + 0.055, z), Vector3(0.43, y + 0.055, z), 0.018, strand, station)
 
     # Fusion splicer with illuminated screen, clamps and heater channel.
     var splicer := Node3D.new()
@@ -479,9 +479,10 @@ func _telecom_details() -> void:
         tag.modulate = Color(0.9, 0.92, 0.86)
         add_child(tag)
 
-func _cable_span(a: Vector3, b: Vector3, sag: float, material: Material) -> void:
+func _cable_span(a: Vector3, b: Vector3, sag: float, material: Material, parent: Node3D = null) -> void:
     # Build a real round cable from short aligned cylinder sections; this keeps
     # the silhouette cylindrical from every camera angle, unlike a flat ribbon.
+    var target_parent: Node3D = self if parent == null else parent
     var steps := 32
     var previous := a
     for i in range(1, steps + 1):
@@ -501,7 +502,7 @@ func _cable_span(a: Vector3, b: Vector3, sag: float, material: Material) -> void
             piece.material_override = material
             piece.position = (previous + current) * 0.5
             piece.quaternion = Quaternion(Vector3.UP, segment.normalized())
-            add_child(piece)
+            target_parent.add_child(piece)
         previous = current
 
 
