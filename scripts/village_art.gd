@@ -126,26 +126,29 @@ func _telecom_details() -> void:
         _sphere(self, b, 0.075, bracket_mat, Vector3(1.0, 0.55, 1.0))
 
 func _cable_span(a: Vector3, b: Vector3, sag: float, material: Material) -> void:
-    var curve := Curve3D.new()
-    curve.add_point(a)
-    curve.add_point((a + b) * 0.5 + Vector3(0, -sag, 0))
-    curve.add_point(b)
-    var path := Path3D.new()
-    path.curve = curve
-    add_child(path)
-    var tube := MeshInstance3D.new()
-    var mesh := ImmediateMesh.new()
-    mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, material)
-    var steps := 24
-    for i in range(steps + 1):
+    # Build a real round cable from short aligned cylinder sections; this keeps
+    # the silhouette cylindrical from every camera angle, unlike a flat ribbon.
+    var steps := 32
+    var previous := a
+    for i in range(1, steps + 1):
         var t := float(i) / float(steps)
-        var p := a.lerp(b, t) + Vector3(0, -4.0 * sag * t * (1.0 - t), 0)
-        mesh.surface_add_vertex(p + Vector3(0.018, 0, 0))
-        mesh.surface_add_vertex(p - Vector3(0.018, 0, 0))
-    mesh.surface_end()
-    tube.mesh = mesh
-    add_child(tube)
-    path.queue_free()
+        var current := a.lerp(b, t) + Vector3(0, -4.0 * sag * t * (1.0 - t), 0)
+        var segment := current - previous
+        var length := segment.length()
+        if length > 0.001:
+            var mesh := CylinderMesh.new()
+            mesh.top_radius = 0.018
+            mesh.bottom_radius = 0.018
+            mesh.height = length * 1.025
+            mesh.radial_segments = 8
+            var piece := MeshInstance3D.new()
+            piece.name = "Round_Fibre_Cable_Segment"
+            piece.mesh = mesh
+            piece.material_override = material
+            piece.position = (previous + current) * 0.5
+            piece.quaternion = Quaternion(Vector3.UP, segment.normalized())
+            add_child(piece)
+        previous = current
 
 
 func _telecom_cabinets() -> void:
