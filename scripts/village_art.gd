@@ -470,6 +470,18 @@ func _telecom_cabinets() -> void:
         pad.size = Vector3(1.75, 0.08, 1.28)
         _part(cabinet, pad, Vector3(0, 0.04, 0.08), _mat(Color(0.43, 0.44, 0.41)))
 
+func _rounded_box(parent: Node3D, size: Vector3, at: Vector3, material: Material, bevel := 0.12) -> CSGBox3D:
+    var shape := CSGBox3D.new()
+    shape.size = size
+    shape.bevel_enabled = true
+    shape.bevel_depth = minf(bevel, minf(size.x, minf(size.y, size.z)) * 0.22)
+    shape.bevel_segments = 3
+    shape.position = at
+    shape.material = material
+    shape.use_collision = false
+    parent.add_child(shape)
+    return shape
+
 func _service_van(at: Vector3) -> void:
     var van := Node3D.new()
     van.name = "FiberNet_Service_Van"
@@ -480,15 +492,9 @@ func _service_van(at: Vector3) -> void:
     var glass := _mat(Color(0.055, 0.13, 0.18), 0.18, 0.18)
     var rubber := _mat(Color(0.025, 0.03, 0.035), 0.92)
     var chrome := _mat(Color(0.52, 0.59, 0.62), 0.25, 0.8)
-    var body := BoxMesh.new()
-    body.size = Vector3(2.15, 1.55, 4.55)
-    _part(van, body, Vector3(0, 1.05, 0), white)
-    var hood := BoxMesh.new()
-    hood.size = Vector3(2.05, 0.52, 1.12)
-    _part(van, hood, Vector3(0, 1.22, -1.82), white)
-    var cab := BoxMesh.new()
-    cab.size = Vector3(1.98, 1.35, 1.55)
-    _part(van, cab, Vector3(0, 2.0, -1.1), white)
+    _rounded_box(van, Vector3(2.15, 1.55, 4.55), Vector3(0, 1.05, 0), white, 0.22)
+    _rounded_box(van, Vector3(2.05, 0.52, 1.12), Vector3(0, 1.22, -1.82), white, 0.16)
+    _rounded_box(van, Vector3(1.98, 1.35, 1.55), Vector3(0, 2.0, -1.1), white, 0.20)
     var windscreen := BoxMesh.new()
     windscreen.size = Vector3(1.72, 0.78, 0.035)
     _part(van, windscreen, Vector3(0, 2.08, -1.89), glass, Vector3(-0.12, 0, 0))
@@ -504,9 +510,7 @@ func _service_van(at: Vector3) -> void:
         for z in [-1.48, 1.42]:
             _part(van, wheel, Vector3(side * 1.08, 0.53, z), rubber, Vector3(0, 0, PI / 2.0))
             _cylinder(van, Vector3(side * 1.22, 0.53, z), 0.22, 0.035, chrome, 0.22).rotation.z = PI / 2.0
-    var stripe := BoxMesh.new()
-    stripe.size = Vector3(2.17, 0.34, 4.58)
-    _part(van, stripe, Vector3(0, 1.1, 0), blue)
+    _rounded_box(van, Vector3(2.17, 0.34, 4.58), Vector3(0, 1.1, 0), blue, 0.08)
     var logo := Label3D.new()
     logo.text = "FIBERNET"
     logo.font_size = 48
@@ -518,9 +522,7 @@ func _service_van(at: Vector3) -> void:
     for side in [-1.0, 1.0]:
         var headlight := _mat(Color(0.95, 0.86, 0.58), 0.22)
         _sphere(van, Vector3(side * 0.76, 1.0, -2.3), 0.15, headlight, Vector3(1.0, 0.65, 0.28))
-    var rack := BoxMesh.new()
-    rack.size = Vector3(1.25, 0.13, 2.25)
-    _part(van, rack, Vector3(0, 2.85, 0.15), blue)
+    _rounded_box(van, Vector3(1.25, 0.13, 2.25), Vector3(0, 2.85, 0.15), blue, 0.05)
     for i in range(3):
         _cylinder(van, Vector3(-0.42 + float(i) * 0.42, 3.0, 0.15), 0.055, 0.16, chrome)
     # Front and rear bumpers, door seams, handles, mirrors and rear lighting.
