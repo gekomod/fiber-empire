@@ -11,7 +11,9 @@ The game is set in a stylized Polish village. You play as a field technician and
 - Procedurally generated village street, houses, trees, utility poles and overhead lines.
 - FiberNet service van and telecom worksite props.
 - Pole installation mission with proximity checks and three work stages.
-- Company money, customer count and local save game.
+- First residential FTTH connection with ONT installation and activation.
+- Repeatable customer contracts: accept an order, visit the marked house, install ONT, activate service and collect the reward.
+- Company finances, customer growth, contract progress and local save game.
 - Collision geometry for the ground, roads and buildings.
 
 ## Android Release build
@@ -70,7 +72,8 @@ Open `project.godot` in Godot 4.4.1. Install the matching export templates and c
 - Desktop: WASD / arrow keys to move; mouse drag to rotate the camera.
 - Android: left virtual joystick to move; drag the right side to rotate the camera.
 - Sprint: **BIEG**.
-- Interact: **INTERAKCJA** near the highlighted pole.
+- Interact: **INTERAKCJA** near the highlighted worksite or customer house.
+- New contracts: **NOWE ZLECENIE** after completing the introductory job.
 - Climb: **WSPINAJ SIĘ** near the highlighted pole.
 
 ## Roadmap
@@ -82,3 +85,5 @@ Open `project.godot` in Godot 4.4.1. Install the matching export templates and c
 5. Drivable service vans, excavators and bucket trucks.
 6. Employees, contracts, finances, fleet management and regional expansion.
 7. Richer Polish towns, day/night cycle, weather and sound.
+8. Contract board with varied construction, repair and maintenance jobs.
+9. Fiber distribution cabinets, splitters, splicing workflow and network signal testing.
