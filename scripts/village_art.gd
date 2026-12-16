@@ -68,7 +68,7 @@ func _trees_and_gardens() -> void:
     for i in range(17):
         var z := -42.0 + float(i) * 5.1
         for side in [-1.0, 1.0]:
-            var x := side * (13.5 + float(i % 3) * 1.3)
+            var x: float = float(side) * (13.5 + float(i % 3) * 1.3)
             var tree := Node3D.new()
             tree.name = "MatureGardenTree_%02d_%d" % [i, int(side)]
             tree.position = Vector3(x, 0, z + float(int(side)) * 1.4)
@@ -99,7 +99,7 @@ func _street_furniture() -> void:
     for i in range(9):
         var z := -38.0 + float(i) * 9.5
         for side in [-1.0, 1.0]:
-            var x := side * 6.4
+            var x: float = float(side) * 6.4
             _cylinder(self, Vector3(x, 3.0, z), 0.075, 6.0, pole_mat, 0.055)
             var arm := CylinderMesh.new()
             arm.top_radius = 0.045
