@@ -533,12 +533,35 @@ func _pole(pos: Vector3) -> void:
         add_child(step)
 
 func _distribution_cabinet(pos: Vector3) -> void:
-    _box("Szafka dystrybucyjna FTTH", pos + Vector3(0, 1.0, 0), Vector3(1.0, 1.8, 0.72), Color(0.42, 0.48, 0.53))
-    _box("Drzwi szafki FTTH", pos + Vector3(0, 1.0, -0.38), Vector3(0.88, 1.58, 0.06), Color(0.25, 0.31, 0.36))
-    _box("Panel portów optycznych", pos + Vector3(0, 1.12, -0.42), Vector3(0.62, 0.34, 0.035), Color(0.08, 0.11, 0.14))
-    for port in range(6):
-        _box("Port FTTH " + str(port + 1), pos + Vector3(-0.23 + float(port) * 0.092, 1.12, -0.45), Vector3(0.045, 0.055, 0.025), Color(0.1, 0.75, 0.32))
-    _box("Oznaczenie FiberNet", pos + Vector3(0, 1.72, -0.42), Vector3(0.52, 0.12, 0.025), Color(0.05, 0.35, 0.85))
+    _box("Fundament szafy FTTH", pos + Vector3(0, 0.13, 0), Vector3(1.12, 0.26, 0.84), Color(0.25, 0.28, 0.3))
+    _box("Korpus szafy FTTH", pos + Vector3(0, 1.08, 0), Vector3(1.0, 1.78, 0.72), Color(0.48, 0.54, 0.58))
+    _box("Daszek przeciwdeszczowy", pos + Vector3(0, 2.0, 0), Vector3(1.12, 0.12, 0.84), Color(0.29, 0.34, 0.38))
+    _box("Drzwi szafy FTTH", pos + Vector3(0, 1.08, -0.38), Vector3(0.88, 1.58, 0.055), Color(0.22, 0.29, 0.34))
+    _box("Panel portów optycznych", pos + Vector3(0, 1.18, -0.415), Vector3(0.66, 0.42, 0.035), Color(0.035, 0.055, 0.07))
+    for port in range(8):
+        var px := -0.28 + float(port) * 0.08
+        _box("Adapter SC/APC " + str(port + 1), pos + Vector3(px, 1.2, -0.44), Vector3(0.052, 0.075, 0.025), Color(0.05, 0.72, 0.28))
+        _box("Osłona adaptera " + str(port + 1), pos + Vector3(px, 1.15, -0.455), Vector3(0.04, 0.025, 0.02), Color(0.11, 0.14, 0.16))
+    _box("Tabliczka FiberNet", pos + Vector3(0, 1.78, -0.42), Vector3(0.56, 0.13, 0.025), Color(0.025, 0.24, 0.58))
+    _box("Etykieta ostrzegawcza laser", pos + Vector3(-0.28, 0.48, -0.42), Vector3(0.22, 0.16, 0.025), Color(0.96, 0.72, 0.06))
+    _box("Zamek szafy", pos + Vector3(0.34, 1.08, -0.43), Vector3(0.07, 0.16, 0.06), Color(0.72, 0.75, 0.77))
+    for hinge_y in [0.48, 1.05, 1.68]:
+        _box("Zawias drzwi", pos + Vector3(-0.45, hinge_y, -0.425), Vector3(0.055, 0.16, 0.075), Color(0.7, 0.73, 0.75))
+    for vent in range(5):
+        _box("Szczelina wentylacyjna", pos + Vector3(0.0, 0.62 + float(vent) * 0.075, -0.42), Vector3(0.38, 0.025, 0.025), Color(0.08, 0.11, 0.13))
+    var led := MeshInstance3D.new()
+    var led_mesh := SphereMesh.new()
+    led_mesh.radius = 0.045
+    led_mesh.height = 0.09
+    led.mesh = led_mesh
+    led.position = pos + Vector3(0.34, 1.72, -0.455)
+    var led_mat := StandardMaterial3D.new()
+    led_mat.albedo_color = Color(0.04, 0.95, 0.38)
+    led_mat.emission_enabled = true
+    led_mat.emission = Color(0.02, 0.8, 0.24)
+    led_mat.emission_energy_multiplier = 1.6
+    led.material_override = led_mat
+    add_child(led)
 
 func _cable(a: Vector3, b: Vector3, color: Color) -> void:
     var mesh_instance := MeshInstance3D.new()
