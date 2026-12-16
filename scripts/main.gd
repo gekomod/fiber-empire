@@ -15,6 +15,12 @@ var stats_label: Label
 var mission_label: Label
 var money := 12500
 var customers := 12
+var contract_index := 1
+var side_contract_active := false
+var side_contract_stage := 0
+var side_contract_target := Vector3.ZERO
+var side_contract_house := Vector3.ZERO
+var contract_button: Button
 
 func _ready() -> void:
     _create_world()
@@ -267,6 +273,14 @@ func _create_hud() -> void:
     interact_button.pressed.connect(_on_interact)
     layer.add_child(interact_button)
 
+    contract_button = Button.new()
+    contract_button.text = "NOWE ZLECENIE"
+    contract_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    contract_button.position = Vector2(-210, 18)
+    contract_button.custom_minimum_size = Vector2(190, 54)
+    contract_button.pressed.connect(_on_contract_button)
+    layer.add_child(contract_button)
+
     var sprint_button := Button.new()
     sprint_button.text = "BIEG"
     sprint_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -277,6 +291,9 @@ func _create_hud() -> void:
     layer.add_child(sprint_button)
 
 func _on_interact() -> void:
+    if mission_done:
+        _on_side_contract_interact()
+        return
     var distance := Vector2(player.global_position.x - mission_target.x, player.global_position.z - mission_target.z).length()
     if distance > 4.0:
         status_label.text = "Podejdź bliżej do oznaczonego słupa. Odległość: " + str(snapped(distance, 0.1)) + " m"
@@ -339,6 +356,9 @@ func _save_game() -> void:
     save.set_value("company", "customers", customers)
     save.set_value("mission", "stage", mission_stage)
     save.set_value("mission", "done", mission_done)
+    save.set_value("contracts", "index", contract_index)
+    save.set_value("contracts", "active", side_contract_active)
+    save.set_value("contracts", "stage", side_contract_stage)
     save.save("user://fiber_empire_save.cfg")
 
 func _load_game() -> void:
@@ -349,6 +369,61 @@ func _load_game() -> void:
     customers = int(save.get_value("company", "customers", customers))
     mission_stage = int(save.get_value("mission", "stage", mission_stage))
     mission_done = bool(save.get_value("mission", "done", mission_done))
+    contract_index = int(save.get_value("contracts", "index", contract_index))
+    side_contract_active = bool(save.get_value("contracts", "active", side_contract_active))
+    side_contract_stage = int(save.get_value("contracts", "stage", side_contract_stage))
+    if side_contract_active:
+        _prepare_side_contract_target()
+
+func _on_contract_button() -> void:
+    if not mission_done:
+        status_label.text = "Ukończ pierwsze zlecenie, aby odblokować tablicę kontraktów."
+        return
+    if side_contract_active:
+        status_label.text = "Masz aktywne zlecenie. Udaj się do niebieskiego znacznika."
+        return
+    side_contract_active = true
+    side_contract_stage = 0
+    _prepare_side_contract_target()
+    mission_marker.visible = true
+    mission_marker.position = side_contract_house + Vector3(0, 0.06, -3.2)
+    mission_label.text = "NOWY KONTRAKT  •  Przyłącze FTTH nr " + str(contract_index) + "\nZamontuj ONT u kolejnego abonenta."
+    status_label.text = "Przyjęto zlecenie. Oznaczony dom czeka na instalację."
+    contract_button.text = "ZLECENIE AKTYWNE"
+    _save_game()
+
+func _prepare_side_contract_target() -> void:
+    var house_z := -28.0 + float((contract_index % 5)) * 11.0
+    side_contract_house = Vector3(-10.0, 0.0, house_z)
+    side_contract_target = Vector3(5.8, 0.0, house_z + 4.0)
+
+func _on_side_contract_interact() -> void:
+    if not side_contract_active:
+        status_label.text = "Tablica kontraktów: przyjmij NOWE ZLECENIE."
+        return
+    var distance := Vector2(player.global_position.x - side_contract_house.x, player.global_position.z - (side_contract_house.z - 3.2)).length()
+    if distance > 4.5:
+        status_label.text = "Podejdź do oznaczonego domu. Odległość: " + str(snapped(distance, 0.1)) + " m"
+        return
+    if side_contract_stage == 0:
+        _box("ONT abonenta " + str(contract_index), side_contract_house + Vector3(0.0, 1.65, -3.42), Vector3(0.42, 0.55, 0.16), Color(0.78, 0.82, 0.86))
+        _box("Kontrolka ONT " + str(contract_index), side_contract_house + Vector3(0.0, 1.72, -3.52), Vector3(0.12, 0.08, 0.025), Color(0.1, 0.9, 0.38))
+        _cable(side_contract_target + Vector3(0, 7.0, 0), side_contract_house + Vector3(0, 5.2, -3.2), Color(0.035, 0.035, 0.04))
+        side_contract_stage = 1
+        mission_label.text = "KONTRAKT FTTH  •  Aktywacja ONT\nSprawdź sygnał i aktywuj usługę klienta."
+        status_label.text = "ONT zamontowany. Wykonaj test i aktywuj abonenta."
+    else:
+        side_contract_active = false
+        side_contract_stage = 0
+        contract_index += 1
+        customers += 1
+        money += 650
+        mission_marker.visible = false
+        contract_button.text = "NOWE ZLECENIE"
+        mission_label.text = "KONTRAKT ZAKOŃCZONY  ✓\nNowy abonent podłączony. Premia: 650 zł."
+        status_label.text = "Usługa aktywna. Możesz przyjąć następny kontrakt."
+    _save_game()
+    _refresh_hud()
 
 func _on_climb() -> void:
     if mission_stage >= 3:
