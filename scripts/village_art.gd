@@ -198,6 +198,29 @@ func _telecom_details() -> void:
         _cable_span(a + Vector3(0.18, -0.28, 0), b + Vector3(0.18, -0.28, 0), 0.16, cable_mat)
         _sphere(self, a, 0.075, bracket_mat, Vector3(1.0, 0.55, 1.0))
         _sphere(self, b, 0.075, bracket_mat, Vector3(1.0, 0.55, 1.0))
+    # Pole-mounted optical splice closures and service drops to street cabinets.
+    var closure_mat := _mat(Color(0.13, 0.17, 0.19), 0.62)
+    var clamp_mat := _mat(Color(0.45, 0.49, 0.50), 0.34, 0.68)
+    for i in range(6):
+        var z := -28.0 + float(i) * 11.0
+        var closure := CylinderMesh.new()
+        closure.top_radius = 0.13
+        closure.bottom_radius = 0.13
+        closure.height = 0.82
+        closure.radial_segments = 20
+        _part(self, closure, Vector3(5.8, 7.0, z), closure_mat, Vector3(PI / 2.0, 0, 0))
+        for end_sign in [-1.0, 1.0]:
+            _cylinder(self, Vector3(5.8, 7.0, z + end_sign * 0.38), 0.16, 0.08, clamp_mat, 0.12).rotation.x = PI / 2.0
+        var drop_start := Vector3(5.8, 6.85, z + 0.12)
+        var drop_end := Vector3(5.8, 2.55, z + 2.2)
+        _cable_span(drop_start, drop_end, 0.12, cable_mat)
+        var tag := Label3D.new()
+        tag.text = "FO"
+        tag.font_size = 16
+        tag.pixel_size = 0.0025
+        tag.position = Vector3(5.98, 7.22, z)
+        tag.modulate = Color(0.9, 0.92, 0.86)
+        add_child(tag)
 
 func _cable_span(a: Vector3, b: Vector3, sag: float, material: Material) -> void:
     # Build a real round cable from short aligned cylinder sections; this keeps
