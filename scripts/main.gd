@@ -407,31 +407,31 @@ func _create_world() -> void:
     environment.background_mode = Environment.BG_SKY
     var sky := Sky.new()
     var sky_material := ProceduralSkyMaterial.new()
-    sky_material.sky_top_color = Color(0.12, 0.29, 0.48)
-    sky_material.sky_horizon_color = Color(0.72, 0.76, 0.78)
-    sky_material.ground_bottom_color = Color(0.16, 0.19, 0.17)
-    sky_material.ground_horizon_color = Color(0.48, 0.52, 0.49)
-    sky_material.sun_angle_max = 18.0
+    sky_material.sky_top_color = Color(0.055, 0.105, 0.22)
+    sky_material.sky_horizon_color = Color(0.96, 0.43, 0.24)
+    sky_material.ground_bottom_color = Color(0.075, 0.095, 0.12)
+    sky_material.ground_horizon_color = Color(0.48, 0.29, 0.25)
+    sky_material.sun_angle_max = 24.0
     sky_material.use_debanding = true
     sky.sky_material = sky_material
     environment.sky = sky
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color(0.66, 0.75, 0.88)
-    environment.ambient_light_energy = 0.72
+    environment.ambient_light_color = Color(0.40, 0.48, 0.66)
+    environment.ambient_light_energy = 0.82
     environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.tonemap_exposure = 1.0
     environment.tonemap_white = 5.0
     environment.fog_enabled = true
-    environment.fog_light_color = Color(0.58, 0.68, 0.78)
-    environment.fog_density = 0.00135
+    environment.fog_light_color = Color(0.68, 0.40, 0.34)
+    environment.fog_density = 0.00105
     environment.fog_sky_affect = 0.22
     environment.glow_enabled = true
-    environment.glow_intensity = 0.28
-    environment.glow_strength = 0.62
+    environment.glow_intensity = 0.42
+    environment.glow_strength = 0.72
     environment.ssao_enabled = true
     environment.ssao_radius = 1.8
-    environment.ssao_intensity = 1.15
+    environment.ssao_intensity = 1.3
     environment.ssao_power = 1.35
     environment.ssil_enabled = true
     environment.ssil_radius = 4.0
@@ -443,14 +443,14 @@ func _create_world() -> void:
     add_child(env)
 
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -32, 0)
-    sun.light_energy = 1.08
+    sun.rotation_degrees = Vector3(-18, -32, 0)
+    sun.light_energy = 0.82
     sun.shadow_enabled = true
     sun.directional_shadow_max_distance = 90.0
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
     sun.shadow_bias = 0.028
     sun.shadow_normal_bias = 1.4
-    sun.light_color = Color(1.0, 0.86, 0.7)
+    sun.light_color = Color(1.0, 0.58, 0.36)
     add_child(sun)
 
     var ground := _box("Trawa", Vector3(0, -0.35, 0), Vector3(100, 0.5, 100), Color(0.24, 0.43, 0.23))
