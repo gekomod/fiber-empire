@@ -39,7 +39,7 @@ func _cinematic_lighting() -> void:
 func _fiber_hq_and_tower() -> void:
     var hq := Node3D.new()
     hq.name = "FiberNet_Regional_Headquarters"
-    hq.position = Vector3(-19.0, 0.0, -38.0)
+    hq.position = Vector3(-15.0, 0.0, -23.0)
     add_child(hq)
     var concrete := _mat(Color(0.31, 0.36, 0.39), 0.78)
     var facade := _mat(Color(0.69, 0.74, 0.76), 0.56)
@@ -113,7 +113,7 @@ func _fiber_hq_and_tower() -> void:
     # A tall self-supporting lattice telecom mast is the skyline landmark.
     var mast := Node3D.new()
     mast.name = "FiberNet_Telecom_Lattice_Tower"
-    mast.position = Vector3(18.0, 0.0, -34.0)
+    mast.position = Vector3(15.5, 0.0, -21.0)
     add_child(mast)
     var steel := _mat(Color(0.24, 0.30, 0.34), 0.32, 0.82)
     var beacon := _mat(Color(0.95, 0.16, 0.06), 0.24)
@@ -145,8 +145,8 @@ func _fiber_hq_and_tower() -> void:
             var next_corner := (corner + 1) % 4
             var y0 := y - 1.0
             var w0 := lerpf(1.35, 0.18, y0 / 19.0)
-            var p0 := Vector3((1.0 if corner == 0 or corner == 3 else -1.0) * w0, y0, (1.0 if corner < 2 else -1.0) * w0)
-            var p1 := Vector3((1.0 if next_corner == 0 or next_corner == 3 else -1.0) * width, y, (1.0 if next_corner < 2 else -1.0) * width)
+            var p0 := Vector3(base_points[corner].x * w0 / 1.35, y0, base_points[corner].z * w0 / 1.35)
+            var p1 := Vector3(base_points[next_corner].x * width / 1.35, y, base_points[next_corner].z * width / 1.35)
             var delta := p1 - p0
             var brace := CylinderMesh.new()
             brace.top_radius = 0.035
