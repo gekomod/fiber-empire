@@ -5,6 +5,9 @@ const STICK_SCRIPT = preload("res://scripts/virtual_stick.gd")
 var player: FiberPlayer
 var mission_done := false
 var cable_progress := 0
+var mission_pole := Vector3(5.8, 0, -6.0)
+var mission_stage := 0
+var mission_marker: MeshInstance3D
 var status_label: Label
 var mission_label: Label
 var money := 12500
@@ -48,6 +51,7 @@ func _create_world() -> void:
         _cable(Vector3(5.8, 7.0, z), Vector3(5.8, 7.0, z - 7.0), Color(0.035, 0.035, 0.04))
 
     _van(Vector3(-4.3, 0, 5))
+    _mission_marker()
     _tree(Vector3(-17, 0, -12))
     _tree(Vector3(17, 0, -18))
     _tree(Vector3(-16, 0, 22))
@@ -132,6 +136,21 @@ func _van(pos: Vector3) -> void:
     _box("Szyba busa", pos + Vector3(0, 1.45, -2.27), Vector3(1.65, 0.7, 0.04), Color(0.12, 0.27, 0.36))
     _box("Logo FiberNet", pos + Vector3(1.12, 1.1, 0), Vector3(0.03, 0.45, 1.5), Color(0.05, 0.35, 0.85))
 
+func _mission_marker() -> void:
+    mission_marker = MeshInstance3D.new()
+    var ring := CylinderMesh.new()
+    ring.top_radius = 1.45
+    ring.bottom_radius = 1.45
+    ring.height = 0.045
+    mission_marker.mesh = ring
+    mission_marker.position = mission_pole + Vector3(0, 0.06, 0)
+    var marker_material := StandardMaterial3D.new()
+    marker_material.albedo_color = Color(0.05, 0.72, 1.0, 0.8)
+    marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    marker_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    mission_marker.material_override = marker_material
+    add_child(mission_marker)
+
 func _create_player() -> void:
     player = FiberPlayer.new()
     player.set_script(PLAYER_SCRIPT)
@@ -173,7 +192,7 @@ func _create_hud() -> void:
     stats.add_theme_font_size_override("font_size", 15)
     info.add_child(stats)
     mission_label = Label.new()
-    mission_label.text = "ZADANIE 01  •  Rozbudowa sieci w Nowej Wsi\nPodejdź do słupa i rozpocznij montaż kabla."
+    mission_label.text = "ZADANIE 01  •  Rozbudowa sieci w Nowej Wsi\nPodejdź do oznaczonego słupa przy drodze."
     mission_label.position = Vector2(18, 145)
     mission_label.custom_minimum_size = Vector2(360, 70)
     layer.add_child(mission_label)
@@ -210,16 +229,29 @@ func _create_hud() -> void:
     layer.add_child(sprint_button)
 
 func _on_interact() -> void:
-    if mission_done:
-        status_label.text = "Świetna robota! Pierwszy odcinek sieci jest gotowy."
+    var distance := Vector2(player.global_position.x - mission_pole.x, player.global_position.z - mission_pole.z).length()
+    if distance > 4.0:
+        status_label.text = "Podejdź bliżej do oznaczonego słupa. Odległość: " + str(snapped(distance, 0.1)) + " m"
         return
-    cable_progress += 1
-    if cable_progress >= 3:
-        mission_done = true
-        money += 850
-        customers += 1
-        mission_label.text = "ZADANIE UKOŃCZONE  ✓\nPierwszy odcinek światłowodu gotowy! +850 zł"
-        status_label.text = "Nowy klient podłączony. Firma zdobywa doświadczenie!"
-    else:
-        mission_label.text = "MONTAŻ ŚWIATŁOWODU  •  " + str(cable_progress) + "/3 etapów\nPrzygotuj kabel, zamocuj go i zakończ instalację."
-        status_label.text = player.interact()
+
+    match mission_stage:
+        0:
+            mission_stage = 1
+            mission_label.text = "ETAP 1/3  •  Stanowisko przygotowane\\nSprawdź słup i przygotuj osprzęt do montażu."
+            status_label.text = "Rozłożono sprzęt monterski przy słupie."
+        1:
+            mission_stage = 2
+            mission_label.text = "ETAP 2/3  •  Montaż osprzętu\\nZamocuj uchwyty i przygotuj tor kabla."
+            status_label.text = "Uchwyty i osprzęt zostały zamontowane."
+        2:
+            mission_stage = 3
+            mission_label.text = "ETAP 3/3  •  Wciąganie kabla\\nOdcinek światłowodu został rozwieszony."
+            status_label.text = "Kabel światłowodowy zamocowany na słupie!"
+            _cable(mission_pole + Vector3(0, 7.0, 0), Vector3(5.8, 7.0, -17.0), Color(0.04, 0.04, 0.045))
+            money += 850
+            customers += 1
+            mission_done = true
+            mission_marker.visible = false
+            mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu gotowy! +850 zł"
+        _:
+            status_label.text = "Zadanie wykonane. Nowy klient czeka na podłączenie!"
