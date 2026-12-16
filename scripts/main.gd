@@ -1,0 +1,217 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+var player: FiberPlayer
+var mission_done := false
+var cable_progress := 0
+var status_label: Label
+var mission_label: Label
+var money := 12500
+var customers := 12
+
+func _ready() -> void:
+    _create_world()
+    _create_player()
+    _create_hud()
+
+func _create_world() -> void:
+    var env := WorldEnvironment.new()
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_SKY
+    environment.sky = Sky.new()
+    environment.sky.sky_material = ProceduralSkyMaterial.new()
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color(0.72, 0.8, 0.92)
+    environment.ambient_light_energy = 0.65
+    env.environment = environment
+    add_child(env)
+
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-48, -32, 0)
+    sun.light_energy = 1.15
+    sun.shadow_enabled = true
+    add_child(sun)
+
+    _box("Trawa", Vector3(0, -0.35, 0), Vector3(100, 0.5, 100), Color(0.24, 0.43, 0.23))
+    _box("Asfalt", Vector3(0, -0.07, 0), Vector3(8, 0.12, 100), Color(0.16, 0.18, 0.2))
+    _box("Pobocze", Vector3(5.2, -0.12, 0), Vector3(2.2, 0.18, 100), Color(0.58, 0.53, 0.39))
+    for z in range(-42, 48, 8):
+        _box("Linia drogowa", Vector3(0, 0.005, z), Vector3(0.16, 0.025, 3.2), Color(0.93, 0.88, 0.62))
+
+    for i in range(6):
+        var z := -28.0 + float(i) * 11.0
+        _house(Vector3(-10, 0, z), Color(0.82, 0.68, 0.49) if i % 2 == 0 else Color(0.78, 0.78, 0.68))
+        _house(Vector3(11, 0, z + 4), Color(0.73, 0.76, 0.68))
+        _pole(Vector3(5.8, 0, z))
+        _pole(Vector3(5.8, 0, z - 7.0))
+        _cable(Vector3(5.8, 7.0, z), Vector3(5.8, 7.0, z - 7.0), Color(0.035, 0.035, 0.04))
+
+    _van(Vector3(-4.3, 0, 5))
+    _tree(Vector3(-17, 0, -12))
+    _tree(Vector3(17, 0, -18))
+    _tree(Vector3(-16, 0, 22))
+    _tree(Vector3(17, 0, 30))
+    _box("Szpula światłowodu", Vector3(7.5, 0.65, 7), Vector3(1.3, 1.3, 1.0), Color(0.58, 0.34, 0.15))
+
+func _box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+    var mesh_instance := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    mesh_instance.mesh = mesh
+    mesh_instance.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = 0.9
+    mesh_instance.material_override = mat
+    mesh_instance.name = label
+    add_child(mesh_instance)
+    return mesh_instance
+
+func _house(pos: Vector3, color: Color) -> void:
+    _box("Dom", pos + Vector3(0, 2.0, 0), Vector3(7.0, 4.0, 6.5), color)
+    var roof := _box("Dach", pos + Vector3(0, 4.45, 0), Vector3(7.8, 1.0, 7.2), Color(0.28, 0.12, 0.09))
+    roof.rotation.z = 0.0
+    _box("Drzwi", pos + Vector3(0, 1.0, -3.27), Vector3(1.0, 2.0, 0.12), Color(0.22, 0.12, 0.07))
+    _box("Okno", pos + Vector3(-2.0, 2.4, -3.32), Vector3(1.25, 1.15, 0.12), Color(0.25, 0.58, 0.76))
+
+func _pole(pos: Vector3) -> void:
+    var pole := MeshInstance3D.new()
+    var cylinder := CylinderMesh.new()
+    cylinder.top_radius = 0.12
+    cylinder.bottom_radius = 0.2
+    cylinder.height = 8.0
+    pole.mesh = cylinder
+    pole.position = pos + Vector3(0, 4, 0)
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = Color(0.34, 0.23, 0.14)
+    pole.material_override = mat
+    add_child(pole)
+    _box("Poprzecznik", pos + Vector3(0, 7.2, 0), Vector3(1.6, 0.12, 0.16), Color(0.25, 0.2, 0.16))
+
+func _cable(a: Vector3, b: Vector3, color: Color) -> void:
+    var mesh_instance := MeshInstance3D.new()
+    var cylinder := CylinderMesh.new()
+    cylinder.top_radius = 0.035
+    cylinder.bottom_radius = 0.035
+    cylinder.height = a.distance_to(b)
+    mesh_instance.mesh = cylinder
+    mesh_instance.position = (a + b) * 0.5
+    mesh_instance.look_at(b, Vector3.UP)
+    mesh_instance.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mesh_instance.material_override = mat
+    add_child(mesh_instance)
+
+func _tree(pos: Vector3) -> void:
+    var trunk := MeshInstance3D.new()
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.18
+    trunk_mesh.bottom_radius = 0.28
+    trunk_mesh.height = 2.5
+    trunk.mesh = trunk_mesh
+    trunk.position = pos + Vector3(0, 1.25, 0)
+    var bark := StandardMaterial3D.new()
+    bark.albedo_color = Color(0.28, 0.17, 0.1)
+    trunk.material_override = bark
+    add_child(trunk)
+    var crown := MeshInstance3D.new()
+    var crown_mesh := SphereMesh.new()
+    crown_mesh.radius = 1.5
+    crown_mesh.height = 3.2
+    crown.mesh = crown_mesh
+    crown.position = pos + Vector3(0, 3.5, 0)
+    var leaves := StandardMaterial3D.new()
+    leaves.albedo_color = Color(0.12, 0.34, 0.14)
+    crown.material_override = leaves
+    add_child(crown)
+
+func _van(pos: Vector3) -> void:
+    _box("Bus serwisowy", pos + Vector3(0, 1.0, 0), Vector3(2.2, 1.8, 4.5), Color(0.86, 0.88, 0.9))
+    _box("Szyba busa", pos + Vector3(0, 1.45, -2.27), Vector3(1.65, 0.7, 0.04), Color(0.12, 0.27, 0.36))
+    _box("Logo FiberNet", pos + Vector3(1.12, 1.1, 0), Vector3(0.03, 0.45, 1.5), Color(0.05, 0.35, 0.85))
+
+func _create_player() -> void:
+    player = FiberPlayer.new()
+    player.set_script(PLAYER_SCRIPT)
+    var collision := CollisionShape3D.new()
+    var shape := CapsuleShape3D.new()
+    shape.radius = 0.38
+    shape.height = 2.0
+    collision.shape = shape
+    collision.position.y = 1.0
+    player.add_child(collision)
+
+    var pivot := Node3D.new()
+    pivot.name = "CameraPivot"
+    pivot.position.y = 2.4
+    player.add_child(pivot)
+    var camera := Camera3D.new()
+    camera.position = Vector3(0, 1.0, 6.5)
+    camera.rotation_degrees.x = -9
+    camera.current = true
+    pivot.add_child(camera)
+    player.position = Vector3(0, 0, 12)
+    add_child(player)
+
+func _create_hud() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+    var panel := PanelContainer.new()
+    panel.position = Vector2(18, 16)
+    panel.custom_minimum_size = Vector2(310, 116)
+    layer.add_child(panel)
+    var info := VBoxContainer.new()
+    panel.add_child(info)
+    var title := Label.new()
+    title.text = "FIBER EMPIRE  |  FIBERNET"
+    title.add_theme_font_size_override("font_size", 22)
+    info.add_child(title)
+    var stats := Label.new()
+    stats.text = "12 500 zł     •     12 klientów     •     Sieć FTTH"
+    stats.add_theme_font_size_override("font_size", 15)
+    info.add_child(stats)
+    mission_label = Label.new()
+    mission_label.text = "ZADANIE 01  •  Rozbudowa sieci w Nowej Wsi\nPodejdź do słupa i rozpocznij montaż kabla."
+    mission_label.position = Vector2(18, 145)
+    mission_label.custom_minimum_size = Vector2(360, 70)
+    layer.add_child(mission_label)
+
+    status_label = Label.new()
+    status_label.text = "WASD / joystick: ruch    •    przeciągnij ekran: kamera"
+    status_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+    status_label.position = Vector2(18, -48)
+    status_label.add_theme_font_size_override("font_size", 16)
+    layer.add_child(status_label)
+
+    var interact_button := Button.new()
+    interact_button.text = "INTERAKCJA"
+    interact_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    interact_button.position = Vector2(-190, -105)
+    interact_button.custom_minimum_size = Vector2(170, 64)
+    interact_button.pressed.connect(_on_interact)
+    layer.add_child(interact_button)
+
+    var sprint_button := Button.new()
+    sprint_button.text = "BIEG"
+    sprint_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    sprint_button.position = Vector2(-190, -180)
+    sprint_button.custom_minimum_size = Vector2(170, 58)
+    sprint_button.toggle_mode = true
+    sprint_button.toggled.connect(func(value: bool): player.set_sprint(value))
+    layer.add_child(sprint_button)
+
+func _on_interact() -> void:
+    if mission_done:
+        status_label.text = "Świetna robota! Pierwszy odcinek sieci jest gotowy."
+        return
+    cable_progress += 1
+    if cable_progress >= 3:
+        mission_done = true
+        money += 850
+        customers += 1
+        mission_label.text = "ZADANIE UKOŃCZONE  ✓\nPierwszy odcinek światłowodu gotowy! +850 zł"
+        status_label.text = "Nowy klient podłączony. Firma zdobywa doświadczenie!"
+    else:
+        mission_label.text = "MONTAŻ ŚWIATŁOWODU  •  " + str(cable_progress) + "/3 etapów\nPrzygotuj kabel, zamocuj go i zakończ instalację."
+        status_label.text = player.interact()
