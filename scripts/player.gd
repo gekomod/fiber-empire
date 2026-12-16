@@ -29,6 +29,7 @@ var right_leg_pivot: Node3D
 var gait_phase := 0.0
 var work_animation_time := 0.0
 var work_animation_kind := ""
+var handheld_tester: Node3D
 
 func _material(color: Color, roughness_value: float = 0.72, metallic_value: float = 0.0) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()
@@ -154,6 +155,30 @@ func _build_character() -> void:
         glove.height = 0.19
         _mesh_part(pivot, glove, Vector3(0, -1.03, -0.015), rubber)
 
+    handheld_tester = Node3D.new()
+    handheld_tester.name = "HandheldOpticalPowerMeter"
+    right_arm_pivot.add_child(handheld_tester)
+    var tester_body := BoxMesh.new()
+    tester_body.size = Vector3(0.22, 0.34, 0.105)
+    _mesh_part(handheld_tester, tester_body, Vector3(0, -1.04, -0.12), navy)
+    var tester_screen := BoxMesh.new()
+    tester_screen.size = Vector3(0.17, 0.12, 0.012)
+    _mesh_part(handheld_tester, tester_screen, Vector3(0, -0.99, -0.179), glass)
+    var tester_display := BoxMesh.new()
+    tester_display.size = Vector3(0.13, 0.075, 0.006)
+    _mesh_part(handheld_tester, tester_display, Vector3(0, -0.99, -0.188), _material(Color(0.12, 0.72, 0.68), 0.25))
+    for button_index in range(3):
+        var tester_button := SphereMesh.new()
+        tester_button.radius = 0.018
+        tester_button.height = 0.012
+        _mesh_part(handheld_tester, tester_button, Vector3(-0.055 + float(button_index) * 0.055, -1.12, -0.18), orange)
+    var tester_connector := CylinderMesh.new()
+    tester_connector.top_radius = 0.027
+    tester_connector.bottom_radius = 0.027
+    tester_connector.height = 0.07
+    _mesh_part(handheld_tester, tester_connector, Vector3(0, -1.23, -0.12), metal, Vector3(PI / 2.0, 0, 0))
+    handheld_tester.visible = false
+
     left_leg_pivot = Node3D.new()
     left_leg_pivot.position = Vector3(-0.19, 0.91, 0)
     visual_root.add_child(left_leg_pivot)
@@ -191,6 +216,8 @@ func _build_character() -> void:
 func play_work_animation(kind: String) -> void:
     work_animation_kind = kind
     work_animation_time = 0.0
+    if is_instance_valid(handheld_tester):
+        handheld_tester.visible = true
 
 func _animate_character(delta: float) -> void:
     var horizontal_speed := Vector2(velocity.x, velocity.z).length()
@@ -207,6 +234,8 @@ func _animate_character(delta: float) -> void:
         visual_root.position.y = sin(phase * PI) * 0.035
         if work_animation_time >= 1.65:
             work_animation_kind = ""
+            if is_instance_valid(handheld_tester):
+                handheld_tester.visible = false
         return
     if climbing:
         gait_phase += delta * 7.0
