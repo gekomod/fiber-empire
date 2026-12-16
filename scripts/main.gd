@@ -213,25 +213,77 @@ func _show_settings() -> void:
         settings_panel.queue_free()
     settings_panel = PanelContainer.new()
     settings_panel.set_anchors_preset(Control.PRESET_CENTER)
-    settings_panel.position = Vector2(-210, -125)
-    settings_panel.custom_minimum_size = Vector2(420, 250)
+    settings_panel.position = Vector2(-250, -190)
+    settings_panel.custom_minimum_size = Vector2(500, 380)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.018, 0.045, 0.075, 0.98)
+    panel_style.border_color = Color(0.08, 0.56, 0.88, 0.95)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(8)
+    panel_style.content_margin_left = 24
+    panel_style.content_margin_right = 24
+    panel_style.content_margin_top = 20
+    panel_style.content_margin_bottom = 20
+    settings_panel.add_theme_stylebox_override("panel", panel_style)
     menu_layer.add_child(settings_panel)
     var box := VBoxContainer.new()
-    box.add_theme_constant_override("separation", 14)
+    box.add_theme_constant_override("separation", 15)
     settings_panel.add_child(box)
     var title := Label.new()
     title.text = "USTAWIENIA"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 24)
+    title.add_theme_font_size_override("font_size", 26)
+    title.add_theme_color_override("font_color", Color(0.28, 0.76, 1.0))
     box.add_child(title)
+
+    var audio_label := Label.new()
+    audio_label.text = "GŁOŚNOŚĆ"
+    box.add_child(audio_label)
+    var audio_slider := HSlider.new()
+    audio_slider.min_value = 0.0
+    audio_slider.max_value = 1.0
+    audio_slider.step = 0.05
+    audio_slider.value = db_to_linear(AudioServer.get_bus_volume_db(0))
+    audio_slider.value_changed.connect(func(value: float):
+        AudioServer.set_bus_volume_db(0, linear_to_db(maxf(value, 0.001)))
+        var config := ConfigFile.new()
+        config.set_value("audio", "master_volume", value)
+        config.save("user://fiber_empire_settings.cfg")
+    )
+    box.add_child(audio_slider)
+
+    var graphics_label := Label.new()
+    graphics_label.text = "JAKOŚĆ GRAFIKI"
+    box.add_child(graphics_label)
+    var quality := OptionButton.new()
+    quality.add_item("Wysoka jakość")
+    quality.add_item("Maksymalna jakość")
+    quality.selected = 1
+    quality.item_selected.connect(func(index: int):
+        var scale := 1.0 if index == 0 else 1.25
+        get_viewport().scaling_3d_scale = scale
+        var config := ConfigFile.new()
+        config.set_value("graphics", "quality", index)
+        config.save("user://fiber_empire_settings.cfg")
+    )
+    box.add_child(quality)
+
     var controls := Label.new()
-    controls.text = "STEROWANIE\\nAndroid: joystick + przyciski ekranowe\\nKomputer: WASD / strzałki + mysz"
+    controls.text = "STEROWANIE\\nAndroid: joystick, kamera dotykowa i przyciski ekranowe\\nTelefon: orientacja pozioma"
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    controls.add_theme_color_override("font_color", Color(0.75, 0.83, 0.9))
     box.add_child(controls)
-    var back := Button.new()
-    back.text = "POWRÓT"
+    var back := _menu_button("POWRÓT", true)
     back.pressed.connect(func(): settings_panel.queue_free())
     box.add_child(back)
+
+    var config := ConfigFile.new()
+    if config.load("user://fiber_empire_settings.cfg") == OK:
+        audio_slider.set_value_no_signal(float(config.get_value("audio", "master_volume", audio_slider.value)))
+        var saved_quality := int(config.get_value("graphics", "quality", 1))
+        quality.select(clampi(saved_quality, 0, 1))
+        get_viewport().scaling_3d_scale = 1.0 if saved_quality == 0 else 1.25
+        AudioServer.set_bus_volume_db(0, linear_to_db(maxf(audio_slider.value, 0.001)))
 
 func _start_new_game() -> void:
     money = 12500
