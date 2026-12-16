@@ -41,10 +41,11 @@ func _fiber_hq_and_tower() -> void:
     hq.name = "FiberNet_Regional_Headquarters"
     hq.position = Vector3(-15.0, 0.0, -23.0)
     add_child(hq)
-    var concrete := _mat(Color(0.31, 0.36, 0.39), 0.78)
-    var facade := _mat(Color(0.69, 0.74, 0.76), 0.56)
+    var concrete := _surface_mat(Color(0.31, 0.36, 0.39), "res://assets/textures/concrete.svg", 0.82, 0.08, Vector3(1.8, 1.8, 1.8))
+    var facade := _surface_mat(Color(0.69, 0.74, 0.76), "res://assets/textures/plaster.svg", 0.72, 0.04, Vector3(2.4, 2.4, 2.4))
     var dark := _mat(Color(0.045, 0.075, 0.095), 0.34, 0.38)
-    var glass := _mat(Color(0.055, 0.20, 0.29), 0.16, 0.28)
+    var glass := _mat(Color(0.055, 0.20, 0.29), 0.12, 0.32)
+    glass.metallic_specular = 0.82
     var blue := _mat(Color(0.025, 0.29, 0.68), 0.34, 0.12)
     var emissive := _mat(Color(0.04, 0.46, 0.95), 0.24, 0.08)
     emissive.emission_enabled = true
@@ -173,6 +174,17 @@ func _fiber_hq_and_tower() -> void:
         dish.height = 0.18
         var dish_node := _part(mast, dish, Vector3(0.0, dish_y, 0.48), _mat(Color(0.72, 0.76, 0.77), 0.3, 0.58))
         dish_node.scale = Vector3(1.0, 0.28, 1.0)
+
+func _surface_mat(color: Color, texture_path: String, roughness: float, metallic: float, uv_scale: Vector3) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    if ResourceLoader.exists(texture_path):
+        material.albedo_texture = load(texture_path) as Texture2D
+    material.roughness = roughness
+    material.metallic = metallic
+    material.uv1_scale = uv_scale
+    material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    return material
 
 func _mat(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
