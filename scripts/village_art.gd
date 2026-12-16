@@ -123,7 +123,13 @@ func _fiber_hq_and_tower() -> void:
     var base_points := [Vector3(-1.35, 0, -1.35), Vector3(1.35, 0, -1.35), Vector3(1.35, 0, 1.35), Vector3(-1.35, 0, 1.35)]
     var top_points := [Vector3(-0.18, 19.0, -0.18), Vector3(0.18, 19.0, -0.18), Vector3(0.18, 19.0, 0.18), Vector3(-0.18, 19.0, 0.18)]
     for i in range(4):
-        _cable_span(mast.to_global(base_points[i]), mast.to_global(top_points[i]), 0.0, steel)
+        var leg_delta := top_points[i] - base_points[i]
+        var leg_mesh := CylinderMesh.new()
+        leg_mesh.top_radius = 0.085
+        leg_mesh.bottom_radius = 0.12
+        leg_mesh.height = leg_delta.length()
+        var leg_node := _part(mast, leg_mesh, (base_points[i] + top_points[i]) * 0.5, steel)
+        leg_node.quaternion = Quaternion(Vector3.UP, leg_delta.normalized())
     for level in range(1, 20):
         var y := float(level)
         var width := lerpf(1.35, 0.18, y / 19.0)
