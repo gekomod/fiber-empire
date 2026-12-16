@@ -110,6 +110,24 @@ func _pole(pos: Vector3) -> void:
     pole.material_override = mat
     add_child(pole)
     _box("Poprzecznik", pos + Vector3(0, 7.2, 0), Vector3(1.6, 0.12, 0.16), Color(0.25, 0.2, 0.16))
+    var ladder_mat := StandardMaterial3D.new()
+    ladder_mat.albedo_color = Color(0.24, 0.27, 0.3)
+    for side in [-0.28, 0.28]:
+        var rail := MeshInstance3D.new()
+        var rail_mesh := BoxMesh.new()
+        rail_mesh.size = Vector3(0.075, 6.3, 0.075)
+        rail.mesh = rail_mesh
+        rail.position = pos + Vector3(side, 3.25, 0.24)
+        rail.material_override = ladder_mat
+        add_child(rail)
+    for rung in range(11):
+        var step := MeshInstance3D.new()
+        var step_mesh := BoxMesh.new()
+        step_mesh.size = Vector3(0.62, 0.065, 0.09)
+        step.mesh = step_mesh
+        step.position = pos + Vector3(0, 0.55 + float(rung) * 0.56, 0.24)
+        step.material_override = ladder_mat
+        add_child(step)
 
 func _cable(a: Vector3, b: Vector3, color: Color) -> void:
     var mesh_instance := MeshInstance3D.new()
@@ -262,10 +280,14 @@ func _on_interact() -> void:
     match mission_stage:
         0:
             mission_stage = 1
+            _box("Skrzynka narzędziowa", mission_pole + Vector3(1.0, 0.32, 0.7), Vector3(0.75, 0.55, 0.48), Color(0.12, 0.16, 0.2))
+            _box("Stożek BHP", mission_pole + Vector3(-0.9, 0.38, 0.9), Vector3(0.42, 0.72, 0.42), Color(0.95, 0.28, 0.035))
             mission_label.text = "ETAP 1/3  •  Stanowisko przygotowane\\nSprawdź słup i przygotuj osprzęt do montażu."
             status_label.text = "Rozłożono sprzęt monterski przy słupie."
         1:
             mission_stage = 2
+            _box("Uchwyt kabla", mission_pole + Vector3(0, 5.8, 0.28), Vector3(0.9, 0.16, 0.42), Color(0.28, 0.3, 0.33))
+            _box("Puszka zapasu kabla", mission_pole + Vector3(0.62, 6.2, 0.25), Vector3(0.55, 0.42, 0.32), Color(0.16, 0.2, 0.24))
             mission_label.text = "ETAP 2/3  •  Montaż osprzętu\\nZamocuj uchwyty i przygotuj tor kabla."
             status_label.text = "Uchwyty i osprzęt zostały zamontowane."
         2:
@@ -280,6 +302,7 @@ func _on_interact() -> void:
             customers += 1
             mission_done = true
             mission_marker.visible = false
+            player.finish_climb()
             mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu gotowy! +850 zł"
         _:
             status_label.text = "Zadanie wykonane. Nowy klient czeka na podłączenie!"
