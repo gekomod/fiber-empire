@@ -12,6 +12,7 @@ func build_world() -> void:
     _telecom_details()
     _telecom_cabinets()
     _fiber_hq_and_tower()
+    _ftth_workstation(Vector3(-8.0, 0.0, 2.2))
     _service_van(Vector3(-4.3, 0.0, 5.0))
 
  
@@ -174,6 +175,94 @@ func _fiber_hq_and_tower() -> void:
         dish.height = 0.18
         var dish_node := _part(mast, dish, Vector3(0.0, dish_y, 0.48), _mat(Color(0.72, 0.76, 0.77), 0.3, 0.58))
         dish_node.scale = Vector3(1.0, 0.28, 1.0)
+
+func _ftth_workstation(at: Vector3) -> void:
+    # A dedicated field-splicing scene: open outdoor cabinet, optical trays,
+    # colour-coded fibres and real technician instruments. Purely decorative.
+    var station := Node3D.new()
+    station.name = "FTTH_Open_Cabinet_Field_Workstation"
+    station.position = at
+    add_child(station)
+
+    var steel := _mat(Color(0.25, 0.30, 0.33), 0.38, 0.72)
+    var cabinet := _surface_mat(Color(0.62, 0.68, 0.70), "res://assets/textures/concrete.svg", 0.62, 0.28, Vector3(1.8, 1.8, 1.8))
+    var dark := _mat(Color(0.035, 0.055, 0.068), 0.46, 0.32)
+    var inner := _mat(Color(0.16, 0.20, 0.22), 0.68, 0.16)
+    var blue := _mat(Color(0.025, 0.22, 0.52), 0.34, 0.22)
+    var warning := _mat(Color(0.95, 0.66, 0.08), 0.52, 0.08)
+
+    # Concrete pad and open enclosure. Front faces the camera (-Z).
+    _detail_box("Podstawa stanowiska FTTH", Vector3(0, 0.10, 0), Vector3(2.15, 0.20, 1.35), Color(0.34, 0.36, 0.36), station)
+    _rounded_box(station, Vector3(1.58, 1.88, 0.10), Vector3(0, 1.12, 0.34), cabinet, 0.055)
+    _rounded_box(station, Vector3(0.12, 1.82, 0.72), Vector3(-0.73, 1.12, -0.02), cabinet, 0.045)
+    _rounded_box(station, Vector3(0.12, 1.82, 0.72), Vector3(0.73, 1.12, -0.02), cabinet, 0.045)
+    _rounded_box(station, Vector3(1.58, 0.10, 0.72), Vector3(0, 2.02, -0.02), cabinet, 0.04)
+    _rounded_box(station, Vector3(1.58, 0.10, 0.72), Vector3(0, 0.22, -0.02), cabinet, 0.04)
+    _detail_box("Wnętrze szafy FTTH", Vector3(0, 1.12, 0.275), Vector3(1.30, 1.54, 0.025), Color(0.10, 0.14, 0.16), station)
+
+    # Swing-open door with recessed panel, hinges, handle and warning plate.
+    var door := Node3D.new()
+    door.name = "Otwarte_drzwiczki_szafy"
+    door.position = Vector3(-0.88, 1.12, -0.05)
+    door.rotation.y = -0.95
+    station.add_child(door)
+    _rounded_box(door, Vector3(0.78, 1.78, 0.10), Vector3(-0.37, 0, 0), cabinet, 0.055)
+    _detail_box("Wewnętrzny panel drzwi", Vector3(-0.37, 0, -0.056), Vector3(0.60, 1.52, 0.025), Color(0.20, 0.25, 0.27), door)
+    _detail_box("Ostrzeżenie laserowe", Vector3(-0.37, 0.55, -0.078), Vector3(0.46, 0.20, 0.025), Color(0.92, 0.68, 0.08), door)
+    _detail_box("Zamek szafy", Vector3(-0.08, 0.02, -0.09), Vector3(0.07, 0.22, 0.07), Color(0.10, 0.12, 0.13), door)
+    for hinge_y in [-0.62, 0.0, 0.62]:
+        _cylinder(station, Vector3(-0.79, 1.12 + hinge_y, -0.12), 0.035, 0.18, steel)
+
+    # Optical distribution field: adapters, pigtails and numbered labels.
+    _rounded_box(station, Vector3(1.18, 0.34, 0.12), Vector3(0, 1.66, 0.12), dark, 0.025)
+    for port in range(12):
+        var x := -0.52 + float(port) * 0.095
+        var adapter := _mat(Color(0.05, 0.72, 0.29) if port % 2 == 0 else Color(0.12, 0.36, 0.88), 0.32, 0.08)
+        _detail_box("Adapter SC APC %02d" % (port + 1), Vector3(x, 1.66, 0.045), Vector3(0.065, 0.12, 0.035), adapter, station)
+    for tray in range(3):
+        var y := 1.28 - float(tray) * 0.34
+        _rounded_box(station, Vector3(1.12, 0.055, 0.48), Vector3(0, y, 0.02), _mat(Color(0.72, 0.75, 0.73), 0.78), 0.018)
+        _detail_box("Pokrywa tacki spawów", Vector3(0, y + 0.035, -0.02), Vector3(1.04, 0.018, 0.39), Color(0.28, 0.34, 0.36), station)
+        for fibre in range(6):
+            var colour: Color = [Color(0.08, 0.36, 0.95), Color(0.98, 0.55, 0.08), Color(0.12, 0.72, 0.28), Color(0.65, 0.20, 0.78), Color(0.90, 0.82, 0.58), Color(0.18, 0.72, 0.78)][fibre]
+            var strand := _mat(colour, 0.38, 0.05)
+            var z := -0.19 + float(fibre) * 0.065
+            _cable_span(Vector3(-0.43, y + 0.055, z), Vector3(0.43, y + 0.055, z), 0.018, strand)
+
+    # Fusion splicer with illuminated screen, clamps and heater channel.
+    var splicer := Node3D.new()
+    splicer.name = "Spawarka_swiatlowodowa"
+    splicer.position = Vector3(-1.75, 0.0, -0.15)
+    splicer.rotation.y = 0.18
+    station.add_child(splicer)
+    _rounded_box(splicer, Vector3(0.88, 0.28, 0.64), Vector3(0, 0.82, 0), _mat(Color(0.16, 0.20, 0.22), 0.32, 0.42), 0.075)
+    _rounded_box(splicer, Vector3(0.62, 0.38, 0.055), Vector3(0, 1.14, -0.18), _mat(Color(0.035, 0.12, 0.17), 0.18, 0.22), 0.035)
+    _detail_box("Ekran spawarki", Vector3(0, 1.14, -0.213), Vector3(0.52, 0.27, 0.012), Color(0.08, 0.48, 0.66), splicer)
+    for side in [-1.0, 1.0]:
+        _detail_box("Uchwyt włókna spawarki", Vector3(side * 0.28, 0.99, -0.12), Vector3(0.18, 0.035, 0.10), Color(0.62, 0.66, 0.68), splicer)
+
+    # OTDR optical tester and protective tool case.
+    var otdr := Node3D.new()
+    otdr.name = "Miernik_OTDR"
+    otdr.position = Vector3(1.75, 0.0, -0.12)
+    otdr.rotation.y = -0.22
+    station.add_child(otdr)
+    _rounded_box(otdr, Vector3(0.62, 0.88, 0.18), Vector3(0, 0.48, 0), _mat(Color(0.12, 0.18, 0.20), 0.42, 0.22), 0.07)
+    _rounded_box(otdr, Vector3(0.47, 0.32, 0.035), Vector3(0, 0.62, -0.105), _mat(Color(0.025, 0.10, 0.14), 0.18, 0.15), 0.025)
+    _detail_box("Wyswietlacz OTDR", Vector3(0, 0.62, -0.128), Vector3(0.39, 0.23, 0.012), Color(0.06, 0.55, 0.70), otdr)
+    for button_i in range(3):
+        _sphere(otdr, Vector3(-0.16 + float(button_i) * 0.16, 0.31, -0.11), 0.035, warning)
+
+    _rounded_box(station, Vector3(1.18, 0.42, 0.78), Vector3(0, 0.38, 1.30), _mat(Color(0.07, 0.12, 0.16), 0.54, 0.28), 0.09)
+    for latch_x in [-0.42, 0.42]:
+        _detail_box("Zatrzask walizki narzedziowej", Vector3(latch_x, 0.61, 0.89), Vector3(0.12, 0.08, 0.04), Color(0.62, 0.67, 0.69), station)
+    # A small task lamp adds a warm pool of light on the open fibre cabinet.
+    var task_light := OmniLight3D.new()
+    task_light.position = Vector3(0, 2.35, -0.45)
+    task_light.light_color = Color(0.42, 0.72, 1.0)
+    task_light.light_energy = 0.55
+    task_light.omni_range = 4.5
+    station.add_child(task_light)
 
 func _surface_mat(color: Color, texture_path: String, roughness: float, metallic: float, uv_scale: Vector3) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
