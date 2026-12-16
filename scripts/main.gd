@@ -185,8 +185,7 @@ func _create_hud() -> void:
     status_label.add_theme_font_size_override("font_size", 16)
     layer.add_child(status_label)
 
-    var stick := Control.new()
-    stick.set_script(STICK_SCRIPT)
+    var stick = STICK_SCRIPT.new()
     stick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
     stick.position = Vector2(24, -190)
     stick.custom_minimum_size = Vector2(160, 160)
