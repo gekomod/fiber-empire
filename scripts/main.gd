@@ -606,6 +606,63 @@ void fragment() {
     material.shader = shader
     return material
 
+func _plaster_material(base_color: Color) -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec4 base_color : source_color;
+varying vec3 world_position;
+void vertex() {
+    world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+float hash21(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 19.19);
+    return fract(p.x * p.y);
+}
+void fragment() {
+    vec2 p = world_position.xz * 4.5;
+    float grain = hash21(floor(p));
+    float fine = hash21(floor(p * 7.0));
+    float noise = (grain - 0.5) * 0.045 + (fine - 0.5) * 0.018;
+    ALBEDO = base_color.rgb + vec3(noise);
+    ROUGHNESS = 0.91;
+    METALLIC = 0.0;
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    material.set_shader_parameter("base_color", base_color)
+    return material
+
+func _roof_material(base_color: Color) -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec4 base_color : source_color;
+varying vec3 world_position;
+void vertex() {
+    world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+    float row = abs(fract(world_position.z * 1.15) - 0.5);
+    float tile_edge = 1.0 - smoothstep(0.025, 0.075, row);
+    float stagger = abs(fract((world_position.z * 1.15) + floor(world_position.x * 1.1) * 0.5) - 0.5);
+    float joint = 1.0 - smoothstep(0.018, 0.045, stagger);
+    float shade = 0.88 + tile_edge * 0.10 - joint * 0.12;
+    float grain = fract(sin(dot(floor(world_position.xz * 18.0), vec2(12.9898,78.233))) * 43758.5453);
+    ALBEDO = base_color.rgb * shade + vec3((grain - 0.5) * 0.025);
+    ROUGHNESS = 0.82;
+    METALLIC = 0.0;
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    material.set_shader_parameter("base_color", base_color)
+    return material
+
 func _detail_box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node = null) -> MeshInstance3D:
     var part := MeshInstance3D.new()
     var mesh := BoxMesh.new()
@@ -700,12 +757,15 @@ func _box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node
 
 func _house(pos: Vector3, color: Color) -> void:
     var wall := _box("Elewacja domu", pos + Vector3(0, 2.0, 0), Vector3(7.0, 4.0, 6.5), color)
+    wall.material_override = _plaster_material(color)
     var foundation_mat := Color(0.34, 0.36, 0.37)
     _box("Cokół domu", pos + Vector3(0, 0.22, -0.02), Vector3(7.16, 0.42, 6.66), foundation_mat)
     var roof_left := _box("Połać dachowa lewa", pos + Vector3(-1.72, 4.83, 0), Vector3(4.35, 0.24, 7.35), Color(0.19, 0.075, 0.055))
     roof_left.rotation.z = -0.48
+    roof_left.material_override = _roof_material(Color(0.19, 0.075, 0.055))
     var roof_right := _box("Połać dachowa prawa", pos + Vector3(1.72, 4.83, 0), Vector3(4.35, 0.24, 7.35), Color(0.22, 0.085, 0.06))
     roof_right.rotation.z = 0.48
+    roof_right.material_override = _roof_material(Color(0.22, 0.085, 0.06))
     _box("Kalenica dachu", pos + Vector3(0, 5.86, 0), Vector3(0.22, 0.2, 7.5), Color(0.13, 0.055, 0.045))
     _box("Pas podrynnowy", pos + Vector3(0, 4.15, -3.34), Vector3(7.35, 0.12, 0.12), Color(0.16, 0.18, 0.2))
     _box("Drzwi wejściowe", pos + Vector3(0, 1.12, -3.31), Vector3(1.08, 2.22, 0.13), Color(0.16, 0.085, 0.045))
