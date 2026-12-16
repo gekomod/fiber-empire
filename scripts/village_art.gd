@@ -4,13 +4,169 @@ extends Node3D
 ## without changing mission coordinates, save data or gameplay logic.
 
 func build_world() -> void:
+    _cinematic_lighting()
     _materials_and_landscape()
     _trees_and_gardens()
     _street_furniture()
     _bus_stop(Vector3(-5.05, 0.0, 27.0))
     _telecom_details()
     _telecom_cabinets()
+    _fiber_hq_and_tower()
     _service_van(Vector3(-4.3, 0.0, 5.0))
+
+ 
+func _cinematic_lighting() -> void:
+    # Warm late-afternoon light and a cooler blue fill reproduce the approved
+    # FiberNet sunset mood while keeping the scene readable on mobile screens.
+    var sun := DirectionalLight3D.new()
+    sun.name = "FiberNet_Golden_Hour_Key_Light"
+    sun.rotation_degrees = Vector3(-16.0, -32.0, 0.0)
+    sun.light_color = Color(1.0, 0.69, 0.43)
+    sun.light_energy = 1.35
+    sun.shadow_enabled = true
+    sun.directional_shadow_max_distance = 105.0
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    sun.shadow_bias = 0.035
+    add_child(sun)
+    var fill := OmniLight3D.new()
+    fill.name = "FiberNet_Cool_Cyan_Architectural_Fill"
+    fill.position = Vector3(3.0, 5.5, -12.0)
+    fill.light_color = Color(0.20, 0.58, 1.0)
+    fill.light_energy = 0.48
+    fill.omni_range = 38.0
+    add_child(fill)
+
+func _fiber_hq_and_tower() -> void:
+    var hq := Node3D.new()
+    hq.name = "FiberNet_Regional_Headquarters"
+    hq.position = Vector3(-19.0, 0.0, -38.0)
+    add_child(hq)
+    var concrete := _mat(Color(0.31, 0.36, 0.39), 0.78)
+    var facade := _mat(Color(0.69, 0.74, 0.76), 0.56)
+    var dark := _mat(Color(0.045, 0.075, 0.095), 0.34, 0.38)
+    var glass := _mat(Color(0.055, 0.20, 0.29), 0.16, 0.28)
+    var blue := _mat(Color(0.025, 0.29, 0.68), 0.34, 0.12)
+    var emissive := _mat(Color(0.04, 0.46, 0.95), 0.24, 0.08)
+    emissive.emission_enabled = true
+    emissive.emission = Color(0.02, 0.20, 0.72)
+    emissive.emission_energy_multiplier = 1.4
+    var plinth := BoxMesh.new()
+    plinth.size = Vector3(13.8, 0.42, 9.2)
+    _part(hq, plinth, Vector3(0, 0.21, 0), concrete)
+    var ground_floor := BoxMesh.new()
+    ground_floor.size = Vector3(12.4, 3.25, 7.8)
+    _part(hq, ground_floor, Vector3(0, 1.95, 0), facade)
+    var upper := BoxMesh.new()
+    upper.size = Vector3(11.9, 3.0, 7.35)
+    _part(hq, upper, Vector3(0, 5.05, 0), facade)
+    var roof := BoxMesh.new()
+    roof.size = Vector3(12.9, 0.38, 8.3)
+    _part(hq, roof, Vector3(0, 6.72, 0), dark)
+    # Continuous dark glazing bands with individual mullions give the facade
+    # the scale and rhythm of a contemporary telecom operations centre.
+    for floor_y in [1.95, 5.05]:
+        var band := BoxMesh.new()
+        band.size = Vector3(11.75, 1.48, 0.09)
+        _part(hq, band, Vector3(0, floor_y, -3.96), glass)
+        for column in range(9):
+            var mullion := BoxMesh.new()
+            mullion.size = Vector3(0.055, 1.55, 0.12)
+            _part(hq, mullion, Vector3(-5.55 + float(column) * 1.39, floor_y, -4.02), dark)
+    for x in [-5.7, -3.8, -1.9, 0.0, 1.9, 3.8, 5.7]:
+        var pilaster := BoxMesh.new()
+        pilaster.size = Vector3(0.12, 6.15, 0.14)
+        _part(hq, pilaster, Vector3(x, 3.7, -4.03), concrete)
+    var entrance := BoxMesh.new()
+    entrance.size = Vector3(2.15, 2.45, 0.16)
+    _part(hq, entrance, Vector3(0, 1.55, -4.06), dark)
+    var entrance_glass := BoxMesh.new()
+    entrance_glass.size = Vector3(1.88, 2.2, 0.04)
+    _part(hq, entrance_glass, Vector3(0, 1.56, -4.16), glass)
+    var canopy := BoxMesh.new()
+    canopy.size = Vector3(4.0, 0.18, 1.0)
+    _part(hq, canopy, Vector3(0, 2.92, -4.52), blue)
+    var sign := BoxMesh.new()
+    sign.size = Vector3(5.4, 0.82, 0.12)
+    _part(hq, sign, Vector3(0, 6.05, -4.12), blue)
+    var lettering := Label3D.new()
+    lettering.text = "FIBERNET  •  CENTRALA SIECI"
+    lettering.font_size = 34
+    lettering.pixel_size = 0.006
+    lettering.position = Vector3(0, 5.91, -4.205)
+    lettering.modulate = Color.WHITE
+    hq.add_child(lettering)
+    # A lit blue fibre route runs from the building towards the roadside.
+    for segment in range(12):
+        var marker := BoxMesh.new()
+        marker.size = Vector3(0.075, 0.035, 0.48)
+        _part(hq, marker, Vector3(-4.4 + float(segment) * 0.8, 0.045, -5.0), emissive)
+    # Forecourt and landscaped planters.
+    var forecourt := BoxMesh.new()
+    forecourt.size = Vector3(15.5, 0.12, 5.2)
+    _part(hq, forecourt, Vector3(0, 0.06, -7.0), _mat(Color(0.34, 0.38, 0.39), 0.92))
+    for side in [-1.0, 1.0]:
+        var planter := BoxMesh.new()
+        planter.size = Vector3(1.0, 0.48, 4.4)
+        _part(hq, planter, Vector3(side * 7.0, 0.24, -0.5), concrete)
+        for shrub in range(5):
+            _sphere(hq, Vector3(side * 7.0, 0.72, -2.0 + float(shrub) * 0.72), 0.42, _mat(Color(0.12, 0.25, 0.16)), Vector3(1.2, 0.8, 1.0))
+    # A tall self-supporting lattice telecom mast is the skyline landmark.
+    var mast := Node3D.new()
+    mast.name = "FiberNet_Telecom_Lattice_Tower"
+    mast.position = Vector3(18.0, 0.0, -34.0)
+    add_child(mast)
+    var steel := _mat(Color(0.24, 0.30, 0.34), 0.32, 0.82)
+    var beacon := _mat(Color(0.95, 0.16, 0.06), 0.24)
+    beacon.emission_enabled = true
+    beacon.emission = Color(0.9, 0.035, 0.01)
+    beacon.emission_energy_multiplier = 1.8
+    var base_points := [Vector3(-1.35, 0, -1.35), Vector3(1.35, 0, -1.35), Vector3(1.35, 0, 1.35), Vector3(-1.35, 0, 1.35)]
+    var top_points := [Vector3(-0.18, 19.0, -0.18), Vector3(0.18, 19.0, -0.18), Vector3(0.18, 19.0, 0.18), Vector3(-0.18, 19.0, 0.18)]
+    for i in range(4):
+        _cable_span(mast.to_global(base_points[i]), mast.to_global(top_points[i]), 0.0, steel)
+    for level in range(1, 20):
+        var y := float(level)
+        var width := lerpf(1.35, 0.18, y / 19.0)
+        var rail := BoxMesh.new()
+        rail.size = Vector3(width * 2.0, 0.09, 0.09)
+        _part(mast, rail, Vector3(0, y, -width), steel)
+        _part(mast, rail, Vector3(0, y, width), steel)
+        var cross := BoxMesh.new()
+        cross.size = Vector3(0.09, 0.09, width * 2.0)
+        _part(mast, cross, Vector3(-width, y, 0), steel)
+        _part(mast, cross, Vector3(width, y, 0), steel)
+        for corner in range(4):
+            var next_corner := (corner + 1) % 4
+            var y0 := y - 1.0
+            var w0 := lerpf(1.35, 0.18, y0 / 19.0)
+            var p0 := Vector3((1.0 if corner == 0 or corner == 3 else -1.0) * w0, y0, (1.0 if corner < 2 else -1.0) * w0)
+            var p1 := Vector3((1.0 if next_corner == 0 or next_corner == 3 else -1.0) * width, y, (1.0 if next_corner < 2 else -1.0) * width)
+            var delta := p1 - p0
+            var brace := CylinderMesh.new()
+            brace.top_radius = 0.035
+            brace.bottom_radius = 0.035
+            brace.height = delta.length()
+            var brace_node := _part(mast, brace, (p0 + p1) * 0.5, steel)
+            brace_node.quaternion = Quaternion(Vector3.UP, delta.normalized())
+    var aerial := CylinderMesh.new()
+    aerial.top_radius = 0.06
+    aerial.bottom_radius = 0.06
+    aerial.height = 3.2
+    _part(mast, aerial, Vector3(0, 20.6, 0), steel)
+    var warning_light := _sphere(mast, Vector3(0, 22.3, 0), 0.18, beacon)
+    var mast_light := OmniLight3D.new()
+    mast_light.position = Vector3(0, 22.3, 0)
+    mast_light.light_color = Color(1.0, 0.12, 0.035)
+    mast_light.light_energy = 1.1
+    mast_light.omni_range = 7.0
+    mast.add_child(mast_light)
+    var antenna := _cylinder(mast, Vector3(0, 16.8, 0), 0.11, 3.6, steel)
+    for dish_y in [12.5, 14.8, 17.0]:
+        var dish := SphereMesh.new()
+        dish.radius = 0.8
+        dish.height = 0.18
+        var dish_node := _part(mast, dish, Vector3(0.0, dish_y, 0.48), _mat(Color(0.72, 0.76, 0.77), 0.3, 0.58))
+        dish_node.scale = Vector3(1.0, 0.28, 1.0)
 
 func _mat(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
