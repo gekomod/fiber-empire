@@ -795,6 +795,26 @@ func _van(pos: Vector3) -> void:
     _box("Pokrywa skrzyni pomiarowej", pos + Vector3(1.19, 1.23, 0.78), Vector3(0.2, 0.08, 0.9), Color(0.22, 0.3, 0.36))
     _box("Oznaczenie OTDR", pos + Vector3(1.3, 1.0, 0.78), Vector3(0.025, 0.18, 0.42), Color(0.04, 0.42, 0.82))
 
+func _fusion_splicer(pos: Vector3) -> void:
+    var case_mat := StandardMaterial3D.new()
+    case_mat.albedo_color = Color(0.13, 0.18, 0.23)
+    case_mat.roughness = 0.62
+    var body := _box("Spawarka światłowodowa", pos + Vector3(0, 0.34, 0), Vector3(0.62, 0.2, 0.42), Color(0.14, 0.2, 0.25))
+    var screen := _box("Ekran spawarki", pos + Vector3(0, 0.49, -0.12), Vector3(0.42, 0.025, 0.19), Color(0.035, 0.22, 0.28))
+    screen.rotation.x = -0.18
+    _box("Pokrywa spawarki", pos + Vector3(0, 0.62, 0.02), Vector3(0.58, 0.045, 0.28), Color(0.18, 0.24, 0.29))
+    _box("Osłona piecyka grzewczego", pos + Vector3(0, 0.43, 0.25), Vector3(0.32, 0.12, 0.08), Color(0.24, 0.29, 0.32))
+    for fiber_id in range(4):
+        _box("Włókno w uchwycie spawarki", pos + Vector3(-0.2 + float(fiber_id) * 0.13, 0.48, 0.12), Vector3(0.1, 0.025, 0.025), Color(0.96, 0.68, 0.12) if fiber_id % 2 == 0 else Color(0.12, 0.68, 0.9))
+    _box("Walizka spawarki", pos + Vector3(0, 0.12, 0.58), Vector3(0.82, 0.22, 0.58), Color(0.08, 0.12, 0.16))
+    _box("Uchwyt walizki", pos + Vector3(0, 0.27, 0.58), Vector3(0.28, 0.05, 0.08), Color(0.25, 0.29, 0.31))
+
+func _otdr_meter(pos: Vector3) -> void:
+    _box("Reflektometr OTDR", pos + Vector3(0, 0.22, 0), Vector3(0.34, 0.46, 0.12), Color(0.12, 0.18, 0.22))
+    _box("Wyświetlacz OTDR", pos + Vector3(0, 0.29, -0.067), Vector3(0.25, 0.18, 0.018), Color(0.035, 0.34, 0.38))
+    _box("Przycisk testu OTDR", pos + Vector3(0.11, 0.09, -0.075), Vector3(0.055, 0.045, 0.025), Color(0.08, 0.78, 0.42))
+    _box("Złącze optyczne OTDR", pos + Vector3(0, 0.12, 0.075), Vector3(0.1, 0.08, 0.055), Color(0.06, 0.55, 0.25))
+
 func _mission_marker() -> void:
     mission_marker = MeshInstance3D.new()
     var ring := CylinderMesh.new()
@@ -1268,6 +1288,7 @@ func _on_side_contract_interact() -> void:
         mission_label.text = "KONTRAKT FTTH  •  Etap 2/4\\nPrzejdź do słupa i wykonaj spawanie włókna."
         status_label.text = "Port przygotowany. Teraz wykonaj spaw przy mufie na słupie."
     elif side_contract_stage == 1:
+        _fusion_splicer(side_contract_pole + Vector3(0.9, 0.0, 0.8))
         _box("Mufa światłowodowa " + str(contract_index), side_contract_pole + Vector3(0.0, 5.7, 0.28), Vector3(0.58, 0.72, 0.32), Color(0.18, 0.22, 0.26))
         _box("Pokrywa mufy", side_contract_pole + Vector3(0.0, 5.7, 0.08), Vector3(0.48, 0.62, 0.06), Color(0.08, 0.1, 0.12))
         _box("Tacka spawów", side_contract_pole + Vector3(0.0, 5.72, -0.02), Vector3(0.34, 0.1, 0.035), Color(0.78, 0.78, 0.72))
@@ -1287,6 +1308,7 @@ func _on_side_contract_interact() -> void:
         mission_label.text = "KONTRAKT FTTH  •  Etap 4/4\\nONT zamontowany. Wykonaj test i aktywuj usługę."
         status_label.text = "ONT zamontowany. Wykonaj pomiar i aktywuj abonenta."
     else:
+        _otdr_meter(side_contract_house + Vector3(0.8, 0.0, -2.4))
         side_contract_active = false
         side_contract_stage = 0
         contract_index += 1
