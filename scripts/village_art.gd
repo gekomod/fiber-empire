@@ -99,24 +99,14 @@ func _spawn_environment_model(path: String, at: Vector3, model_scale: Vector3) -
     return instance
 
 func _street_furniture() -> void:
-    var pole_mat := _mat(Color(0.12, 0.15, 0.17), 0.38, 0.7)
-    var lamp_mat := _mat(Color(0.88, 0.91, 0.83), 0.22, 0.15)
     var curb_mat := _mat(Color(0.55, 0.56, 0.53))
     for i in range(9):
         var z := -38.0 + float(i) * 9.5
         for side in [-1.0, 1.0]:
-            var x: float = float(side) * 6.4
-            _cylinder(self, Vector3(x, 3.0, z), 0.075, 6.0, pole_mat, 0.055)
-            var arm := CylinderMesh.new()
-            arm.top_radius = 0.045
-            arm.bottom_radius = 0.045
-            arm.height = 1.35
-            _part(self, arm, Vector3(x - side * 0.45, 5.75, z), pole_mat, Vector3(0, 0, PI / 2.0))
-            _sphere(self, Vector3(x - side * 0.95, 5.72, z), 0.19, lamp_mat, Vector3(1.4, 0.45, 0.7))
+            _spawn_environment_model("res://assets/models/props/Streetlight.glb", Vector3(side * 6.4, 0, z), Vector3.ONE)
             var curb := BoxMesh.new()
             curb.size = Vector3(0.18, 0.16, 8.5)
             _part(self, curb, Vector3(side * 5.25, 0.08, z), curb_mat)
-
 
 func _bus_stop(at: Vector3) -> void:
     var shelter := Node3D.new()
