@@ -1002,7 +1002,7 @@ func _on_repair_interact() -> void:
     _refresh_hud()
 
 func _create_expansion_city(city_id: int) -> void:
-    var origin_x := CITY_ORIGINS[city_id]
+    var origin_x: float = CITY_ORIGINS[city_id]
     _box("Teren " + CITY_NAMES[city_id], Vector3(origin_x, -0.35, 0), Vector3(100, 0.5, 100), Color(0.28, 0.42, 0.27))
     _box("Aleja " + CITY_NAMES[city_id], Vector3(origin_x, -0.07, 0), Vector3(9, 0.12, 100), Color(0.15, 0.17, 0.19))
     for segment in range(10):
@@ -1030,8 +1030,8 @@ func _unlock_city(city_id: int) -> void:
     if city_id <= 0 or city_id >= CITY_NAMES.size() or unlocked_cities[city_id]:
         status_label.text = "To miasto jest już odblokowane."
         return
-    var required_customers := CITY_UNLOCK_CUSTOMERS[city_id]
-    var cost := CITY_UNLOCK_COSTS[city_id]
+    var required_customers: int = CITY_UNLOCK_CUSTOMERS[city_id]
+    var cost: int = CITY_UNLOCK_COSTS[city_id]
     var required_olt := 0 if city_id == 1 else 2
     if customers < required_customers or money < cost or olt_level < required_olt:
         status_label.text = "Ekspansja do " + CITY_NAMES[city_id] + " wymaga " + str(required_customers) + " klientów, OLT " + str(required_olt) + " i " + str(cost) + " zł."
@@ -1052,7 +1052,7 @@ func _relocate_headquarters(city_id: int) -> void:
     if city_id == headquarters_city:
         status_label.text = "Centrala już znajduje się w: " + CITY_NAMES[city_id] + "."
         return
-    var cost := HQ_MOVE_COSTS[city_id]
+    var cost: int = HQ_MOVE_COSTS[city_id]
     if money < cost:
         status_label.text = "Przeniesienie centrali kosztuje " + str(cost) + " zł."
         return
