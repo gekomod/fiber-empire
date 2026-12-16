@@ -14,25 +14,91 @@ concurrency:
 
 jobs:
   build:
-    name: Build Unity Android APK
+    name: Activate Unity and build Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check Unity license secret
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      - name: Request Unity activation file
+        id: activation
+        uses: game-ci/unity-request-activation-file@v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install Unity license activation helper
+        run: npm install --global unity-license-activate
+
+      - name: Add O2 IMAP server to verification helper
+        shell: bash
         run: |
-          if [ -z "$UNITY_LICENSE" ]; then
-            echo "::error::Missing UNITY_LICENSE GitHub Actions secret. Add a Unity Personal/Pro license file as repository secret UNITY_LICENSE."
+          PARSER="$(npm root -g)/unity-license-activate/node_modules/unity-verify-code/lib/parse.js"
+          if [ ! -f "$PARSER" ]; then
+            echo "::error::Could not locate unity-verify-code IMAP parser."
             exit 1
           fi
+          node - "$PARSER" <<'NODE'
+          const fs = require('fs');
+          const file = process.argv[2];
+          let source = fs.readFileSync(file, 'utf8');
+          const marker = "  if (email.includes('@qq.com')) return 'imap.qq.com';";
+          if (!source.includes(marker)) {
+            if (!source.includes("poczta.o2.pl")) {
+              throw new Error('Unexpected unity-verify-code parser layout; refusing an unsafe patch.');
+            }
+          } else {
+            source = source.replace(
+              marker,
+              marker + "\n  if (email.toLowerCase().endsWith('@o2.pl')) return 'poczta.o2.pl';"
+            );
+            fs.writeFileSync(file, source);
+          }
+          NODE
+
+      - name: Activate Unity Personal license using email verification
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          ALF_FILE: ${{ steps.activation.outputs.filePath }}
+        shell: bash
+        run: |
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::Missing UNITY_EMAIL or UNITY_PASSWORD Actions secret."
+            exit 1
+          fi
+          if [[ "$UNITY_EMAIL" != *@o2.pl ]]; then
+            echo "::error::UNITY_EMAIL must use the O2 address configured for Unity email verification."
+            exit 1
+          fi
+          if [ -n "$EMAIL_PASSWORD" ]; then
+            unity-license-activate "$UNITY_EMAIL" "$UNITY_PASSWORD" "$ALF_FILE" --email-password "$EMAIL_PASSWORD"
+          else
+            unity-license-activate "$UNITY_EMAIL" "$UNITY_PASSWORD" "$ALF_FILE"
+          fi
+          ULF_FILE="$(find . -maxdepth 2 -type f -name '*.ulf' -print -quit)"
+          if [ -z "$ULF_FILE" ]; then
+            echo "::error::Unity activation completed without producing a .ulf license file."
+            exit 1
+          fi
+          DELIMITER="UNITY_LICENSE_$(openssl rand -hex 16)"
+          {
+            echo "UNITY_LICENSE<<$DELIMITER"
+            cat "$ULF_FILE"
+            echo
+            echo "$DELIMITER"
+          } >> "$GITHUB_ENV"
 
       - name: Build Android APK
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_LICENSE: ${{ env.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: .
           unityVersion: 6000.0.40f1
@@ -42,6 +108,7 @@ jobs:
           allowDirtyBuild: true
 
       - name: Locate generated APK
+        shell: bash
         run: |
           find build -type f -name '*.apk' -print
           test -n "$(find build -type f -name '*.apk' -print -quit)"
