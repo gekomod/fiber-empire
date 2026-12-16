@@ -42,6 +42,60 @@ func _build_character() -> void:
     vest.material_override = vest_mat
     add_child(vest)
 
+    for side in [-1.0, 1.0]:
+        var leg := MeshInstance3D.new()
+        var leg_mesh := CapsuleMesh.new()
+        leg_mesh.radius = 0.14
+        leg_mesh.height = 0.82
+        leg.mesh = leg_mesh
+        leg.position = Vector3(side * 0.19, 0.48, 0)
+        var leg_mat := StandardMaterial3D.new()
+        leg_mat.albedo_color = Color(0.055, 0.075, 0.11)
+        leg.material_override = leg_mat
+        add_child(leg)
+
+        var boot := MeshInstance3D.new()
+        var boot_mesh := BoxMesh.new()
+        boot_mesh.size = Vector3(0.28, 0.16, 0.42)
+        boot.mesh = boot_mesh
+        boot.position = Vector3(side * 0.19, 0.09, -0.07)
+        var boot_mat := StandardMaterial3D.new()
+        boot_mat.albedo_color = Color(0.035, 0.04, 0.05)
+        boot.material_override = boot_mat
+        add_child(boot)
+
+        var arm := MeshInstance3D.new()
+        var arm_mesh := CapsuleMesh.new()
+        arm_mesh.radius = 0.13
+        arm_mesh.height = 0.82
+        arm.mesh = arm_mesh
+        arm.position = Vector3(side * 0.49, 1.18, 0)
+        arm.rotation.z = side * -0.12
+        var arm_mat := StandardMaterial3D.new()
+        arm_mat.albedo_color = Color(0.94, 0.29, 0.035)
+        arm.material_override = arm_mat
+        add_child(arm)
+
+        var hand := MeshInstance3D.new()
+        var hand_mesh := SphereMesh.new()
+        hand_mesh.radius = 0.12
+        hand.mesh = hand_mesh
+        hand.position = Vector3(side * 0.51, 0.76, 0)
+        var hand_mat := StandardMaterial3D.new()
+        hand_mat.albedo_color = Color(0.66, 0.42, 0.28)
+        hand.material_override = hand_mat
+        add_child(hand)
+
+        var reflective := MeshInstance3D.new()
+        var reflective_mesh := BoxMesh.new()
+        reflective_mesh.size = Vector3(0.86, 0.055, 0.5)
+        reflective.mesh = reflective_mesh
+        reflective.position = Vector3(0, 1.02, 0)
+        var reflective_mat := StandardMaterial3D.new()
+        reflective_mat.albedo_color = Color(0.88, 0.88, 0.72)
+        reflective.material_override = reflective_mat
+        add_child(reflective)
+
     var head := MeshInstance3D.new()
     var head_mesh := SphereMesh.new()
     head_mesh.radius = 0.22
