@@ -487,9 +487,8 @@ func _create_world() -> void:
     for z in [-34.0, -10.0, 14.0, 38.0]:
         _road_drain(Vector3(-3.72, 0.08, z))
         _road_drain(Vector3(3.72, 0.08, z))
-    for z in range(-38, 43, 16):
-        _street_light(Vector3(-5.6, 0, float(z)))
-        _street_light(Vector3(5.6, 0, float(z)))
+    # Detailed Streetlight.glb fixtures are placed by village_art.gd.
+    # Avoid layering the older primitive streetlights on top of the authored models.
 
     for i in range(6):
         var z := -28.0 + float(i) * 11.0
