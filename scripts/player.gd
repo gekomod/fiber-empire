@@ -212,6 +212,7 @@ func _animate_character(delta: float) -> void:
 func _physics_process(delta: float) -> void:
     if on_pole_top:
         velocity = Vector3.ZERO
+        _animate_character(delta)
         return
     if climbing:
         velocity = Vector3.ZERO
@@ -222,6 +223,7 @@ func _physics_process(delta: float) -> void:
             velocity = Vector3.ZERO
             climbing = false
             on_pole_top = true
+        _animate_character(delta)
         return
     var input_vector := Vector2(
         float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
