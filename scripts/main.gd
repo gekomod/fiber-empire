@@ -833,6 +833,15 @@ func _cylinder_at(label: String, at: Vector3, radius: float, length: float, colo
     node.material_override = _metal_finish(color)
     add_child(node)
 
+func _gable_face_mesh(width: float, height: float) -> ArrayMesh:
+    var st := SurfaceTool.new()
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    st.add_vertex(Vector3(-width * 0.5, 0, 0))
+    st.add_vertex(Vector3(0, height, 0))
+    st.add_vertex(Vector3(width * 0.5, 0, 0))
+    st.generate_normals()
+    return st.commit()
+
 func _house(pos: Vector3, color: Color) -> void:
     var wall := _box("Elewacja domu", pos + Vector3(0, 2.0, 0), Vector3(7.0, 4.0, 6.5), color)
     wall.material_override = _plaster_material(color)
@@ -858,6 +867,36 @@ func _house(pos: Vector3, color: Color) -> void:
         _box("Słupek okienny", pos + Vector3(window_x, 2.58, -3.45), Vector3(0.055, 1.25, 0.025), Color(0.82, 0.84, 0.83))
         _box("Poprzeczka okienna", pos + Vector3(window_x, 2.58, -3.45), Vector3(1.32, 0.055, 0.025), Color(0.82, 0.84, 0.83))
         _box("Parapet", pos + Vector3(window_x, 1.82, -3.43), Vector3(1.75, 0.1, 0.24), Color(0.68, 0.7, 0.68))
+    # Triangular plaster gables remain visible beneath the roof at both ends.
+    var gable_mat := _plaster_material(color.lightened(0.04))
+    for front in [-1.0, 1.0]:
+        var gable := MeshInstance3D.new()
+        gable.name = "Trójkątny szczyt elewacji"
+        gable.mesh = _gable_face_mesh(7.5, 2.0)
+        gable.position = pos + Vector3(0, 4.02, front * 3.70)
+        gable.material_override = gable_mat
+        add_child(gable)
+    # Architectural details: corner quoins, shutters, flower boxes and entrance steps.
+    for corner_x in [-3.34, 3.34]:
+        _box("Listwa narożna elewacji", pos + Vector3(corner_x, 2.05, -3.34), Vector3(0.16, 4.0, 0.16), Color(0.82, 0.81, 0.75))
+    for window_x in [-2.15, 2.15]:
+        for shutter_side in [-1.0, 1.0]:
+            _box("Okiennica drewniana", pos + Vector3(window_x + shutter_side * 0.88, 2.58, -3.47), Vector3(0.22, 1.34, 0.075), Color(0.12, 0.24, 0.31))
+        _box("Skrzynka kwiatowa", pos + Vector3(window_x, 1.67, -3.55), Vector3(1.48, 0.22, 0.28), Color(0.24, 0.15, 0.09))
+        for flower_i in range(5):
+            var flower := MeshInstance3D.new()
+            var flower_mesh := SphereMesh.new()
+            flower_mesh.radius = 0.095
+            flower_mesh.height = 0.12
+            flower.mesh = flower_mesh
+            flower.position = pos + Vector3(window_x - 0.55 + float(flower_i) * 0.27, 1.83, -3.57)
+            var flower_mat := StandardMaterial3D.new()
+            flower_mat.albedo_color = [Color(0.78, 0.18, 0.22), Color(0.94, 0.65, 0.16), Color(0.88, 0.82, 0.68)][flower_i % 3]
+            flower_mat.roughness = 0.72
+            flower.material_override = flower_mat
+            add_child(flower)
+    _box("Stopień wejściowy dolny", pos + Vector3(0, 0.12, -3.76), Vector3(1.65, 0.24, 0.62), Color(0.48, 0.49, 0.47))
+    _box("Stopień wejściowy górny", pos + Vector3(0, 0.30, -3.54), Vector3(1.42, 0.18, 0.34), Color(0.58, 0.58, 0.54))
     _box("Komin", pos + Vector3(2.1, 5.55, 1.8), Vector3(0.62, 1.4, 0.62), Color(0.42, 0.19, 0.13))
     _box("Czapka komina", pos + Vector3(2.1, 6.28, 1.8), Vector3(0.78, 0.12, 0.78), Color(0.24, 0.24, 0.23))
 
