@@ -899,6 +899,19 @@ func _house(pos: Vector3, color: Color) -> void:
     _box("Stopień wejściowy górny", pos + Vector3(0, 0.30, -3.54), Vector3(1.42, 0.18, 0.34), Color(0.58, 0.58, 0.54))
     _box("Komin", pos + Vector3(2.1, 5.55, 1.8), Vector3(0.62, 1.4, 0.62), Color(0.42, 0.19, 0.13))
     _box("Czapka komina", pos + Vector3(2.1, 6.28, 1.8), Vector3(0.78, 0.12, 0.78), Color(0.24, 0.24, 0.23))
+    # Road-facing side elevation: recessed windows, masonry sills and external AC.
+    var road_side: float = 1.0 if pos.x < 0.0 else -1.0
+    for side_window_z in [-1.72, 1.72]:
+        var side_window := _box("Okno boczne – rama", pos + Vector3(road_side * 3.54, 2.48, side_window_z), Vector3(0.13, 1.32, 1.28), Color(0.88, 0.89, 0.84))
+        side_window.material_override = _metal_finish(Color(0.76, 0.79, 0.77))
+        _box("Okno boczne – szyba", pos + Vector3(road_side * 3.62, 2.49, side_window_z), Vector3(0.035, 1.12, 1.08), Color(0.10, 0.27, 0.37))
+        _box("Okno boczne – podział", pos + Vector3(road_side * 3.65, 2.49, side_window_z), Vector3(0.025, 1.08, 0.045), Color(0.82, 0.84, 0.81))
+        _box("Parapet boczny", pos + Vector3(road_side * 3.68, 1.78, side_window_z), Vector3(0.24, 0.10, 1.42), Color(0.67, 0.69, 0.66))
+    var ac_case := _box("Klimatyzator elewacyjny", pos + Vector3(road_side * 3.62, 1.12, 1.72), Vector3(0.34, 0.62, 0.92), Color(0.76, 0.78, 0.76))
+    ac_case.material_override = _metal_finish(Color(0.76, 0.78, 0.76))
+    for vent_index in range(7):
+        _box("Żebro klimatyzatora", pos + Vector3(road_side * 3.80, 1.12, 1.35 + float(vent_index) * 0.12), Vector3(0.025, 0.42, 0.035), Color(0.32, 0.36, 0.37))
+    _box("Wspornik klimatyzatora", pos + Vector3(road_side * 3.64, 0.78, 1.72), Vector3(0.48, 0.08, 1.02), Color(0.25, 0.29, 0.31))
 
 func _pole(pos: Vector3) -> void:
     var pole := MeshInstance3D.new()
