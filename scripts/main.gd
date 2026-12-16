@@ -492,7 +492,7 @@ func _create_world() -> void:
         _distribution_cabinet(Vector3(5.8, 0, z + 2.2))
         _cable(Vector3(5.8, 7.0, z), Vector3(5.8, 7.0, z - 7.0), Color(0.035, 0.035, 0.04))
 
-    _van(Vector3(-4.3, 0, 5))
+    # Replaced by the detailed FiberNet van from village_art.gd.
     _mission_marker()
     _create_repair_marker()
     _create_expansion_city(1)
