@@ -92,13 +92,21 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
         run: |
           if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
             echo "::error::Missing ANDROID_RELEASE_KEYSTORE_BASE64. Configure the persistent Android release keystore secrets before building."
             exit 1
           fi
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/fiber-empire-release.jks"
+          # GitHub secrets pasted from mobile editors may contain line breaks or spaces.
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' > "$RUNNER_TEMP/keystore.b64"
+          if ! base64 --decode "$RUNNER_TEMP/keystore.b64" > "$RUNNER_TEMP/fiber-empire-release.jks"; then
+            echo "::error::ANDROID_RELEASE_KEYSTORE_BASE64 is not valid Base64. Replace it with the complete contents of ANDROID_RELEASE_KEYSTORE_BASE64.txt (Base64 only, no filename or variable name)."
+            exit 1
+          fi
           test -s "$RUNNER_TEMP/fiber-empire-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/fiber-empire-release.jks" -storepass "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" -alias "$GODOT_ANDROID_KEYSTORE_RELEASE_USER" >/dev/null
 
       - name: Export signed Android Release APK
         if: github.event_name != 'pull_request'
