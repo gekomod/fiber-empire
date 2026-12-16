@@ -791,18 +791,63 @@ func _box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node
     target_parent.add_child(body)
     return mesh_instance
 
+
+func _gable_roof_mesh(width: float, height: float, depth: float) -> ArrayMesh:
+    var st := SurfaceTool.new()
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var x := width * 0.5
+    var z := depth * 0.5
+    var a := Vector3(-x, 0, -z)
+    var b := Vector3(0, height, -z)
+    var c := Vector3(x, 0, -z)
+    var d := Vector3(-x, 0, z)
+    var e := Vector3(0, height, z)
+    var f := Vector3(x, 0, z)
+    _roof_triangle(st, a, b, e)
+    _roof_triangle(st, a, e, d)
+    _roof_triangle(st, b, c, f)
+    _roof_triangle(st, b, f, e)
+    _roof_triangle(st, a, c, b)
+    _roof_triangle(st, d, e, f)
+    _roof_triangle(st, a, d, f)
+    _roof_triangle(st, a, f, c)
+    st.generate_normals()
+    return st.commit()
+
+func _roof_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+    st.add_vertex(a)
+    st.add_vertex(b)
+    st.add_vertex(c)
+
+func _cylinder_at(label: String, at: Vector3, radius: float, length: float, color: Color, rotation: Vector3) -> void:
+    var node := MeshInstance3D.new()
+    node.name = label
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = length
+    mesh.radial_segments = 16
+    node.mesh = mesh
+    node.position = at
+    node.rotation = rotation
+    node.material_override = _metal_finish(color)
+    add_child(node)
+
 func _house(pos: Vector3, color: Color) -> void:
     var wall := _box("Elewacja domu", pos + Vector3(0, 2.0, 0), Vector3(7.0, 4.0, 6.5), color)
     wall.material_override = _plaster_material(color)
     var foundation_mat := Color(0.34, 0.36, 0.37)
     _box("Cokół domu", pos + Vector3(0, 0.22, -0.02), Vector3(7.16, 0.42, 6.66), foundation_mat)
-    var roof_left := _box("Połać dachowa lewa", pos + Vector3(-1.72, 4.83, 0), Vector3(4.35, 0.24, 7.35), Color(0.19, 0.075, 0.055))
-    roof_left.rotation.z = -0.48
-    roof_left.material_override = _roof_material(Color(0.19, 0.075, 0.055))
-    var roof_right := _box("Połać dachowa prawa", pos + Vector3(1.72, 4.83, 0), Vector3(4.35, 0.24, 7.35), Color(0.22, 0.085, 0.06))
-    roof_right.rotation.z = 0.48
-    roof_right.material_override = _roof_material(Color(0.22, 0.085, 0.06))
-    _box("Kalenica dachu", pos + Vector3(0, 5.86, 0), Vector3(0.22, 0.2, 7.5), Color(0.13, 0.055, 0.045))
+    var roof := MeshInstance3D.new()
+    roof.name = "Dwuspadowy dach ceramiczny"
+    roof.mesh = _gable_roof_mesh(7.7, 2.05, 7.45)
+    roof.position = pos + Vector3(0, 4.02, 0)
+    roof.material_override = _roof_material(Color(0.19, 0.075, 0.055))
+    add_child(roof)
+    _box("Kalenica ceramiczna", pos + Vector3(0, 6.10, 0), Vector3(0.28, 0.18, 7.62), Color(0.13, 0.055, 0.045))
+    for side in [-1.0, 1.0]:
+        _cylinder_at("Rynna dachowa", pos + Vector3(side * 3.78, 4.02, 0), 0.075, 7.5, Color(0.22, 0.25, 0.27), Vector3(PI / 2.0, 0, 0))
+        _cylinder_at("Rura spustowa", pos + Vector3(side * 3.78, 2.08, -3.34), 0.055, 3.85, Color(0.22, 0.25, 0.27), Vector3.ZERO)
     _box("Pas podrynnowy", pos + Vector3(0, 4.15, -3.34), Vector3(7.35, 0.12, 0.12), Color(0.16, 0.18, 0.2))
     _box("Drzwi wejściowe", pos + Vector3(0, 1.12, -3.31), Vector3(1.08, 2.22, 0.13), Color(0.16, 0.085, 0.045))
     _box("Przeszklenie drzwi", pos + Vector3(0, 1.63, -3.39), Vector3(0.48, 0.72, 0.025), Color(0.12, 0.32, 0.43))
