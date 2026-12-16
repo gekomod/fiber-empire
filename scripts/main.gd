@@ -409,9 +409,9 @@ func _on_contract_button() -> void:
 func _prepare_side_contract_target() -> void:
     var house_z := -28.0 + float((contract_index % 5)) * 11.0
     side_contract_house = Vector3(-10.0, 0.0, house_z)
-    side_contract_target = Vector3(5.8, 0.0, house_z + 2.2)
     var pole_z := clampf(round((house_z + 42.0) / 8.0) * 8.0 - 42.0, -42.0, 38.0)
     side_contract_pole = Vector3(5.8, 0.0, pole_z)
+    side_contract_target = Vector3(5.8, 0.0, pole_z + 2.2)
 
 func _side_contract_marker_position() -> Vector3:
     if side_contract_stage == 0:
