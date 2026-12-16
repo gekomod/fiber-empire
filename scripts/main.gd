@@ -6,6 +6,8 @@ var player: FiberPlayer
 var mission_done := false
 var cable_progress := 0
 var mission_pole := Vector3(5.8, 0, -6.0)
+var mission_house := Vector3(-10.0, 0, -28.0)
+var mission_target := Vector3(5.8, 0, -6.0)
 var mission_stage := 0
 var mission_marker: MeshInstance3D
 var status_label: Label
@@ -20,6 +22,9 @@ func _ready() -> void:
     _load_game()
     _create_hud()
     _refresh_hud()
+    if mission_stage >= 3 and not mission_done:
+        mission_target = mission_house
+        mission_marker.position = mission_house + Vector3(0, 0.06, -3.2)
     if mission_done:
         mission_marker.visible = false
         mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu jest już gotowy."
@@ -272,7 +277,7 @@ func _create_hud() -> void:
     layer.add_child(sprint_button)
 
 func _on_interact() -> void:
-    var distance := Vector2(player.global_position.x - mission_pole.x, player.global_position.z - mission_pole.z).length()
+    var distance := Vector2(player.global_position.x - mission_target.x, player.global_position.z - mission_target.z).length()
     if distance > 4.0:
         status_label.text = "Podejdź bliżej do oznaczonego słupa. Odległość: " + str(snapped(distance, 0.1)) + " m"
         return
@@ -299,13 +304,28 @@ func _on_interact() -> void:
             status_label.text = "Kabel światłowodowy zamocowany na słupie!"
             _cable(mission_pole + Vector3(0, 7.0, 0), Vector3(5.8, 7.0, -17.0), Color(0.04, 0.04, 0.045))
             money += 850
-            customers += 1
+            player.finish_climb()
+            mission_stage = 3
+            mission_target = mission_house
+            mission_marker.position = mission_house + Vector3(0, 0.06, -3.2)
+            mission_label.text = "NOWE ZLECENIE  •  Przyłącze domowe\\nPrzejdź do domu oznaczonego niebieskim znacznikiem."
+            status_label.text = "Odcinek magistralny gotowy. Czas wykonać przyłącze do budynku."
+            _cable(mission_pole + Vector3(0, 7.0, 0), mission_house + Vector3(0, 5.2, -3.2), Color(0.035, 0.035, 0.04))
+        3:
+            _box("Terminal ONT", mission_house + Vector3(0.0, 1.65, -3.42), Vector3(0.42, 0.55, 0.16), Color(0.78, 0.82, 0.86))
+            _box("Kontrolka ONT", mission_house + Vector3(0.0, 1.72, -3.52), Vector3(0.12, 0.08, 0.025), Color(0.1, 0.9, 0.38))
+            mission_stage = 4
+            mission_label.text = "ETAP 2/2  •  Aktywacja ONT\\nUrządzenie abonenckie zamontowane. Zakończ instalację."
+            status_label.text = "ONT zamontowany. Sprawdź połączenie i zakończ zlecenie."
+        4:
             mission_done = true
             mission_marker.visible = false
-            player.finish_climb()
-            mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu gotowy! +850 zł"
+            customers += 1
+            money += 450
+            mission_label.text = "ZLECENIE UKOŃCZONE  ✓\\nKlient podłączony do FiberNet! +450 zł"
+            status_label.text = "Nowy abonent aktywny. Przychody firmy wzrosły."
         _:
-            status_label.text = "Zadanie wykonane. Nowy klient czeka na podłączenie!"
+            status_label.text = "Zlecenie wykonane. Kolejne kontrakty wkrótce!"
     _save_game()
     _refresh_hud()
 
@@ -331,6 +351,9 @@ func _load_game() -> void:
     mission_done = bool(save.get_value("mission", "done", mission_done))
 
 func _on_climb() -> void:
+    if mission_stage >= 3:
+        status_label.text = "To zlecenie nie wymaga wspinania. Podejdź do domu."
+        return
     var distance := Vector2(player.global_position.x - mission_pole.x, player.global_position.z - mission_pole.z).length()
     if distance > 4.0:
         status_label.text = "Podejdź do słupa, aby rozpocząć wspinanie."
