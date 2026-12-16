@@ -267,3 +267,46 @@ func _service_van(at: Vector3) -> void:
     _part(van, rack, Vector3(0, 2.85, 0.15), blue)
     for i in range(3):
         _cylinder(van, Vector3(-0.42 + float(i) * 0.42, 3.0, 0.15), 0.055, 0.16, chrome)
+    # Front and rear bumpers, door seams, handles, mirrors and rear lighting.
+    var bumper := BoxMesh.new()
+    bumper.size = Vector3(2.22, 0.18, 0.16)
+    _part(van, bumper, Vector3(0, 0.56, -2.31), chrome)
+    _part(van, bumper, Vector3(0, 0.56, 2.31), chrome)
+    var grille := BoxMesh.new()
+    grille.size = Vector3(0.82, 0.23, 0.035)
+    _part(van, grille, Vector3(0, 0.98, -2.34), rubber)
+    for side in [-1.0, 1.0]:
+        var mirror_arm := CylinderMesh.new()
+        mirror_arm.top_radius = 0.035
+        mirror_arm.bottom_radius = 0.035
+        mirror_arm.height = 0.42
+        _part(van, mirror_arm, Vector3(side * 1.12, 2.05, -1.62), chrome, Vector3(0, 0, side * 0.55))
+        var mirror := BoxMesh.new()
+        mirror.size = Vector3(0.12, 0.22, 0.28)
+        _part(van, mirror, Vector3(side * 1.24, 2.12, -1.66), glass)
+        var door_seam := BoxMesh.new()
+        door_seam.size = Vector3(0.018, 0.78, 1.35)
+        _part(van, door_seam, Vector3(side * 1.09, 1.48, -1.08), chrome)
+        var handle := BoxMesh.new()
+        handle.size = Vector3(0.045, 0.055, 0.22)
+        _part(van, handle, Vector3(side * 1.11, 1.66, -0.75), chrome)
+        var rear_light := BoxMesh.new()
+        rear_light.size = Vector3(0.12, 0.42, 0.075)
+        _part(van, rear_light, Vector3(side * 0.88, 1.15, 2.34), _mat(Color(0.72, 0.055, 0.035), 0.24))
+    var roof_bar := BoxMesh.new()
+    roof_bar.size = Vector3(1.48, 0.075, 0.075)
+    for z in [-0.78, 1.08]:
+        _part(van, roof_bar, Vector3(0, 2.91, z), chrome)
+    # Ladder secured to the roof rack, with visible rungs.
+    for side in [-1.0, 1.0]:
+        _cylinder(van, Vector3(side * 0.42, 3.12, 0.2), 0.035, 2.0, chrome, 0.035)
+    for rung in range(7):
+        _cylinder(van, Vector3(0, 3.12, -0.72 + float(rung) * 0.31), 0.028, 0.88, chrome, 0.028).rotation.z = PI / 2.0
+    var side_brand := Label3D.new()
+    side_brand.text = "FIBERNET  •  SERWIS ŚWIATŁOWODÓW"
+    side_brand.font_size = 24
+    side_brand.pixel_size = 0.0038
+    side_brand.position = Vector3(1.105, 1.26, 0.34)
+    side_brand.rotation.y = PI / 2.0
+    side_brand.modulate = Color.WHITE
+    van.add_child(side_brand)
