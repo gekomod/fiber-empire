@@ -462,6 +462,17 @@ func _create_world() -> void:
     sidewalk_right.material_override = _concrete_material()
     _box("Krawężnik lewy", Vector3(-4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
     _box("Krawężnik prawy", Vector3(4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
+    # Segmented paving gives the sidewalks a real slab layout; visual-only seams
+    # preserve the clear walking surface and avoid adding hundreds of colliders.
+    for side in [-1.0, 1.0]:
+        for row in range(25):
+            var slab_z := -48.0 + float(row) * 4.0
+            for lane in range(2):
+                var slab_x := side * (4.62 + float(lane) * 0.96)
+                var slab := _detail_box("Płyta chodnikowa", Vector3(slab_x, 0.071, slab_z), Vector3(0.91, 0.012, 1.91), Color(0.49, 0.51, 0.50))
+                slab.material_override.roughness = 0.94
+        for seam_z in range(-46, 49, 2):
+            _detail_box("Szczelina dylatacyjna chodnika", Vector3(side * 5.1, 0.079, float(seam_z)), Vector3(1.86, 0.008, 0.018), Color(0.34, 0.36, 0.35))
     for z in range(-42, 48, 8):
         _box("Linia drogowa", Vector3(0, 0.005, z), Vector3(0.14, 0.025, 3.2), Color(0.91, 0.84, 0.57))
     _detail_box("Linia krawędziowa lewa", Vector3(-3.55, 0.006, 0), Vector3(0.055, 0.018, 100), Color(0.72, 0.75, 0.72))
