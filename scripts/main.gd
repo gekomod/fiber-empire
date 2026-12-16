@@ -9,6 +9,7 @@ var mission_pole := Vector3(5.8, 0, -6.0)
 var mission_stage := 0
 var mission_marker: MeshInstance3D
 var status_label: Label
+var stats_label: Label
 var mission_label: Label
 var money := 12500
 var customers := 12
@@ -16,7 +17,9 @@ var customers := 12
 func _ready() -> void:
     _create_world()
     _create_player()
+    _load_game()
     _create_hud()
+    _refresh_hud()
 
 func _create_world() -> void:
     var env := WorldEnvironment.new()
@@ -197,10 +200,9 @@ func _create_hud() -> void:
     title.text = "FIBER EMPIRE  |  FIBERNET"
     title.add_theme_font_size_override("font_size", 22)
     info.add_child(title)
-    var stats := Label.new()
-    stats.text = "12 500 zł     •     12 klientów     •     Sieć FTTH"
-    stats.add_theme_font_size_override("font_size", 15)
-    info.add_child(stats)
+    stats_label = Label.new()
+    stats_label.add_theme_font_size_override("font_size", 15)
+    info.add_child(stats_label)
     mission_label = Label.new()
     mission_label.text = "ZADANIE 01  •  Rozbudowa sieci w Nowej Wsi\nPodejdź do oznaczonego słupa przy drodze."
     mission_label.position = Vector2(18, 145)
@@ -275,6 +277,36 @@ func _on_interact() -> void:
             mission_marker.visible = false
             mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu gotowy! +850 zł"
         _:
+            status_label.text = "Zadanie wykonane. Nowy klient czeka na podłączenie!"
+    _save_game()
+    _refresh_hud()
+
+func _refresh_hud() -> void:
+    if stats_label != null:
+        stats_label.text = str(money) + " zł     •     " + str(customers) + " klientów     •     Sieć FTTH"
+
+func _save_game() -> void:
+    var save := ConfigFile.new()
+    save.set_value("company", "money", money)
+    save.set_value("company", "customers", customers)
+    save.set_value("mission", "stage", mission_stage)
+    save.set_value("mission", "done", mission_done)
+    save.save("user://fiber_empire_save.cfg")
+
+func _load_game() -> void:
+    var save := ConfigFile.new()
+    if save.load("user://fiber_empire_save.cfg") != OK:
+        return
+    money = int(save.get_value("company", "money", money))
+    customers = int(save.get_value("company", "customers", customers))
+    mission_stage = int(save.get_value("mission", "stage", mission_stage))
+    mission_done = bool(save.get_value("mission", "done", mission_done))
+    if mission_done:
+        mission_marker.visible = false
+    elif mission_stage > 0:
+        mission_label.text = "WZNÓW ZADANIE  •  Etap " + str(mission_stage) + "/3\\nWróć do oznaczonego słupa i kontynuuj pracę."
+    _:
+
             status_label.text = "Zadanie wykonane. Nowy klient czeka na podłączenie!"
 
 func _on_climb() -> void:
