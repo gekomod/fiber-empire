@@ -100,7 +100,7 @@ func _fiber_hq_and_tower() -> void:
         pull.top_radius = 0.025
         pull.bottom_radius = 0.025
         pull.height = 0.72
-        _part(hq, pull, Vector3(side * 0.48, 1.55, -4.215), chrome if false else dark)
+        _part(hq, pull, Vector3(side * 0.48, 1.55, -4.215), dark)
     var entry_transom := BoxMesh.new()
     entry_transom.size = Vector3(1.86, 0.20, 0.05)
     _part(hq, entry_transom, Vector3(0, 2.72, -4.18), entry_glass)
