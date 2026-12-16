@@ -66,6 +66,28 @@ jobs:
       - name: Validate Godot project
         run: godot --headless --editor --path . --import
 
+      - name: Set Android release version
+        if: github.event_name != 'pull_request'
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            VERSION_NAME="${GITHUB_REF_NAME#v}"
+          else
+            VERSION_NAME="0.2.0+${GITHUB_RUN_NUMBER}"
+          fi
+          VERSION_CODE=$((GITHUB_RUN_NUMBER + 2))
+          sed -i "s|^version/code=.*|version/code=${VERSION_CODE}|" export_presets.cfg
+          sed -i "s|^version/name=.*|version/name=\"${VERSION_NAME}\"|" export_presets.cfg
+          mkdir -p build
+          cat > build/update.json <<EOF
+          {
+            "app_id": "com.gekomod.fiberempire",
+            "version": "${VERSION_NAME}",
+            "version_code": ${VERSION_CODE},
+            "release_tag": "${GITHUB_REF_NAME}",
+            "apk": "FiberEmpire-release.apk"
+          }
+          EOF
+
       - name: Configure persistent release signing
         if: github.event_name != 'pull_request'
         env:
@@ -97,7 +119,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Fiber-Empire-Android-Release
-          path: build/FiberEmpire-release.apk
+          path: |
+            build/FiberEmpire-release.apk
+            build/update.json
           if-no-files-found: error
           retention-days: 30
 
@@ -105,5 +129,7 @@ jobs:
         if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/FiberEmpire-release.apk
+          files: |
+            build/FiberEmpire-release.apk
+            build/update.json
           generate_release_notes: true
