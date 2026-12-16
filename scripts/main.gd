@@ -415,7 +415,7 @@ func _create_hud() -> void:
         company_box.add_child(hq_button)
         if city_id > 0:
             var unlock_button := Button.new()
-            unlock_button.text = "ODblokuj " + CITY_NAMES[city_id] + " — " + str(CITY_UNLOCK_COSTS[city_id]) + " zł / " + str(CITY_UNLOCK_CUSTOMERS[city_id]) + " klientów"
+            unlock_button.text = "ODBLOKUJ " + CITY_NAMES[city_id] + " — " + str(CITY_UNLOCK_COSTS[city_id]) + " zł / " + str(CITY_UNLOCK_CUSTOMERS[city_id]) + " klientów"
             unlock_button.pressed.connect(_unlock_city.bind(city_id))
             company_box.add_child(unlock_button)
     var mission_title := Label.new()
@@ -505,7 +505,7 @@ func _refresh_hud() -> void:
     if stats_label != null:
         stats_label.text = str(money) + " zł     •     " + str(customers) + " klientów     •     Sieć FTTH"
     if company_info != null:
-        company_info.text = "Kapitał: " + str(money) + " zł\\nAbonenci: " + str(customers) + "\\n300 Mb/s: " + str(package_customers[0]) + " | 600 Mb/s: " + str(package_customers[1]) + "\\n1 Gb/s: " + str(package_customers[2]) + " | 2.5 Gb/s: " + str(package_customers[3]) + "\\nNowy klient: " + PACKAGE_NAMES[selected_package] + " — " + str(PACKAGE_PRICES[selected_package]) + " zł/mies.\\nSzafy FTTH: " + str(cabinet_count) + " | Monterzy: " + str(employee_count) + "\\nFlota: " + str(fleet_level) + " | OLT: " + str(olt_level) + "\\nPrzychód operacyjny: " + str(_passive_income_per_minute()) + " zł/min gry"
+        company_info.text = "Kapitał: " + str(money) + " zł\\nMiasto: " + CITY_NAMES[current_city] + " | Centrala: " + CITY_NAMES[headquarters_city] + "\\nOdblokowane miasta: " + str(int(unlocked_cities[0]) + int(unlocked_cities[1]) + int(unlocked_cities[2])) + "/" + str(CITY_NAMES.size()) + "\\nAbonenci: " + str(customers) + "\\n300 Mb/s: " + str(package_customers[0]) + " | 600 Mb/s: " + str(package_customers[1]) + "\\n1 Gb/s: " + str(package_customers[2]) + " | 2.5 Gb/s: " + str(package_customers[3]) + "\\nNowy klient: " + PACKAGE_NAMES[selected_package] + " — " + str(PACKAGE_PRICES[selected_package]) + " zł/mies.\\nSzafy FTTH: " + str(cabinet_count) + " | Monterzy: " + str(employee_count) + "\\nFlota: " + str(fleet_level) + " | OLT: " + str(olt_level) + "\\nPrzychód operacyjny: " + str(_passive_income_per_minute()) + " zł/min gry"
 func _save_game() -> void:
     var save := ConfigFile.new()
     save.set_value("company", "money", money)
