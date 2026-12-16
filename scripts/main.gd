@@ -467,9 +467,18 @@ func _load_game() -> void:
         _prepare_side_contract_target()
 
 func _restore_company_assets() -> void:
+    if headquarters_built:
+        _create_headquarters_visuals()
     for i in range(cabinet_count):
         var z := -36.0 + float(i % 9) * 9.0
         _distribution_cabinet(Vector3(8.5, 0, z))
+
+func _create_headquarters_visuals() -> void:
+    _box("Centrala FiberNet", Vector3(-19, 2.2, 4), Vector3(9, 4.4, 7), Color(0.34, 0.4, 0.48))
+    _box("Wejście centrali", Vector3(-19, 1.1, 0.42), Vector3(1.4, 2.2, 0.12), Color(0.12, 0.18, 0.24))
+    _box("Logo centrali", Vector3(-19, 3.2, 0.38), Vector3(4.0, 0.55, 0.12), Color(0.05, 0.35, 0.85))
+    for rack in range(3):
+        _box("Szafa serwerowa OLT " + str(rack + 1), Vector3(-21.8 + float(rack) * 2.8, 1.2, 1.0), Vector3(1.0, 2.2, 0.9), Color(0.12, 0.15, 0.19))
 
 func _build_headquarters() -> void:
     if headquarters_built:
@@ -480,11 +489,7 @@ func _build_headquarters() -> void:
         return
     money -= 15000
     headquarters_built = true
-    _box("Centrala FiberNet", Vector3(-19, 2.2, 4), Vector3(9, 4.4, 7), Color(0.34, 0.4, 0.48))
-    _box("Wejście centrali", Vector3(-19, 1.1, 0.42), Vector3(1.4, 2.2, 0.12), Color(0.12, 0.18, 0.24))
-    _box("Logo centrali", Vector3(-19, 3.2, 0.38), Vector3(4.0, 0.55, 0.12), Color(0.05, 0.35, 0.85))
-    for rack in range(3):
-        _box("Szafa serwerowa OLT " + str(rack + 1), Vector3(-21.8 + float(rack) * 2.8, 1.2, 1.0), Vector3(1.0, 2.2, 0.9), Color(0.12, 0.15, 0.19))
+    _create_headquarters_visuals()
     status_label.text = "Centrala FiberNet uruchomiona. Możesz teraz rozbudowywać OLT."
     _save_game()
     _refresh_hud()
