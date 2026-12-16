@@ -719,9 +719,19 @@ func _service_van(at: Vector3) -> void:
     var hood_edge := BoxMesh.new()
     hood_edge.size = Vector3(1.78, 0.025, 0.025)
     _part(van, hood_edge, Vector3(0, 1.49, -2.385), chrome)
-    _rounded_box(van, Vector3(1.25, 0.13, 2.25), Vector3(0, 2.85, 0.15), blue, 0.05)
-    for i in range(3):
-        _cylinder(van, Vector3(-0.42 + float(i) * 0.42, 3.0, 0.15), 0.055, 0.16, chrome)
+    # Open roof rack: retain the roof silhouette and expose the ladder
+    # instead of burying it in a solid blue block.
+    for side in [-1.0, 1.0]:
+        var rack_mount := _rounded_box(van, Vector3(0.10, 0.12, 0.16), Vector3(side * 0.48, 2.73, 0.12), rubber, 0.035)
+        var rack_longitudinal := _cylinder(van, Vector3(side * 0.48, 2.91, 0.15), 0.032, 2.08, chrome, 0.032)
+        rack_longitudinal.rotation.x = PI / 2.0
+    for crossbar_z in [-0.78, 1.08]:
+        var rack_crossbar := CylinderMesh.new()
+        rack_crossbar.top_radius = 0.035
+        rack_crossbar.bottom_radius = 0.035
+        rack_crossbar.height = 1.08
+        rack_crossbar.radial_segments = 16
+        _part(van, rack_crossbar, Vector3(0, 2.91, crossbar_z), chrome, Vector3(0, 0, PI / 2.0))
     # Front and rear bumpers, door seams, handles, mirrors and rear lighting.
     var bumper := BoxMesh.new()
     bumper.size = Vector3(2.22, 0.18, 0.16)
