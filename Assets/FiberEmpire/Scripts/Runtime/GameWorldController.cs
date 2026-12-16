@@ -11,6 +11,9 @@ namespace FiberEmpire
         private int _customers = 12;
         private Vector3 _player = new Vector3(0, 0, 5);
         private Camera _camera;
+        private CharacterController _playerController;
+        private float _verticalVelocity;
+        private int _contractStage;
 
         public void Build()
         {
@@ -44,6 +47,7 @@ namespace FiberEmpire
             CreatePlayer();
             CreateCamera();
             CreateHud();
+            CreateTaskButton();
         }
 
         private void CreateLighting()
@@ -113,8 +117,10 @@ namespace FiberEmpire
         }
         private void CreatePlayer()
         {
-            var body=GameObject.CreatePrimitive(PrimitiveType.Capsule);body.name="Technician placeholder";body.transform.SetParent(_world);body.transform.position=_player+Vector3.up;
+            var body=GameObject.CreatePrimitive(PrimitiveType.Capsule);body.name="Technician";body.transform.SetParent(_world);body.transform.position=_player+Vector3.up;
             body.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.28f,.035f),.75f);
+            _playerController=body.AddComponent<CharacterController>();
+            _playerController.height=2f; _playerController.radius=.38f; _playerController.center=Vector3.zero;
         }
         private void CreateCamera()
         {
@@ -122,6 +128,56 @@ namespace FiberEmpire
             go.transform.position=new Vector3(0,13,22);go.transform.rotation=Quaternion.Euler(24,0,0);
             _camera.fieldOfView=58;_camera.farClipPlane=180;
         }
+
+        private void Update()
+        {
+            if (_playerController == null) return;
+            float x=Input.GetAxisRaw("Horizontal"), z=Input.GetAxisRaw("Vertical");
+            Vector3 direction=new Vector3(x,0,z);
+            if(direction.sqrMagnitude>1f) direction.Normalize();
+            if(_playerController.isGrounded) _verticalVelocity=-1f;
+            else _verticalVelocity-=20f*Time.deltaTime;
+            _playerController.Move((direction*4.2f+Vector3.up*_verticalVelocity)*Time.deltaTime);
+            if(direction.sqrMagnitude>.01f)
+                _playerController.transform.rotation=Quaternion.Slerp(_playerController.transform.rotation,Quaternion.LookRotation(direction),10f*Time.deltaTime);
+            _player=_playerController.transform.position;
+            if(_camera!=null)
+            {
+                Vector3 target=_player+new Vector3(0,8.5f,11f);
+                _camera.transform.position=Vector3.Lerp(_camera.transform.position,target,5f*Time.deltaTime);
+                _camera.transform.LookAt(_player+Vector3.up);
+            }
+            if(Input.GetKeyDown(KeyCode.E)) CompleteTask();
+        }
+
+        private void CreateTaskButton()
+        {
+            var canvas=FindObjectOfType<Canvas>();
+            if(canvas==null)return;
+            var go=new GameObject("Complete FTTH task",typeof(RectTransform),typeof(Image),typeof(Button));
+            go.transform.SetParent(canvas.transform,false);
+            var rect=go.GetComponent<RectTransform>();
+            rect.anchorMin=new Vector2(.76f,.06f);rect.anchorMax=new Vector2(.96f,.16f);
+            rect.offsetMin=Vector2.zero;rect.offsetMax=Vector2.zero;
+            go.GetComponent<Image>().color=new Color(.015f,.36f,.56f,.96f);
+            go.GetComponent<Button>().onClick.AddListener(CompleteTask);
+            var label=new GameObject("Label",typeof(RectTransform),typeof(Text)).GetComponent<Text>();
+            label.transform.SetParent(go.transform,false);
+            label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.text="WYKONAJ ETAP";label.fontSize=18;label.fontStyle=FontStyle.Bold;
+            label.color=Color.white;label.alignment=TextAnchor.MiddleCenter;
+            label.rectTransform.anchorMin=Vector2.zero;label.rectTransform.anchorMax=Vector2.one;
+            label.rectTransform.offsetMin=Vector2.zero;label.rectTransform.offsetMax=Vector2.zero;
+        }
+
+        private void CompleteTask()
+        {
+            _contractStage++;
+            if(_contractStage>=4){_contractStage=0;_customers++;_money+=850f;}
+            else _money+=120f;
+            if(_hud!=null)_hud.text="FIBER EMPIRE   |   "+_customers+" abonentów     "+_money.ToString("N0")+" zł     ETAP "+(_contractStage+1)+"/4";
+        }
+
         private void CreateHud()
         {
             var go=new GameObject("Gameplay HUD");var canvas=go.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
@@ -129,9 +185,9 @@ namespace FiberEmpire
             var panel=new GameObject("HUD panel",typeof(RectTransform),typeof(Image));panel.transform.SetParent(canvas.transform,false);
             var rect=panel.GetComponent<RectTransform>();rect.anchorMin=new Vector2(0,1);rect.anchorMax=new Vector2(1,1);rect.pivot=new Vector2(.5f,1);rect.sizeDelta=new Vector2(0,90);
             panel.GetComponent<Image>().color=new Color(.015f,.04f,.065f,.88f);
-            var text=new GameObject("Company stats",typeof(RectTransform),typeof(Text)).GetComponent<Text>();text.transform.SetParent(panel.transform,false);
-            text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=26;text.color=Color.white;text.text="FIBER EMPIRE   |   FiberNet     12 abonentów     12 500 zł     FTTH / NOWA WIEŚ";
-            text.alignment=TextAnchor.MiddleCenter;text.rectTransform.anchorMin=Vector2.zero;text.rectTransform.anchorMax=Vector2.one;
+            _hud=new GameObject("Company stats",typeof(RectTransform),typeof(Text)).GetComponent<Text>();_hud.transform.SetParent(panel.transform,false);
+            _hud.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");_hud.fontSize=26;_hud.color=Color.white;_hud.text="FIBER EMPIRE   |   FiberNet     12 abonentów     12 500 zł     FTTH / NOWA WIEŚ";
+            _hud.alignment=TextAnchor.MiddleCenter;_hud.rectTransform.anchorMin=Vector2.zero;_hud.rectTransform.anchorMax=Vector2.one;
         }
     }
 }
