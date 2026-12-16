@@ -267,6 +267,85 @@ func _build_character() -> void:
         boot_cuff.bottom_radius = 0.16
         boot_cuff.height = 0.12
         _mesh_part(leg_pivot, boot_cuff, Vector3(0, -0.72, -0.01), navy_light)
+    # High-visibility workwear details: reflective sleeve/leg bands, seams and reinforced panels.
+    for arm_pivot in [left_arm_pivot, right_arm_pivot]:
+        var upper_reflector := TorusMesh.new()
+        upper_reflector.inner_radius = 0.112
+        upper_reflector.outer_radius = 0.145
+        upper_reflector.rings = 8
+        upper_reflector.ring_segments = 18
+        _mesh_part(arm_pivot, upper_reflector, Vector3(0, -0.48, 0), reflective)
+        var lower_reflector := TorusMesh.new()
+        lower_reflector.inner_radius = 0.088
+        lower_reflector.outer_radius = 0.112
+        lower_reflector.rings = 8
+        lower_reflector.ring_segments = 18
+        _mesh_part(arm_pivot, lower_reflector, Vector3(0, -0.91, 0), reflective)
+        var sleeve_seam := BoxMesh.new()
+        sleeve_seam.size = Vector3(0.018, 0.38, 0.018)
+        _mesh_part(arm_pivot, sleeve_seam, Vector3(0.125, -0.34, -0.045), navy_light)
+        var glove_cuff := CylinderMesh.new()
+        glove_cuff.top_radius = 0.112
+        glove_cuff.bottom_radius = 0.112
+        glove_cuff.height = 0.055
+        _mesh_part(arm_pivot, glove_cuff, Vector3(0, -0.965, 0), orange)
+    for leg_pivot in [left_leg_pivot, right_leg_pivot]:
+        var thigh_reflector := TorusMesh.new()
+        thigh_reflector.inner_radius = 0.118
+        thigh_reflector.outer_radius = 0.15
+        thigh_reflector.rings = 8
+        thigh_reflector.ring_segments = 18
+        _mesh_part(leg_pivot, thigh_reflector, Vector3(0, -0.22, 0), reflective)
+        var calf_reflector := TorusMesh.new()
+        calf_reflector.inner_radius = 0.12
+        calf_reflector.outer_radius = 0.15
+        calf_reflector.rings = 8
+        calf_reflector.ring_segments = 18
+        _mesh_part(leg_pivot, calf_reflector, Vector3(0, -0.58, 0), reflective)
+        var boot_toe := SphereMesh.new()
+        boot_toe.radius = 0.14
+        boot_toe.height = 0.16
+        _mesh_part(leg_pivot, boot_toe, Vector3(0, -0.81, -0.24), metal, Vector3(0, 0, 0))
+        var boot_heel := BoxMesh.new()
+        boot_heel.size = Vector3(0.25, 0.11, 0.12)
+        _mesh_part(leg_pivot, boot_heel, Vector3(0, -0.83, 0.13), rubber)
+    # Helmet hardware, chin strap and ear protection.
+    for side in [-1.0, 1.0]:
+        var ear_guard := SphereMesh.new()
+        ear_guard.radius = 0.095
+        ear_guard.height = 0.16
+        _mesh_part(visual_root, ear_guard, Vector3(side * 0.245, 2.28, 0.015), navy_light)
+        var guard_mount := CylinderMesh.new()
+        guard_mount.top_radius = 0.025
+        guard_mount.bottom_radius = 0.025
+        guard_mount.height = 0.13
+        _mesh_part(visual_root, guard_mount, Vector3(side * 0.23, 2.30, 0.015), metal, Vector3(0, 0, PI / 2.0))
+    var chin_strap := CylinderMesh.new()
+    chin_strap.top_radius = 0.012
+    chin_strap.bottom_radius = 0.012
+    chin_strap.height = 0.34
+    _mesh_part(visual_root, chin_strap, Vector3(0, 2.08, 0.11), rubber, Vector3(PI / 2.0, 0, 0))
+    var helmet_ridge := BoxMesh.new()
+    helmet_ridge.size = Vector3(0.045, 0.035, 0.34)
+    _mesh_part(visual_root, helmet_ridge, Vector3(0, 2.425, 0), reflective)
+    # Back jacket panel and embroidered company identification.
+    var back_panel := BoxMesh.new()
+    back_panel.size = Vector3(0.54, 0.25, 0.035)
+    _mesh_part(visual_root, back_panel, Vector3(0, 1.48, 0.315), orange)
+    var back_wordmark := Label3D.new()
+    back_wordmark.text = "FIBERNET"
+    back_wordmark.font_size = 30
+    back_wordmark.pixel_size = 0.0025
+    back_wordmark.position = Vector3(0, 1.45, 0.34)
+    back_wordmark.modulate = Color.WHITE
+    visual_root.add_child(back_wordmark)
+    var chest_zip := BoxMesh.new()
+    chest_zip.size = Vector3(0.018, 0.48, 0.012)
+    _mesh_part(visual_root, chest_zip, Vector3(0, 1.39, -0.382), metal)
+    var vest_hem := BoxMesh.new()
+    vest_hem.size = Vector3(0.62, 0.045, 0.025)
+    _mesh_part(visual_root, vest_hem, Vector3(0, 1.045, -0.35), navy)
+
     var tool_bag := BoxMesh.new()
     tool_bag.size = Vector3(0.34, 0.34, 0.18)
     _mesh_part(visual_root, tool_bag, Vector3(0, 1.12, 0.31), navy_light)
