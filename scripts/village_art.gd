@@ -671,12 +671,16 @@ func _service_van(at: Vector3) -> void:
     side_brand.modulate = Color.WHITE
     van.add_child(side_brand)
 
-func _detail_box(label: String, at: Vector3, size: Vector3, color: Color, parent: Node3D) -> MeshInstance3D:
-    # Small readable field-equipment details; use a real mesh and a slightly
-    # rough coated finish so warning plates, bezels and fittings catch light.
+func _detail_box(label: String, at: Vector3, size: Vector3, surface: Variant, parent: Node3D) -> MeshInstance3D:
+    # Accept either a Color for a small coated fitting or an existing Material
+    # for parts that share a carefully tuned optical/equipment finish.
     var mesh := BoxMesh.new()
     mesh.size = size
-    var material := _mat(color, 0.58, 0.16)
+    var material: Material
+    if surface is Material:
+        material = surface
+    else:
+        material = _mat(surface as Color, 0.58, 0.16)
     var node := _part(parent, mesh, at, material)
     node.name = label.replace(" ", "_")
     return node
