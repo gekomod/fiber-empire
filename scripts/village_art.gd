@@ -7,6 +7,7 @@ func build_world() -> void:
     _materials_and_landscape()
     _trees_and_gardens()
     _street_furniture()
+    _bus_stop(Vector3(-5.05, 0.0, 27.0))
     _telecom_details()
     _telecom_cabinets()
     _service_van(Vector3(-3.8, 0.0, 9.0))
@@ -111,6 +112,78 @@ func _street_furniture() -> void:
             var curb := BoxMesh.new()
             curb.size = Vector3(0.18, 0.16, 8.5)
             _part(self, curb, Vector3(side * 5.25, 0.08, z), curb_mat)
+
+
+func _bus_stop(at: Vector3) -> void:
+    var shelter := Node3D.new()
+    shelter.name = "Polish_Village_Bus_Shelter"
+    shelter.position = at
+    add_child(shelter)
+    var steel := _mat(Color(0.13, 0.18, 0.21), 0.38, 0.72)
+    var glass := _mat(Color(0.28, 0.43, 0.48), 0.16, 0.28)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.albedo_color.a = 0.38
+    var roof_mat := _mat(Color(0.12, 0.17, 0.20), 0.34, 0.62)
+    var bench_mat := _mat(Color(0.34, 0.22, 0.13), 0.76)
+    # Paved platform and slim steel frame.
+    var platform := BoxMesh.new()
+    platform.size = Vector3(2.15, 0.10, 3.65)
+    _part(shelter, platform, Vector3(0, 0.07, 0), _mat(Color(0.49, 0.50, 0.47)))
+    for x in [-0.98, 0.98]:
+        for z in [-1.62, 1.62]:
+            _cylinder(shelter, Vector3(x, 1.35, z), 0.045, 2.7, steel)
+    # Side and rear glass panels leave the street-facing side open.
+    for z in [-1.58, 1.58]:
+        var side_glass := BoxMesh.new()
+        side_glass.size = Vector3(0.025, 1.92, 1.45)
+        _part(shelter, side_glass, Vector3(-0.96, 1.38, z * 0.52), glass)
+    var rear_glass := BoxMesh.new()
+    rear_glass.size = Vector3(1.82, 1.92, 0.025)
+    _part(shelter, rear_glass, Vector3(0, 1.38, 1.58), glass)
+    var canopy := BoxMesh.new()
+    canopy.size = Vector3(2.28, 0.14, 3.82)
+    _part(shelter, canopy, Vector3(0, 2.78, 0), roof_mat)
+    var fascia := BoxMesh.new()
+    fascia.size = Vector3(2.22, 0.24, 0.12)
+    _part(shelter, fascia, Vector3(0, 2.62, -1.86), steel)
+    # Timber bench with individual slats and metal supports.
+    for slat in range(4):
+        var seat := BoxMesh.new()
+        seat.size = Vector3(1.32, 0.075, 0.13)
+        _part(shelter, seat, Vector3(0.12, 0.66, 0.65 + float(slat) * 0.16), bench_mat)
+    for x in [-0.45, 0.65]:
+        _cylinder(shelter, Vector3(x, 0.42, 0.9), 0.035, 0.48, steel)
+    # Stop marker and timetable case.
+    var sign_post := CylinderMesh.new()
+    sign_post.top_radius = 0.035
+    sign_post.bottom_radius = 0.045
+    sign_post.height = 2.65
+    _part(shelter, sign_post, Vector3(1.18, 1.33, -1.45), steel)
+    var sign_board := BoxMesh.new()
+    sign_board.size = Vector3(0.46, 0.66, 0.08)
+    _part(shelter, sign_board, Vector3(1.18, 2.45, -1.45), blue)
+    var stop_label := Label3D.new()
+    stop_label.text = "AUTOBUS"
+    stop_label.font_size = 24
+    stop_label.pixel_size = 0.003
+    stop_label.position = Vector3(1.18, 2.40, -1.505)
+    stop_label.rotation.y = PI
+    stop_label.modulate = Color.WHITE
+    shelter.add_child(stop_label)
+    var timetable := BoxMesh.new()
+    timetable.size = Vector3(0.54, 0.72, 0.045)
+    _part(shelter, timetable, Vector3(0.78, 1.55, -1.64), _mat(Color(0.91, 0.91, 0.85)))
+    for line in range(5):
+        var route_line := BoxMesh.new()
+        route_line.size = Vector3(0.34, 0.018, 0.012)
+        _part(shelter, route_line, Vector3(0.78, 1.78 - float(line) * 0.11, -1.67), blue)
+    # Small warm ceiling light.
+    var light := OmniLight3D.new()
+    light.position = Vector3(0, 2.55, 0)
+    light.light_color = Color(1.0, 0.78, 0.52)
+    light.light_energy = 0.45
+    light.omni_range = 5.5
+    shelter.add_child(light)
 
 func _telecom_details() -> void:
     var cable_mat := _mat(Color(0.025, 0.035, 0.045), 0.48)
