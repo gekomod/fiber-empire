@@ -16,13 +16,18 @@ The game is set in a stylized Polish village. You play as a field technician and
 
 ## Android Release build
 
-The GitHub Actions workflow exports a **signed, optimized Android Release APK** for ARM64.
+The GitHub Actions workflow exports a **signed, optimized Android Release APK** for ARM64. Distribution is currently direct through GitHub Releases; Google Play is not used.
 
-- Push to `main`: builds a Release APK artifact.
-- Push a tag such as `v0.2.0`: builds the APK and publishes a GitHub Release.
+- Push to `main`: builds a Release APK artifact for testing.
+- Push a tag such as `v0.3.0`: builds the APK and publishes a GitHub Release containing `FiberEmpire-release.apk` and `update.json`.
 - Manual run: **Actions → Android Release APK → Run workflow**.
+- The workflow assigns an increasing Android `versionCode` and a release `versionName`; the update metadata identifies the package and matching release.
 
-Download the `Fiber-Empire-Android-Release` artifact from the successful workflow, extract it and install `FiberEmpire-release.apk` on an Android ARM64 device.
+Install the APK from the GitHub Release on an Android ARM64 device. For later versions, download the newer APK and open it on the device: Android should offer an update over the installed app, without uninstalling it or clearing its local save. This requires the same package ID (`com.gekomod.fiberempire`) and the exact same signing keystore for every release. Never uninstall the old app as a routine update step.
+
+### Important: signing key
+
+The release keystore must remain the same for every update. Never commit it to the repository or regenerate it for each build. Store it in GitHub Actions repository secrets as described below. GitHub Secrets hold the signing key securely; the APK itself is signed during the build. Back up the original JKS and passwords securely offline. Losing the key means future APKs cannot update installations signed with it.
 
 ### One-time signing setup
 
