@@ -938,6 +938,7 @@ func _on_interact() -> void:
     if distance > 4.0:
         status_label.text = "Podejdź bliżej do oznaczonego słupa. Odległość: " + str(snapped(distance, 0.1)) + " m"
         return
+    player.play_work_animation("mission")
 
     match mission_stage:
         0:
@@ -1188,6 +1189,7 @@ func _on_side_contract_interact() -> void:
     if distance > 4.5:
         status_label.text = "Podejdź do oznaczonego punktu. Odległość: " + str(snapped(distance, 0.1)) + " m"
         return
+    player.play_work_animation("fiber_splice")
     if side_contract_stage == 0:
         _box("Splitter optyczny kontrakt " + str(contract_index), side_contract_target + Vector3(0, 1.42, -0.48), Vector3(0.52, 0.42, 0.18), Color(0.12, 0.18, 0.24))
         _box("Port aktywny kontrakt " + str(contract_index), side_contract_target + Vector3(0.2, 1.42, -0.59), Vector3(0.07, 0.08, 0.025), Color(0.1, 0.9, 0.38))
@@ -1317,6 +1319,7 @@ func _on_repair_interact() -> void:
     if distance > 4.5:
         status_label.text = "Podejdź do czerwonego znacznika. Odległość: " + str(snapped(distance, 0.1)) + " m"
         return
+    player.play_work_animation("repair")
     if repair_stage == 0:
         _box("ONT alarm awaria", repair_house + Vector3(0, 1.72, -3.56), Vector3(0.14, 0.09, 0.03), Color(1.0, 0.08, 0.04))
         repair_stage = 1
