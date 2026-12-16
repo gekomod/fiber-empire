@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const STICK_SCRIPT = preload("res://scripts/virtual_stick.gd")
+const VILLAGE_ART_SCRIPT = preload("res://scripts/village_art.gd")
 var player: FiberPlayer
 var mission_done := false
 var cable_progress := 0
@@ -373,6 +374,10 @@ func _launch_game(load_saved_game: bool) -> void:
     if menu_layer != null:
         menu_layer.queue_free()
     _create_world()
+    var village_art: Node3D = VILLAGE_ART_SCRIPT.new()
+    village_art.name = "FiberNetVisualUpgrade"
+    add_child(village_art)
+    village_art.build_world()
     _create_player()
     if load_saved_game:
         _load_game()
