@@ -44,7 +44,7 @@ namespace FiberEmpire
             Label(left.transform, "Zbuduj sieć. Rozwijaj firmę. Połącz całe miasto.", 22,
                 new Color(0.68f, 0.78f, 0.86f), new Vector2(0.08f, 0.51f), new Vector2(0.94f, 0.59f));
 
-            Button(left.transform, "NOWA GRA", 0.39f, true, StartNewGame);
+            AddMenuButton(left.transform, "NOWA GRA", 0.39f, true, StartNewGame);
             Button(left.transform, "KONTYNUUJ", 0.29f, false, ContinueGame);
             Button(left.transform, "USTAWIENIA", 0.19f, false, OpenSettings);
             Button(left.transform, "ZAMKNIJ", 0.09f, false, () => Application.Quit());
@@ -84,7 +84,7 @@ namespace FiberEmpire
             text.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
-        private void Button(Transform parent, string caption, float y, bool primary, UnityEngine.Events.UnityAction action)
+        private void AddMenuButton(Transform parent, string caption, float y, bool primary, UnityEngine.Events.UnityAction action)
         {
             var go = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
@@ -122,7 +122,7 @@ namespace FiberEmpire
             Label(panel.transform, "USTAWIENIA", 34, Color.white, new Vector2(0.1f, 0.72f), new Vector2(0.9f, 0.9f), FontStyle.Bold);
             Label(panel.transform, "Grafika: URP / jakość wysoka\nSterowanie: ekran dotykowy\nOrientacja: pozioma\nDźwięk: ustawienia systemowe",
                 22, new Color(0.72f, 0.82f, 0.9f), new Vector2(0.1f, 0.32f), new Vector2(0.9f, 0.68f));
-            Button(panel.transform, "ZAMKNIJ", 0.08f, true, () => Destroy(panel));
+            AddMenuButton(panel.transform, "ZAMKNIJ", 0.08f, true, () => Destroy(panel));
         }
     }
 }
