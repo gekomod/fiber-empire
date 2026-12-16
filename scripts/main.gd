@@ -468,7 +468,7 @@ func _create_world() -> void:
         for row in range(25):
             var slab_z := -48.0 + float(row) * 4.0
             for lane in range(2):
-                var slab_x := side * (4.62 + float(lane) * 0.96)
+                var slab_x: float = float(side) * (4.62 + float(lane) * 0.96)
                 var slab := _detail_box("Płyta chodnikowa", Vector3(slab_x, 0.071, slab_z), Vector3(0.91, 0.012, 1.91), Color(0.49, 0.51, 0.50))
                 slab.material_override.roughness = 0.94
         for seam_z in range(-46, 49, 2):
