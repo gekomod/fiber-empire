@@ -42,7 +42,8 @@ func _gui_input(event: InputEvent) -> void:
 func _update_knob(local_position: Vector2) -> void:
     var delta := local_position - size * 0.5
     knob = delta.limit_length(RADIUS)
-    moved.emit(Vector2(knob.x / RADIUS, -knob.y / RADIUS))
+    # Keep the same axis convention as keyboard input: negative Y means forward.
+    moved.emit(Vector2(knob.x / RADIUS, knob.y / RADIUS))
     queue_redraw()
 
 func _release() -> void:
