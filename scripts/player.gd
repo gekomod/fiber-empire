@@ -155,7 +155,7 @@ func _physics_process(delta: float) -> void:
         return
     if climbing:
         velocity = Vector3.ZERO
-        velocity.y = 1.35
+        velocity.y = 1.75
         move_and_slide()
         if global_position.y >= climb_top:
             global_position.y = climb_top
@@ -226,10 +226,12 @@ func set_sprint(enabled: bool) -> void:
     sprinting = enabled
 
 func begin_climb(pole_position: Vector3) -> void:
-    global_position.x = pole_position.x
-    global_position.z = pole_position.z
-    global_position.y = 0.0
-    climb_top = 6.6
+    # Align the capsule with the ladder mounted on the front side of the pole.
+    # The character stands just off the timber so the climb animation is visible
+    # and the capsule cannot start intersecting the pole.
+    global_position = Vector3(pole_position.x, 0.08, pole_position.z + 0.72)
+    rotation.y = 0.0
+    climb_top = 7.12
     climbing = true
     on_pole_top = false
     velocity = Vector3.ZERO
