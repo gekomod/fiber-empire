@@ -663,6 +663,37 @@ void fragment() {
     material.set_shader_parameter("base_color", base_color)
     return material
 
+func _metal_finish(base_color: Color) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = base_color
+    material.metallic = 0.78
+    material.roughness = 0.29
+    material.metallic_specular = 0.72
+    return material
+
+func _cabinet_material() -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 local_position;
+void vertex() {
+    local_position = VERTEX;
+}
+void fragment() {
+    float panel = smoothstep(0.0, 0.025, abs(fract(local_position.y * 5.0) - 0.5));
+    float grain = fract(sin(dot(floor(local_position.xz * 75.0), vec2(12.9898,78.233))) * 43758.5453);
+    vec3 paint = vec3(0.43, 0.50, 0.54) + vec3((grain - 0.5) * 0.018);
+    paint *= 0.97 + panel * 0.035;
+    ALBEDO = paint;
+    ROUGHNESS = 0.48;
+    METALLIC = 0.34;
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    return material
+
 func _detail_box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node = null) -> MeshInstance3D:
     var part := MeshInstance3D.new()
     var mesh := BoxMesh.new()
@@ -835,9 +866,12 @@ func _pole(pos: Vector3) -> void:
 
 func _distribution_cabinet(pos: Vector3) -> void:
     _box("Fundament szafy FTTH", pos + Vector3(0, 0.13, 0), Vector3(1.12, 0.26, 0.84), Color(0.25, 0.28, 0.3))
-    _box("Korpus szafy FTTH", pos + Vector3(0, 1.08, 0), Vector3(1.0, 1.78, 0.72), Color(0.48, 0.54, 0.58))
-    _box("Daszek przeciwdeszczowy", pos + Vector3(0, 2.0, 0), Vector3(1.12, 0.12, 0.84), Color(0.29, 0.34, 0.38))
-    _box("Drzwi szafy FTTH", pos + Vector3(0, 1.08, -0.38), Vector3(0.88, 1.58, 0.055), Color(0.22, 0.29, 0.34))
+    var cabinet_body := _box("Korpus szafy FTTH", pos + Vector3(0, 1.08, 0), Vector3(1.0, 1.78, 0.72), Color(0.48, 0.54, 0.58))
+    cabinet_body.material_override = _cabinet_material()
+    var cabinet_roof := _box("Daszek przeciwdeszczowy", pos + Vector3(0, 2.0, 0), Vector3(1.12, 0.12, 0.84), Color(0.29, 0.34, 0.38))
+    cabinet_roof.material_override = _metal_finish(Color(0.29, 0.34, 0.38))
+    var cabinet_door := _box("Drzwi szafy FTTH", pos + Vector3(0, 1.08, -0.38), Vector3(0.88, 1.58, 0.055), Color(0.22, 0.29, 0.34))
+    cabinet_door.material_override = _metal_finish(Color(0.22, 0.29, 0.34))
     _box("Panel portów optycznych", pos + Vector3(0, 1.18, -0.415), Vector3(0.66, 0.42, 0.035), Color(0.035, 0.055, 0.07))
     for port in range(8):
         var px := -0.28 + float(port) * 0.08
