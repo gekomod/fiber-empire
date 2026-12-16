@@ -460,7 +460,7 @@ func _create_world() -> void:
     _detail_box("Linia krawędziowa prawa", Vector3(3.55, 0.006, 0), Vector3(0.055, 0.018, 100), Color(0.72, 0.75, 0.72))
     for z in [-24.0, -2.0, 20.0, 42.0]:
         _telecom_handhole(Vector3(4.05, 0.015, z))
-_pedestrian_crossing(11.0)
+    _pedestrian_crossing(11.0)
     _detail_box("Linia zatrzymania", Vector3(0, 0.009, 9.35), Vector3(6.7, 0.018, 0.12), Color(0.91, 0.92, 0.88))
     for z in [-30.0, -4.0, 22.0]:
         _road_manhole(Vector3(2.55, 0.012, z))
