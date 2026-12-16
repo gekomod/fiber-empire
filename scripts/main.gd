@@ -230,7 +230,17 @@ func _create_world() -> void:
     environment.sky.sky_material = ProceduralSkyMaterial.new()
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.72, 0.8, 0.92)
-    environment.ambient_light_energy = 0.65
+    environment.ambient_light_energy = 0.8
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.tonemap_exposure = 1.05
+    environment.tonemap_white = 5.0
+    environment.fog_enabled = true
+    environment.fog_light_color = Color(0.62, 0.72, 0.82)
+    environment.fog_density = 0.0018
+    environment.fog_sky_affect = 0.18
+    environment.glow_enabled = true
+    environment.glow_intensity = 0.35
+    environment.glow_strength = 0.7
     env.environment = environment
     add_child(env)
 
@@ -238,6 +248,9 @@ func _create_world() -> void:
     sun.rotation_degrees = Vector3(-48, -32, 0)
     sun.light_energy = 1.15
     sun.shadow_enabled = true
+    sun.directional_shadow_max_distance = 120.0
+    sun.shadow_bias = 0.035
+    sun.light_color = Color(1.0, 0.88, 0.72)
     add_child(sun)
 
     _box("Trawa", Vector3(0, -0.35, 0), Vector3(100, 0.5, 100), Color(0.24, 0.43, 0.23))
