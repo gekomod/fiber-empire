@@ -461,8 +461,8 @@ func _create_world() -> void:
     sidewalk_left.material_override = _concrete_material()
     var sidewalk_right := _box("Chodnik prawy", Vector3(5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
     sidewalk_right.material_override = _concrete_material()
-    _box("Krawężnik lewy", Vector3(-4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
-    _box("Krawężnik prawy", Vector3(4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
+    _detail_box("Krawężnik lewy", Vector3(-4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
+    _detail_box("Krawężnik prawy", Vector3(4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
     # Segmented paving gives the sidewalks a real slab layout; visual-only seams
     # preserve the clear walking surface and avoid adding hundreds of colliders.
     for side in [-1.0, 1.0]:
@@ -930,7 +930,7 @@ func _garden_fence(house_pos: Vector3, road_side: float) -> void:
 
 func _house(pos: Vector3, color: Color) -> void:
     var model_path := "res://assets/models/buildings/House1.glb" if int(abs(pos.z) / 11.0) % 2 == 0 else "res://assets/models/buildings/House2.glb"
-    var instance := _spawn_glb(model_path, pos, Vector3.ONE * 0.8)
+    var instance := _spawn_glb(model_path, pos, Vector3.ONE * 1.18)
     if instance == null:
         push_error("Nie można załadować modelu domu: " + model_path)
         return
@@ -940,7 +940,7 @@ func _house(pos: Vector3, color: Color) -> void:
     body.position = pos + Vector3(0, 2.8, 0)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(7.0, 5.6, 6.5)
+    shape.size = Vector3(8.8, 6.4, 8.0)
     collision.shape = shape
     body.add_child(collision)
     add_child(body)
@@ -1001,12 +1001,12 @@ func _pole(pos: Vector3) -> void:
     for side in [-0.28, 0.28]:
         var rail := MeshInstance3D.new()
         var rail_mesh := BoxMesh.new()
-        rail_mesh.size = Vector3(0.075, 6.3, 0.075)
+        rail_mesh.size = Vector3(0.075, 7.25, 0.075)
         rail.mesh = rail_mesh
-        rail.position = pos + Vector3(side, 3.25, 0.24)
+        rail.position = pos + Vector3(side, 3.68, 0.24)
         rail.material_override = ladder_mat
         add_child(rail)
-    for rung in range(11):
+    for rung in range(13):
         var step := MeshInstance3D.new()
         var step_mesh := CylinderMesh.new()
         step_mesh.top_radius = 0.035
@@ -1291,11 +1291,27 @@ func _create_hud() -> void:
     stats_label = Label.new()
     stats_label.add_theme_font_size_override("font_size", 15)
     info.add_child(stats_label)
+    var quest_panel := PanelContainer.new()
+    quest_panel.position = Vector2(18, 142)
+    quest_panel.custom_minimum_size = Vector2(470, 112)
+    var quest_style := StyleBoxFlat.new()
+    quest_style.bg_color = Color(0.035, 0.065, 0.095, 0.91)
+    quest_style.border_color = Color(0.12, 0.52, 0.88, 0.95)
+    quest_style.set_border_width_all(2)
+    quest_style.set_corner_radius_all(12)
+    quest_style.content_margin_left = 16
+    quest_style.content_margin_right = 16
+    quest_style.content_margin_top = 10
+    quest_style.content_margin_bottom = 10
+    quest_panel.add_theme_stylebox_override("panel", quest_style)
+    layer.add_child(quest_panel)
     mission_label = Label.new()
-    mission_label.text = "ZADANIE 01  •  Rozbudowa sieci w Nowej Wsi\nPodejdź do oznaczonego słupa przy drodze."
-    mission_label.position = Vector2(18, 145)
-    mission_label.custom_minimum_size = Vector2(360, 70)
-    layer.add_child(mission_label)
+    mission_label.name = "QuestInstructions"
+    mission_label.text = "ZADANIE 01  •  Rozbudowa sieci w Nowej Wsi\nPodejdź do oznaczonego słupa i wybierz INTERAKCJA."
+    mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    mission_label.add_theme_font_size_override("font_size", 17)
+    mission_label.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+    quest_panel.add_child(mission_label)
 
     status_label = Label.new()
     status_label.text = "WASD / joystick: ruch    •    przeciągnij ekran: kamera"
@@ -1503,6 +1519,36 @@ func _on_interact() -> void:
 func _refresh_hud() -> void:
     if stats_label != null:
         stats_label.text = str(money) + " zł     •     " + str(customers) + " klientów     •     Sieć FTTH"
+    _update_mission_guidance()
+
+func _update_mission_guidance() -> void:
+    if mission_label == null:
+        return
+    if repair_active:
+        if repair_stage == 0:
+            mission_label.text = "ZGŁOSZENIE AWARII  •  ETAP 1/3\nPodejdź do domu klienta. Użyj INTERAKCJA, aby sprawdzić ONT."
+        elif repair_stage == 1:
+            mission_label.text = "ZGŁOSZENIE AWARII  •  ETAP 2/3\nPodejdź do słupa, naciśnij WSPINAJ SIĘ, a na górze wybierz INTERAKCJA."
+        else:
+            mission_label.text = "ZGŁOSZENIE AWARII  •  ETAP 3/3\nWróć do domu klienta i wykonaj test końcowy przez INTERAKCJA."
+        return
+    if side_contract_active:
+        mission_label.text = "KONTRAKT FTTH  •  ETAP " + str(side_contract_stage + 1) + "/4\n" + ["Podejdź do szafy i przygotuj port (INTERAKCJA).", "Podejdź do słupa, wejdź na górę i wykonaj spaw.", "Przejdź do domu klienta i zamontuj ONT.", "Wykonaj pomiar końcowy i aktywuj usługę."][clampi(side_contract_stage, 0, 3)]
+        return
+    if mission_done:
+        mission_label.text = "PIERWSZE ZLECENIE UKOŃCZONE  ✓\nMożesz rozwijać firmę lub przyjąć NOWE ZLECENIE."
+        return
+    match mission_stage:
+        0:
+            mission_label.text = "ZADANIE 01  •  ETAP 1/5\nPodejdź do niebieskiego znacznika przy słupie i wybierz INTERAKCJA."
+        1:
+            mission_label.text = "ZADANIE 01  •  ETAP 2/5\nStanowisko gotowe. Przy słupie wybierz INTERAKCJA, aby zamontować osprzęt."
+        2:
+            mission_label.text = "ZADANIE 01  •  ETAP 3/5\nPodejdź do drabiny i naciśnij WSPINAJ SIĘ. Na górze wybierz INTERAKCJA, aby wciągnąć kabel."
+        3:
+            mission_label.text = "ZADANIE 01  •  ETAP 4/5\nPrzejdź do domu oznaczonego znacznikiem. Użyj INTERAKCJA, aby zamontować ONT."
+        4:
+            mission_label.text = "ZADANIE 01  •  ETAP 5/5\nONT zamontowany. Użyj INTERAKCJA, aby wykonać test i zakończyć instalację."
     if company_info != null:
         company_info.text = "Kapitał: " + str(money) + " zł\\nMiasto: " + CITY_NAMES[current_city] + " | Centrala: " + CITY_NAMES[headquarters_city] + "\\nOdblokowane miasta: " + str(int(unlocked_cities[0]) + int(unlocked_cities[1]) + int(unlocked_cities[2])) + "/" + str(CITY_NAMES.size()) + "\\nAbonenci: " + str(customers) + "\\n300 Mb/s: " + str(package_customers[0]) + " | 600 Mb/s: " + str(package_customers[1]) + "\\n1 Gb/s: " + str(package_customers[2]) + " | 2.5 Gb/s: " + str(package_customers[3]) + "\\nNowy klient: " + PACKAGE_NAMES[selected_package] + " — " + str(PACKAGE_PRICES[selected_package]) + " zł/mies.\\nSzafy FTTH: " + str(cabinet_count) + " | Monterzy: " + str(employee_count) + "\\nFlota: " + str(fleet_level) + " | OLT: " + str(olt_level) + "\\nPrzychód operacyjny: " + str(_passive_income_per_minute()) + " zł/min gry"
 func _save_game() -> void:
