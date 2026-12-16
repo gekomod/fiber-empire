@@ -17,24 +17,16 @@ func build_world() -> void:
 
  
 func _cinematic_lighting() -> void:
-    # Warm late-afternoon light and a cooler blue fill reproduce the approved
-    # FiberNet sunset mood while keeping the scene readable on mobile screens.
-    var sun := DirectionalLight3D.new()
-    sun.name = "FiberNet_Golden_Hour_Key_Light"
-    sun.rotation_degrees = Vector3(-16.0, -32.0, 0.0)
-    sun.light_color = Color(1.0, 0.69, 0.43)
-    sun.light_energy = 1.35
-    sun.shadow_enabled = true
-    sun.directional_shadow_max_distance = 105.0
-    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-    sun.shadow_bias = 0.035
-    add_child(sun)
+    # The main world already owns the golden-hour DirectionalLight3D. Do not
+    # add a second sun here: two competing shadow directions flatten the scene
+    # and make the headquarters, van and FTTH equipment look less grounded.
+    # Keep only a restrained cyan architectural fill for the telecom set.
     var fill := OmniLight3D.new()
     fill.name = "FiberNet_Cool_Cyan_Architectural_Fill"
     fill.position = Vector3(3.0, 5.5, -12.0)
     fill.light_color = Color(0.20, 0.58, 1.0)
-    fill.light_energy = 0.48
-    fill.omni_range = 38.0
+    fill.light_energy = 0.34
+    fill.omni_range = 32.0
     add_child(fill)
 
 func _fiber_hq_and_tower() -> void:
