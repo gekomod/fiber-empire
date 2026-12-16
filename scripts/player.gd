@@ -30,6 +30,7 @@ var gait_phase := 0.0
 var work_animation_time := 0.0
 var work_animation_kind := ""
 var handheld_tester: Node3D
+var handheld_cleaver: Node3D
 
 func _material(color: Color, roughness_value: float = 0.72, metallic_value: float = 0.0) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()
@@ -179,6 +180,20 @@ func _build_character() -> void:
     _mesh_part(handheld_tester, tester_connector, Vector3(0, -1.23, -0.12), metal, Vector3(PI / 2.0, 0, 0))
     handheld_tester.visible = false
 
+    handheld_cleaver = Node3D.new()
+    handheld_cleaver.name = "FiberCleaverTool"
+    right_arm_pivot.add_child(handheld_cleaver)
+    var cleaver_base := BoxMesh.new()
+    cleaver_base.size = Vector3(0.23, 0.1, 0.16)
+    _mesh_part(handheld_cleaver, cleaver_base, Vector3(0, -1.02, -0.13), navy_light)
+    var cleaver_lid := BoxMesh.new()
+    cleaver_lid.size = Vector3(0.18, 0.035, 0.12)
+    _mesh_part(handheld_cleaver, cleaver_lid, Vector3(0, -0.955, -0.13), metal)
+    var cleaver_handle := BoxMesh.new()
+    cleaver_handle.size = Vector3(0.055, 0.18, 0.06)
+    _mesh_part(handheld_cleaver, cleaver_handle, Vector3(0.075, -1.14, -0.13), orange)
+    handheld_cleaver.visible = false
+
     left_leg_pivot = Node3D.new()
     left_leg_pivot.position = Vector3(-0.19, 0.91, 0)
     visual_root.add_child(left_leg_pivot)
@@ -217,7 +232,9 @@ func play_work_animation(kind: String) -> void:
     work_animation_kind = kind
     work_animation_time = 0.0
     if is_instance_valid(handheld_tester):
-        handheld_tester.visible = true
+        handheld_tester.visible = kind == "repair"
+    if is_instance_valid(handheld_cleaver):
+        handheld_cleaver.visible = kind == "fiber_splice"
 
 func _animate_character(delta: float) -> void:
     var horizontal_speed := Vector2(velocity.x, velocity.z).length()
@@ -236,6 +253,8 @@ func _animate_character(delta: float) -> void:
             work_animation_kind = ""
             if is_instance_valid(handheld_tester):
                 handheld_tester.visible = false
+            if is_instance_valid(handheld_cleaver):
+                handheld_cleaver.visible = false
         return
     if climbing:
         gait_phase += delta * 7.0
