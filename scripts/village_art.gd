@@ -10,7 +10,7 @@ func build_world() -> void:
     _bus_stop(Vector3(-5.05, 0.0, 27.0))
     _telecom_details()
     _telecom_cabinets()
-    _service_van(Vector3(-3.8, 0.0, 9.0))
+    _service_van(Vector3(-4.3, 0.0, 5.0))
 
 func _mat(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
