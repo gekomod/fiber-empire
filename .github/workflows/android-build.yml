@@ -66,6 +66,9 @@ jobs:
       - name: Validate Godot project
         run: godot --headless --editor --path . --import
 
+      - name: Smoke test main menu startup
+        run: godot --headless --path . --quit-after 3
+
       - name: Set Android release version
         if: github.event_name != 'pull_request'
         run: |
