@@ -652,14 +652,21 @@ void vertex() {
     world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
-    float row = abs(fract(world_position.z * 1.15) - 0.5);
-    float tile_edge = 1.0 - smoothstep(0.025, 0.075, row);
-    float stagger = abs(fract((world_position.z * 1.15) + floor(world_position.x * 1.1) * 0.5) - 0.5);
-    float joint = 1.0 - smoothstep(0.018, 0.045, stagger);
-    float shade = 0.88 + tile_edge * 0.10 - joint * 0.12;
-    float grain = fract(sin(dot(floor(world_position.xz * 18.0), vec2(12.9898,78.233))) * 43758.5453);
-    ALBEDO = base_color.rgb * shade + vec3((grain - 0.5) * 0.025);
-    ROUGHNESS = 0.82;
+    vec2 tile_uv = world_position.xz * vec2(1.35, 1.05);
+    float row_id = floor(tile_uv.y);
+    float row_v = fract(tile_uv.y);
+    float staggered_u = tile_uv.x + mod(row_id, 2.0) * 0.5;
+    float col_u = fract(staggered_u);
+    float edge_v = min(row_v, 1.0 - row_v);
+    float edge_u = min(col_u, 1.0 - col_u);
+    float horizontal_joint = 1.0 - smoothstep(0.035, 0.075, edge_v);
+    float vertical_joint = 1.0 - smoothstep(0.018, 0.045, edge_u);
+    float joint = max(horizontal_joint, vertical_joint);
+    float tile_variation = fract(sin(dot(vec2(floor(staggered_u), row_id), vec2(12.9898,78.233))) * 43758.5453);
+    float crown_highlight = smoothstep(0.10, 0.42, row_v) * (1.0 - smoothstep(0.58, 0.92, row_v));
+    float shade = 0.79 + crown_highlight * 0.15 + (tile_variation - 0.5) * 0.09 - joint * 0.34;
+    ALBEDO = base_color.rgb * shade;
+    ROUGHNESS = 0.88;
     METALLIC = 0.0;
 }
 """
