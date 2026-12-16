@@ -99,12 +99,15 @@ func _animate_character(delta: float) -> void:
     var horizontal_speed := Vector2(velocity.x, velocity.z).length()
     if climbing:
         gait_phase += delta * 7.0
-        _set_worker_bone("UpperArm.L", -0.75 + sin(gait_phase) * 0.32)
-        _set_worker_bone("UpperArm.R", -0.75 - sin(gait_phase) * 0.32)
-        _set_worker_bone("UpperLeg.L", sin(gait_phase) * 0.42)
-        _set_worker_bone("UpperLeg.R", -sin(gait_phase) * 0.42)
-        _set_worker_bone("LowerLeg.L", 0.24)
-        _set_worker_bone("LowerLeg.R", 0.24)
+        var climb_swing := sin(gait_phase)
+        _set_worker_bone("UpperArm.L", -0.75 + climb_swing * 0.32)
+        _set_worker_bone("UpperArm.R", -0.75 - climb_swing * 0.32)
+        _set_worker_bone("LowerArm.L", -0.62 - maxf(0.0, climb_swing) * 0.28)
+        _set_worker_bone("LowerArm.R", -0.62 - maxf(0.0, -climb_swing) * 0.28)
+        _set_worker_bone("UpperLeg.L", climb_swing * 0.42)
+        _set_worker_bone("UpperLeg.R", -climb_swing * 0.42)
+        _set_worker_bone("LowerLeg.L", 0.18 + maxf(0.0, -climb_swing) * 0.42)
+        _set_worker_bone("LowerLeg.R", 0.18 + maxf(0.0, climb_swing) * 0.42)
     elif work_animation_time < 2.25 and work_animation_kind != "":
         work_animation_time += delta
         var phase := clampf(work_animation_time / 2.25, 0.0, 1.0)
@@ -112,15 +115,18 @@ func _animate_character(delta: float) -> void:
         if work_animation_kind == "fiber_splice":
             _set_worker_bone("UpperArm.L", -1.08 + pulse * 0.08)
             _set_worker_bone("UpperArm.R", -1.18 - pulse * 0.10)
-            _set_worker_bone("LowerArm.L", -0.48)
+            _set_worker_bone("LowerArm.L", -0.48 + pulse * 0.05)
             _set_worker_bone("LowerArm.R", -0.58 + pulse * 0.08)
         elif work_animation_kind == "repair":
             _set_worker_bone("UpperArm.L", -0.62 + sin(phase * PI * 2.0) * 0.08)
             _set_worker_bone("UpperArm.R", -1.22 + pulse * 0.06)
-            _set_worker_bone("LowerArm.R", -0.72)
+            _set_worker_bone("LowerArm.L", -0.38)
+            _set_worker_bone("LowerArm.R", -0.72 + sin(phase * PI * 4.0) * 0.07)
         else:
             _set_worker_bone("UpperArm.L", -0.82 + pulse * 0.05)
             _set_worker_bone("UpperArm.R", -0.88 - pulse * 0.06)
+            _set_worker_bone("LowerArm.L", -0.42)
+            _set_worker_bone("LowerArm.R", -0.46)
         if work_animation_time >= 2.25:
             work_animation_kind = ""
             if is_instance_valid(handheld_tester):
@@ -136,6 +142,8 @@ func _animate_character(delta: float) -> void:
         _set_worker_bone("LowerLeg.R", maxf(0.0, swing) * 0.72)
         _set_worker_bone("UpperArm.L", -swing * 0.68)
         _set_worker_bone("UpperArm.R", swing * 0.68)
+        _set_worker_bone("LowerArm.L", -0.12 + maxf(0.0, swing) * 0.22)
+        _set_worker_bone("LowerArm.R", -0.12 + maxf(0.0, -swing) * 0.22)
     else:
         # reset_bone_poses() above returns the rig to its authored rest pose.
         pass
