@@ -634,6 +634,12 @@ func _service_van(at: Vector3) -> void:
     # Replace the stacked rectangular body blocks with one continuous, tapered
     # side-profile shell. The extrusion gives the van a proper bonnet, sloped
     # windscreen line, raised cargo roof and rounded rear silhouette.
+    # Keep the continuous tapered body, but cut real wheel wells through the
+    # shell so the tyres do not look embedded in a solid slab.
+    var body_csg := CSGCombiner3D.new()
+    body_csg.name = "Van_Body_With_Cut_Wheel_Arches"
+    body_csg.use_collision = false
+    van.add_child(body_csg)
     var body_shell := CSGPolygon3D.new()
     body_shell.name = "Continuous_Tapered_Van_Body"
     body_shell.polygon = PackedVector2Array([
@@ -651,10 +657,22 @@ func _service_van(at: Vector3) -> void:
     body_shell.material = white
     body_shell.use_collision = false
     body_shell.smooth_faces = true
-    van.add_child(body_shell)
+    body_csg.add_child(body_shell)
+    for wheel_z in [-1.48, 1.42]:
+        var wheel_well := CSGCylinder3D.new()
+        wheel_well.name = "Wheel_Arch_Cutout"
+        wheel_well.radius = 0.55
+        wheel_well.height = 2.5
+        wheel_well.sides = 48
+        wheel_well.operation = CSGShape3D.OPERATION_SUBTRACTION
+        wheel_well.position = Vector3(0, 0.53, wheel_z)
+        wheel_well.rotation.z = PI / 2.0
+        wheel_well.use_collision = false
+        body_csg.add_child(wheel_well)
     var windscreen := BoxMesh.new()
     windscreen.size = Vector3(1.72, 1.16, 0.035)
-    _part(van, windscreen, Vector3(0, 2.02, -1.49), glass, Vector3(0.60, 0, 0))
+    # Negative X rotation follows the actual rearward-rising windscreen rake.
+    _part(van, windscreen, Vector3(0, 2.02, -1.49), glass, Vector3(-0.60, 0, 0))
     for side in [-1.0, 1.0]:
         var side_window := BoxMesh.new()
         side_window.size = Vector3(0.035, 0.68, 0.78)
