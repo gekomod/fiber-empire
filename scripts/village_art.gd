@@ -8,6 +8,7 @@ func build_world() -> void:
     _trees_and_gardens()
     _street_furniture()
     _telecom_details()
+    _telecom_cabinets()
     _service_van(Vector3(-3.8, 0.0, 9.0))
 
 func _mat(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
@@ -145,6 +146,73 @@ func _cable_span(a: Vector3, b: Vector3, sag: float, material: Material) -> void
     tube.mesh = mesh
     add_child(tube)
     path.queue_free()
+
+
+func _telecom_cabinets() -> void:
+    var cabinet_body := _mat(Color(0.66, 0.70, 0.70), 0.48, 0.18)
+    var cabinet_door := _mat(Color(0.76, 0.79, 0.78), 0.42, 0.12)
+    var dark := _mat(Color(0.12, 0.16, 0.18), 0.58, 0.28)
+    var blue := _mat(Color(0.025, 0.20, 0.42), 0.38, 0.12)
+    var label_mat := _mat(Color(0.92, 0.94, 0.88), 0.62)
+    for i in range(4):
+        var cabinet := Node3D.new()
+        cabinet.name = "FTTH_Distribution_Cabinet_%02d" % i
+        cabinet.position = Vector3(8.35, 0, -29.0 + float(i) * 19.0)
+        add_child(cabinet)
+        # Concrete plinth and raised metal enclosure.
+        var plinth := BoxMesh.new()
+        plinth.size = Vector3(1.38, 0.28, 0.92)
+        _part(cabinet, plinth, Vector3(0, 0.14, 0), dark)
+        var shell := BoxMesh.new()
+        shell.size = Vector3(1.22, 1.72, 0.78)
+        _part(cabinet, shell, Vector3(0, 1.12, 0), cabinet_body)
+        var door := BoxMesh.new()
+        door.size = Vector3(1.08, 1.54, 0.055)
+        _part(cabinet, door, Vector3(0, 1.14, -0.418), cabinet_door)
+        # Door frame, hinge barrels and locking handle.
+        for side in [-1.0, 1.0]:
+            var stile := BoxMesh.new()
+            stile.size = Vector3(0.045, 1.58, 0.065)
+            _part(cabinet, stile, Vector3(side * 0.55, 1.14, -0.46), dark)
+            for hinge_y in [0.55, 1.12, 1.72]:
+                _cylinder(cabinet, Vector3(side * 0.53, hinge_y, -0.49), 0.035, 0.13, dark)
+        var handle := BoxMesh.new()
+        handle.size = Vector3(0.055, 0.28, 0.07)
+        _part(cabinet, handle, Vector3(0.40, 1.12, -0.49), dark)
+        var lock := _sphere(cabinet, Vector3(0.40, 1.12, -0.535), 0.045, blue)
+        # Ventilation slots and rain hood.
+        for row in range(5):
+            var vent := BoxMesh.new()
+            vent.size = Vector3(0.38, 0.025, 0.018)
+            _part(cabinet, vent, Vector3(-0.02, 0.55 + float(row) * 0.075, -0.46), dark)
+        var hood := BoxMesh.new()
+        hood.size = Vector3(1.34, 0.10, 0.92)
+        _part(cabinet, hood, Vector3(0, 2.03, 0), dark)
+        # FiberNet identification plate and optical warning.
+        var plate := BoxMesh.new()
+        plate.size = Vector3(0.62, 0.19, 0.025)
+        _part(cabinet, plate, Vector3(-0.06, 1.72, -0.48), blue)
+        var brand := Label3D.new()
+        brand.text = "FIBERNET  |  FTTH"
+        brand.font_size = 24
+        brand.pixel_size = 0.0028
+        brand.position = Vector3(-0.06, 1.68, -0.505)
+        brand.modulate = Color.WHITE
+        cabinet.add_child(brand)
+        var warning := Label3D.new()
+        warning.text = "UWAGA\nŚWIATŁOWÓD"
+        warning.font_size = 18
+        warning.pixel_size = 0.0024
+        warning.position = Vector3(-0.04, 0.92, -0.49)
+        warning.modulate = Color(0.85, 0.18, 0.08)
+        cabinet.add_child(warning)
+        # Cable entry glands along the lower rear edge.
+        for gland_i in range(4):
+            _cylinder(cabinet, Vector3(-0.36 + float(gland_i) * 0.24, 0.28, 0.43), 0.055, 0.12, dark)
+        # Small inspection pad around the cabinet.
+        var pad := BoxMesh.new()
+        pad.size = Vector3(1.75, 0.08, 1.28)
+        _part(cabinet, pad, Vector3(0, 0.04, 0.08), _mat(Color(0.43, 0.44, 0.41)))
 
 func _service_van(at: Vector3) -> void:
     var van := Node3D.new()
