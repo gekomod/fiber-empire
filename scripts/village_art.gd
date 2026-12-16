@@ -1,0 +1,201 @@
+extends Node3D
+## Visual pass for Fiber Empire's Polish village.
+## Adds organic silhouettes, street furniture, cable spans and a detailed service van
+## without changing mission coordinates, save data or gameplay logic.
+
+func build_world() -> void:
+    _materials_and_landscape()
+    _trees_and_gardens()
+    _street_furniture()
+    _telecom_details()
+    _service_van(Vector3(-3.8, 0.0, 9.0))
+
+func _mat(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.albedo_color = color
+    m.roughness = roughness
+    m.metallic = metallic
+    return m
+
+func _part(parent: Node3D, mesh: Mesh, at: Vector3, material: Material, rot := Vector3.ZERO) -> MeshInstance3D:
+    var n := MeshInstance3D.new()
+    n.mesh = mesh
+    n.position = at
+    n.rotation = rot
+    n.material_override = material
+    parent.add_child(n)
+    return n
+
+func _cylinder(parent: Node3D, at: Vector3, radius: float, height: float, material: Material, top_radius := -1.0) -> MeshInstance3D:
+    var mesh := CylinderMesh.new()
+    mesh.bottom_radius = radius
+    mesh.top_radius = radius if top_radius < 0.0 else top_radius
+    mesh.height = height
+    mesh.radial_segments = 20
+    return _part(parent, mesh, at, material)
+
+func _sphere(parent: Node3D, at: Vector3, radius: float, material: Material, scale := Vector3.ONE) -> MeshInstance3D:
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    mesh.radial_segments = 20
+    mesh.rings = 12
+    var node := _part(parent, mesh, at, material)
+    node.scale = scale
+    return node
+
+func _materials_and_landscape() -> void:
+    var grass := _mat(Color(0.31, 0.43, 0.25))
+    var verge := _mat(Color(0.38, 0.46, 0.29))
+    for side in [-1.0, 1.0]:
+        var strip := BoxMesh.new()
+        strip.size = Vector3(3.0, 0.12, 92.0)
+        _part(self, strip, Vector3(side * 8.0, -0.02, -1.0), verge)
+        for i in range(18):
+            var z := -45.0 + float(i) * 5.2
+            var patch := SphereMesh.new()
+            patch.radius = 0.7
+            patch.height = 0.12
+            var p := _part(self, patch, Vector3(side * (7.4 + sin(float(i) * 1.7) * 0.55), 0.04, z), grass)
+            p.scale = Vector3(1.7, 0.7, 2.3)
+
+func _trees_and_gardens() -> void:
+    var bark := _mat(Color(0.25, 0.15, 0.09))
+    var leaf_a := _mat(Color(0.13, 0.29, 0.15))
+    var leaf_b := _mat(Color(0.22, 0.38, 0.18))
+    var leaf_c := _mat(Color(0.32, 0.43, 0.20))
+    var stone := _mat(Color(0.48, 0.49, 0.44))
+    for i in range(17):
+        var z := -42.0 + float(i) * 5.1
+        for side in [-1.0, 1.0]:
+            var x := side * (13.5 + float(i % 3) * 1.3)
+            var tree := Node3D.new()
+            tree.name = "MatureGardenTree_%02d_%d" % [i, int(side)]
+            tree.position = Vector3(x, 0, z + float(int(side)) * 1.4)
+            add_child(tree)
+            _cylinder(tree, Vector3(0, 1.65, 0), 0.24, 3.3, bark, 0.15)
+            _cylinder(tree, Vector3(0.0, 2.8, 0.0), 0.09, 1.8, bark, 0.035)
+            _cylinder(tree, Vector3(-0.55, 2.45, 0.0), 0.075, 1.3, bark, 0.025).rotation.z = -0.72
+            _cylinder(tree, Vector3(0.55, 2.55, 0.0), 0.075, 1.4, bark, 0.025).rotation.z = 0.68
+            _sphere(tree, Vector3(0, 4.0, 0), 1.65, leaf_a, Vector3(1.0, 1.12, 0.95))
+            _sphere(tree, Vector3(-0.85, 3.75, 0.12), 1.05, leaf_b, Vector3(1.0, 1.1, 0.95))
+            _sphere(tree, Vector3(0.85, 3.8, -0.1), 1.12, leaf_c, Vector3(1.0, 1.0, 0.92))
+            _sphere(tree, Vector3(0.0, 4.8, 0.1), 0.92, leaf_b, Vector3(1.0, 1.1, 0.95))
+            for rock in range(3):
+                _sphere(tree, Vector3(-0.38 + float(rock) * 0.38, 0.12, 0.45), 0.22, stone, Vector3(1.5, 0.5, 1.0))
+    var hedge_mat := _mat(Color(0.12, 0.27, 0.13))
+    for side in [-1.0, 1.0]:
+        for row in range(5):
+            var hedge := Node3D.new()
+            hedge.position = Vector3(side * 10.1, 0, -30.0 + float(row) * 15.0)
+            add_child(hedge)
+            for k in range(7):
+                _sphere(hedge, Vector3(0, 0.72, float(k) * 0.8), 0.56, hedge_mat, Vector3(1.0, 0.82, 1.0))
+
+func _street_furniture() -> void:
+    var pole_mat := _mat(Color(0.12, 0.15, 0.17), 0.38, 0.7)
+    var lamp_mat := _mat(Color(0.88, 0.91, 0.83), 0.22, 0.15)
+    var curb_mat := _mat(Color(0.55, 0.56, 0.53))
+    for i in range(9):
+        var z := -38.0 + float(i) * 9.5
+        for side in [-1.0, 1.0]:
+            var x := side * 6.4
+            _cylinder(self, Vector3(x, 3.0, z), 0.075, 6.0, pole_mat, 0.055)
+            var arm := CylinderMesh.new()
+            arm.top_radius = 0.045
+            arm.bottom_radius = 0.045
+            arm.height = 1.35
+            _part(self, arm, Vector3(x - side * 0.45, 5.75, z), pole_mat, Vector3(0, 0, PI / 2.0))
+            _sphere(self, Vector3(x - side * 0.95, 5.72, z), 0.19, lamp_mat, Vector3(1.4, 0.45, 0.7))
+            var curb := BoxMesh.new()
+            curb.size = Vector3(0.18, 0.16, 8.5)
+            _part(self, curb, Vector3(side * 5.25, 0.08, z), curb_mat)
+
+func _telecom_details() -> void:
+    var cable_mat := _mat(Color(0.025, 0.035, 0.045), 0.48)
+    var bracket_mat := _mat(Color(0.22, 0.25, 0.27), 0.35, 0.72)
+    # Thin messenger wire and separate fibre cable spans, with visible sag.
+    for i in range(8):
+        var z1 := -35.0 + float(i) * 10.0
+        var a := Vector3(5.8, 7.7, z1)
+        var b := Vector3(5.8, 7.7, z1 + 10.0)
+        _cable_span(a, b, 0.28, cable_mat)
+        _cable_span(a + Vector3(0.18, -0.28, 0), b + Vector3(0.18, -0.28, 0), 0.16, cable_mat)
+        _sphere(self, a, 0.075, bracket_mat, Vector3(1.0, 0.55, 1.0))
+        _sphere(self, b, 0.075, bracket_mat, Vector3(1.0, 0.55, 1.0))
+
+func _cable_span(a: Vector3, b: Vector3, sag: float, material: Material) -> void:
+    var curve := Curve3D.new()
+    curve.add_point(a)
+    curve.add_point((a + b) * 0.5 + Vector3(0, -sag, 0))
+    curve.add_point(b)
+    var path := Path3D.new()
+    path.curve = curve
+    add_child(path)
+    var tube := MeshInstance3D.new()
+    var mesh := ImmediateMesh.new()
+    mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, material)
+    var steps := 24
+    for i in range(steps + 1):
+        var t := float(i) / float(steps)
+        var p := a.lerp(b, t) + Vector3(0, -4.0 * sag * t * (1.0 - t), 0)
+        mesh.surface_add_vertex(p + Vector3(0.018, 0, 0))
+        mesh.surface_add_vertex(p - Vector3(0.018, 0, 0))
+    mesh.surface_end()
+    tube.mesh = mesh
+    add_child(tube)
+    path.queue_free()
+
+func _service_van(at: Vector3) -> void:
+    var van := Node3D.new()
+    van.name = "FiberNet_Service_Van"
+    van.position = at
+    add_child(van)
+    var white := _mat(Color(0.84, 0.87, 0.88), 0.42)
+    var blue := _mat(Color(0.025, 0.22, 0.48), 0.34, 0.12)
+    var glass := _mat(Color(0.055, 0.13, 0.18), 0.18, 0.18)
+    var rubber := _mat(Color(0.025, 0.03, 0.035), 0.92)
+    var chrome := _mat(Color(0.52, 0.59, 0.62), 0.25, 0.8)
+    var body := BoxMesh.new()
+    body.size = Vector3(2.15, 1.55, 4.55)
+    _part(van, body, Vector3(0, 1.05, 0), white)
+    var hood := BoxMesh.new()
+    hood.size = Vector3(2.05, 0.52, 1.12)
+    _part(van, hood, Vector3(0, 1.22, -1.82), white)
+    var cab := BoxMesh.new()
+    cab.size = Vector3(1.98, 1.35, 1.55)
+    _part(van, cab, Vector3(0, 2.0, -1.1), white)
+    var windscreen := BoxMesh.new()
+    windscreen.size = Vector3(1.72, 0.78, 0.035)
+    _part(van, windscreen, Vector3(0, 2.08, -1.89), glass, Vector3(-0.12, 0, 0))
+    for side in [-1.0, 1.0]:
+        var side_window := BoxMesh.new()
+        side_window.size = Vector3(0.035, 0.68, 0.78)
+        _part(van, side_window, Vector3(side * 1.005, 2.08, -1.1), glass)
+        var wheel := CylinderMesh.new()
+        wheel.top_radius = 0.43
+        wheel.bottom_radius = 0.43
+        wheel.height = 0.25
+        wheel.radial_segments = 24
+        for z in [-1.48, 1.42]:
+            _part(van, wheel, Vector3(side * 1.08, 0.53, z), rubber, Vector3(0, 0, PI / 2.0))
+            _cylinder(van, Vector3(side * 1.22, 0.53, z), 0.22, 0.035, chrome, 0.22).rotation.z = PI / 2.0
+    var stripe := BoxMesh.new()
+    stripe.size = Vector3(2.17, 0.34, 4.58)
+    _part(van, stripe, Vector3(0, 1.1, 0), blue)
+    var logo := Label3D.new()
+    logo.text = "FIBERNET"
+    logo.font_size = 48
+    logo.pixel_size = 0.006
+    logo.position = Vector3(0, 1.3, -2.31)
+    logo.rotation.y = PI
+    logo.modulate = Color.WHITE
+    van.add_child(logo)
+    for side in [-1.0, 1.0]:
+        var headlight := _mat(Color(0.95, 0.86, 0.58), 0.22)
+        _sphere(van, Vector3(side * 0.76, 1.0, -2.3), 0.15, headlight, Vector3(1.0, 0.65, 0.28))
+    var rack := BoxMesh.new()
+    rack.size = Vector3(1.25, 0.13, 2.25)
+    _part(van, rack, Vector3(0, 2.85, 0.15), blue)
+    for i in range(3):
+        _cylinder(van, Vector3(-0.42 + float(i) * 0.42, 3.0, 0.15), 0.055, 0.16, chrome)
