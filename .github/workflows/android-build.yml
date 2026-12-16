@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: fiber-empire-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build Fiber Empire APK
