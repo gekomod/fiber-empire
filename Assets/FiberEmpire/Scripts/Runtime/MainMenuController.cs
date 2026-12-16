@@ -45,9 +45,9 @@ namespace FiberEmpire
                 new Color(0.68f, 0.78f, 0.86f), new Vector2(0.08f, 0.51f), new Vector2(0.94f, 0.59f));
 
             AddMenuButton(left.transform, "NOWA GRA", 0.39f, true, StartNewGame);
-            Button(left.transform, "KONTYNUUJ", 0.29f, false, ContinueGame);
-            Button(left.transform, "USTAWIENIA", 0.19f, false, OpenSettings);
-            Button(left.transform, "ZAMKNIJ", 0.09f, false, () => Application.Quit());
+            AddMenuButton(left.transform, "KONTYNUUJ", 0.29f, false, ContinueGame);
+            AddMenuButton(left.transform, "USTAWIENIA", 0.19f, false, OpenSettings);
+            AddMenuButton(left.transform, "ZAMKNIJ", 0.09f, false, () => Application.Quit());
 
             Label(right.transform, "FTTH  •  INFRASTRUCTURE  •  NETWORK OPERATIONS", 16,
                 new Color(0.53f, 0.77f, 0.88f), new Vector2(0.13f, 0.10f), new Vector2(0.88f, 0.16f));
