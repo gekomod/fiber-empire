@@ -62,29 +62,17 @@ func _materials_and_landscape() -> void:
             p.scale = Vector3(1.7, 0.7, 2.3)
 
 func _trees_and_gardens() -> void:
-    var bark := _mat(Color(0.25, 0.15, 0.09))
-    var leaf_a := _mat(Color(0.13, 0.29, 0.15))
-    var leaf_b := _mat(Color(0.22, 0.38, 0.18))
-    var leaf_c := _mat(Color(0.32, 0.43, 0.20))
-    var stone := _mat(Color(0.48, 0.49, 0.44))
+    var tree_paths := [
+        "res://assets/models/nature/Tree_Autumn.glb",
+        "res://assets/models/nature/PineTree.glb"
+    ]
     for i in range(17):
         var z := -42.0 + float(i) * 5.1
         for side in [-1.0, 1.0]:
-            var x: float = float(side) * (13.5 + float(i % 3) * 1.3)
-            var tree := Node3D.new()
-            tree.name = "MatureGardenTree_%02d_%d" % [i, int(side)]
-            tree.position = Vector3(x, 0, z + float(int(side)) * 1.4)
-            add_child(tree)
-            _cylinder(tree, Vector3(0, 1.65, 0), 0.24, 3.3, bark, 0.15)
-            _cylinder(tree, Vector3(0.0, 2.8, 0.0), 0.09, 1.8, bark, 0.035)
-            _cylinder(tree, Vector3(-0.55, 2.45, 0.0), 0.075, 1.3, bark, 0.025).rotation.z = -0.72
-            _cylinder(tree, Vector3(0.55, 2.55, 0.0), 0.075, 1.4, bark, 0.025).rotation.z = 0.68
-            _sphere(tree, Vector3(0, 4.0, 0), 1.65, leaf_a, Vector3(1.0, 1.12, 0.95))
-            _sphere(tree, Vector3(-0.85, 3.75, 0.12), 1.05, leaf_b, Vector3(1.0, 1.1, 0.95))
-            _sphere(tree, Vector3(0.85, 3.8, -0.1), 1.12, leaf_c, Vector3(1.0, 1.0, 0.92))
-            _sphere(tree, Vector3(0.0, 4.8, 0.1), 0.92, leaf_b, Vector3(1.0, 1.1, 0.95))
-            for rock in range(3):
-                _sphere(tree, Vector3(-0.38 + float(rock) * 0.38, 0.12, 0.45), 0.22, stone, Vector3(1.5, 0.5, 1.0))
+            var x := float(side) * (13.5 + float(i % 3) * 1.3)
+            var path: String = tree_paths[(i + int(side)) % tree_paths.size()]
+            _spawn_environment_model(path, Vector3(x, 0, z + float(int(side)) * 1.4), Vector3.ONE * 2.0)
+    # Low, continuous garden hedges remain simple landscape dressing.
     var hedge_mat := _mat(Color(0.12, 0.27, 0.13))
     for side in [-1.0, 1.0]:
         for row in range(5):
@@ -93,6 +81,22 @@ func _trees_and_gardens() -> void:
             add_child(hedge)
             for k in range(7):
                 _sphere(hedge, Vector3(0, 0.72, float(k) * 0.8), 0.56, hedge_mat, Vector3(1.0, 0.82, 1.0))
+
+func _spawn_environment_model(path: String, at: Vector3, model_scale: Vector3) -> Node3D:
+    if not ResourceLoader.exists(path):
+        push_warning("Missing environment model: " + path)
+        return null
+    var packed := load(path) as PackedScene
+    if packed == null:
+        push_warning("Could not import GLB: " + path)
+        return null
+    var instance := packed.instantiate() as Node3D
+    if instance == null:
+        return null
+    instance.position = at
+    instance.scale = model_scale
+    add_child(instance)
+    return instance
 
 func _street_furniture() -> void:
     var pole_mat := _mat(Color(0.12, 0.15, 0.17), 0.38, 0.7)
