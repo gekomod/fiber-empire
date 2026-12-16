@@ -211,6 +211,14 @@ func _create_hud() -> void:
     stick.moved.connect(player.set_move_stick)
     layer.add_child(stick)
 
+    var climb_button := Button.new()
+    climb_button.text = "WSPINAJ SIĘ"
+    climb_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    climb_button.position = Vector2(-190, -255)
+    climb_button.custom_minimum_size = Vector2(170, 58)
+    climb_button.pressed.connect(_on_climb)
+    layer.add_child(climb_button)
+
     var interact_button := Button.new()
     interact_button.text = "INTERAKCJA"
     interact_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -244,6 +252,9 @@ func _on_interact() -> void:
             mission_label.text = "ETAP 2/3  •  Montaż osprzętu\\nZamocuj uchwyty i przygotuj tor kabla."
             status_label.text = "Uchwyty i osprzęt zostały zamontowane."
         2:
+            if not player.is_climbing():
+                status_label.text = "Najpierw wejdź na słup przyciskiem WSPINAJ SIĘ."
+                return
             mission_stage = 3
             mission_label.text = "ETAP 3/3  •  Wciąganie kabla\\nOdcinek światłowodu został rozwieszony."
             status_label.text = "Kabel światłowodowy zamocowany na słupie!"
@@ -255,3 +266,14 @@ func _on_interact() -> void:
             mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu gotowy! +850 zł"
         _:
             status_label.text = "Zadanie wykonane. Nowy klient czeka na podłączenie!"
+
+func _on_climb() -> void:
+    var distance := Vector2(player.global_position.x - mission_pole.x, player.global_position.z - mission_pole.z).length()
+    if distance > 4.0:
+        status_label.text = "Podejdź do słupa, aby rozpocząć wspinanie."
+        return
+    if player.is_climbing():
+        status_label.text = "Jesteś już na słupie. Dokończ montaż kabla."
+        return
+    player.begin_climb(mission_pole)
+    status_label.text = "Wchodzisz na słup. Zabezpiecz stanowisko i przygotuj kabel."
