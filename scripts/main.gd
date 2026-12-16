@@ -64,6 +64,7 @@ func _ready() -> void:
     _create_world()
     _create_player()
     _load_game()
+    player.global_position = Vector3(CITY_ORIGINS[current_city], 0, 12)
     _restore_company_assets()
     _create_hud()
     _refresh_hud()
@@ -524,6 +525,7 @@ func _save_game() -> void:
     save.set_value("company", "olt_level", olt_level)
     save.set_value("company", "headquarters_built", headquarters_built)
     save.set_value("company", "headquarters_city", headquarters_city)
+    save.set_value("company", "current_city", current_city)
     save.set_value("company", "unlocked_cities", unlocked_cities)
     save.set_value("company", "growth_missions_claimed", growth_missions_claimed)
     save.set_value("company", "selected_package", selected_package)
@@ -551,6 +553,7 @@ func _load_game() -> void:
     olt_level = int(save.get_value("company", "olt_level", olt_level))
     headquarters_built = bool(save.get_value("company", "headquarters_built", headquarters_built))
     headquarters_city = clampi(int(save.get_value("company", "headquarters_city", 0)), 0, CITY_NAMES.size() - 1)
+    current_city = clampi(int(save.get_value("company", "current_city", 0)), 0, CITY_NAMES.size() - 1)
     unlocked_cities = save.get_value("company", "unlocked_cities", unlocked_cities)
     growth_missions_claimed = save.get_value("company", "growth_missions_claimed", growth_missions_claimed)
     if unlocked_cities.size() != CITY_NAMES.size():
@@ -678,10 +681,10 @@ func _on_contract_button() -> void:
 
 func _prepare_side_contract_target() -> void:
     var house_z := -28.0 + float((contract_index % 5)) * 11.0
-    side_contract_house = Vector3(-10.0, 0.0, house_z)
+    side_contract_house = Vector3(CITY_ORIGINS[current_city] - 10.0, 0.0, house_z)
     var pole_z := clampf(round((house_z + 42.0) / 8.0) * 8.0 - 42.0, -42.0, 38.0)
-    side_contract_pole = Vector3(5.8, 0.0, pole_z)
-    side_contract_target = Vector3(5.8, 0.0, pole_z + 2.2)
+    side_contract_pole = Vector3(CITY_ORIGINS[current_city] + 5.8, 0.0, pole_z)
+    side_contract_target = Vector3(CITY_ORIGINS[current_city] + 5.8, 0.0, pole_z + 2.2)
 
 func _side_contract_marker_position() -> Vector3:
     if side_contract_stage == 0:
@@ -806,8 +809,8 @@ func _on_repair_button() -> void:
         status_label.text = "Masz aktywne zgłoszenie. Kieruj się czerwonym znacznikiem."
         return
     var house_z := -28.0 + float((contract_index + 2) % 6) * 11.0
-    repair_house = Vector3(-10.0, 0.0, house_z)
-    repair_pole = Vector3(5.8, 0.0, clampf(round((house_z + 42.0) / 8.0) * 8.0 - 42.0, -42.0, 38.0))
+    repair_house = Vector3(CITY_ORIGINS[current_city] - 10.0, 0.0, house_z)
+    repair_pole = Vector3(CITY_ORIGINS[current_city] + 5.8, 0.0, clampf(round((house_z + 42.0) / 8.0) * 8.0 - 42.0, -42.0, 38.0))
     repair_active = true
     repair_stage = 0
     repair_marker.visible = true
