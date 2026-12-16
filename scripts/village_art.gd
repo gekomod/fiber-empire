@@ -631,12 +631,30 @@ func _service_van(at: Vector3) -> void:
     var glass := _mat(Color(0.055, 0.13, 0.18), 0.18, 0.18)
     var rubber := _mat(Color(0.025, 0.03, 0.035), 0.92)
     var chrome := _mat(Color(0.52, 0.59, 0.62), 0.25, 0.8)
-    _rounded_box(van, Vector3(2.15, 1.55, 4.55), Vector3(0, 1.05, 0), white, 0.22)
-    _rounded_box(van, Vector3(2.05, 0.52, 1.12), Vector3(0, 1.22, -1.82), white, 0.16)
-    _rounded_box(van, Vector3(1.98, 1.35, 1.55), Vector3(0, 2.0, -1.1), white, 0.20)
+    # Replace the stacked rectangular body blocks with one continuous, tapered
+    # side-profile shell. The extrusion gives the van a proper bonnet, sloped
+    # windscreen line, raised cargo roof and rounded rear silhouette.
+    var body_shell := CSGPolygon3D.new()
+    body_shell.name = "Continuous_Tapered_Van_Body"
+    body_shell.polygon = PackedVector2Array([
+        Vector2(2.28, 0.62),
+        Vector2(2.28, 1.42),
+        Vector2(1.82, 1.48),
+        Vector2(1.12, 2.58),
+        Vector2(0.82, 2.64),
+        Vector2(-1.86, 2.64),
+        Vector2(-2.25, 2.34),
+        Vector2(-2.25, 0.62)
+    ])
+    body_shell.depth = 2.12
+    body_shell.rotation.y = PI / 2.0
+    body_shell.material = white
+    body_shell.use_collision = false
+    body_shell.smooth_faces = true
+    van.add_child(body_shell)
     var windscreen := BoxMesh.new()
-    windscreen.size = Vector3(1.72, 0.78, 0.035)
-    _part(van, windscreen, Vector3(0, 2.08, -1.89), glass, Vector3(-0.12, 0, 0))
+    windscreen.size = Vector3(1.72, 1.16, 0.035)
+    _part(van, windscreen, Vector3(0, 2.02, -1.49), glass, Vector3(0.60, 0, 0))
     for side in [-1.0, 1.0]:
         var side_window := BoxMesh.new()
         side_window.size = Vector3(0.035, 0.68, 0.78)
