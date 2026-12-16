@@ -12,7 +12,7 @@ The game is set in a stylized Polish village. You play as a field technician and
 - FiberNet service van and telecom worksite props.
 - Pole installation mission with proximity checks and three work stages.
 - First residential FTTH connection with ONT installation and activation.
-- Repeatable three-stage FTTH contracts: prepare a distribution cabinet port, install the customer ONT, test/activate service and collect the reward.
+- Repeatable four-stage FTTH contracts: prepare a distribution cabinet port, splice fibers in a pole-mounted closure, install the customer ONT, then test/activate service and collect the reward.
 - Company finances, customer growth, contract progress and local save game.
 - Collision geometry for the ground, roads and buildings.
 
