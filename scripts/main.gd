@@ -28,12 +28,14 @@ var cabinet_count := 0
 var employee_count := 1
 var fleet_level := 1
 var passive_income_timer := 0.0
+var olt_level := 0
+var headquarters_built := false
 
 func _process(delta: float) -> void:
     passive_income_timer += delta
     if passive_income_timer >= 60.0:
         passive_income_timer -= 60.0
-        money += customers * 2
+        money += customers * (2 + olt_level)
         _save_game()
         _refresh_hud()
 
@@ -345,6 +347,14 @@ func _create_hud() -> void:
     van_buy.text = "ULEPSZ FLOTĘ  •  7 500 zł"
     van_buy.pressed.connect(_upgrade_fleet)
     company_box.add_child(van_buy)
+    var hq_buy := Button.new()
+    hq_buy.text = "ZBUDUJ CENTRALĘ  •  15 000 zł"
+    hq_buy.pressed.connect(_build_headquarters)
+    company_box.add_child(hq_buy)
+    var olt_buy := Button.new()
+    olt_buy.text = "ROZBUDUJ OLT  •  12 000 zł / poziom"
+    olt_buy.pressed.connect(_upgrade_olt)
+    company_box.add_child(olt_buy)
     var close_company := Button.new()
     close_company.text = "ZAMKNIJ"
     close_company.pressed.connect(func(): company_panel.visible = false)
@@ -433,6 +443,8 @@ func _save_game() -> void:
     save.set_value("company", "cabinets", cabinet_count)
     save.set_value("company", "employees", employee_count)
     save.set_value("company", "fleet_level", fleet_level)
+    save.set_value("company", "olt_level", olt_level)
+    save.set_value("company", "headquarters_built", headquarters_built)
     save.save("user://fiber_empire_save.cfg")
 
 func _load_game() -> void:
@@ -449,6 +461,8 @@ func _load_game() -> void:
     cabinet_count = int(save.get_value("company", "cabinets", cabinet_count))
     employee_count = int(save.get_value("company", "employees", employee_count))
     fleet_level = int(save.get_value("company", "fleet_level", fleet_level))
+    olt_level = int(save.get_value("company", "olt_level", olt_level))
+    headquarters_built = bool(save.get_value("company", "headquarters_built", headquarters_built))
     if side_contract_active:
         _prepare_side_contract_target()
 
@@ -456,6 +470,38 @@ func _restore_company_assets() -> void:
     for i in range(cabinet_count):
         var z := -36.0 + float(i % 9) * 9.0
         _distribution_cabinet(Vector3(8.5, 0, z))
+
+func _build_headquarters() -> void:
+    if headquarters_built:
+        status_label.text = "Centrala FiberNet jest już zbudowana."
+        return
+    if money < 15000:
+        status_label.text = "Budowa centrali kosztuje 15 000 zł."
+        return
+    money -= 15000
+    headquarters_built = true
+    _box("Centrala FiberNet", Vector3(-19, 2.2, 4), Vector3(9, 4.4, 7), Color(0.34, 0.4, 0.48))
+    _box("Wejście centrali", Vector3(-19, 1.1, 0.42), Vector3(1.4, 2.2, 0.12), Color(0.12, 0.18, 0.24))
+    _box("Logo centrali", Vector3(-19, 3.2, 0.38), Vector3(4.0, 0.55, 0.12), Color(0.05, 0.35, 0.85))
+    for rack in range(3):
+        _box("Szafa serwerowa OLT " + str(rack + 1), Vector3(-21.8 + float(rack) * 2.8, 1.2, 1.0), Vector3(1.0, 2.2, 0.9), Color(0.12, 0.15, 0.19))
+    status_label.text = "Centrala FiberNet uruchomiona. Możesz teraz rozbudowywać OLT."
+    _save_game()
+    _refresh_hud()
+
+func _upgrade_olt() -> void:
+    if not headquarters_built:
+        status_label.text = "Najpierw zbuduj centralę FiberNet."
+        return
+    var cost := 12000 * (olt_level + 1)
+    if money < cost:
+        status_label.text = "Rozbudowa OLT kosztuje " + str(cost) + " zł."
+        return
+    olt_level += 1
+    money -= cost
+    status_label.text = "OLT rozbudowany do poziomu " + str(olt_level) + ". Wzrosła pojemność i przychód sieci."
+    _save_game()
+    _refresh_hud()
 
 func _toggle_company_panel() -> void:
     company_panel.visible = not company_panel.visible
