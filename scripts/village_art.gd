@@ -89,6 +89,51 @@ func _fiber_hq_and_tower() -> void:
     lettering.position = Vector3(0, 5.91, -4.205)
     lettering.modulate = Color.WHITE
     hq.add_child(lettering)
+    # Refined entrance: glazed side panels, paired pull handles and a broad
+    # three-level stone approach make the headquarters read as a real facility.
+    var entry_glass := _mat(Color(0.10, 0.27, 0.34), 0.14, 0.24)
+    for side in [-1.0, 1.0]:
+        var sidelight := BoxMesh.new()
+        sidelight.size = Vector3(0.42, 2.12, 0.045)
+        _part(hq, sidelight, Vector3(side * 1.34, 1.58, -4.17), entry_glass)
+        var pull := CylinderMesh.new()
+        pull.top_radius = 0.025
+        pull.bottom_radius = 0.025
+        pull.height = 0.72
+        _part(hq, pull, Vector3(side * 0.48, 1.55, -4.215), chrome if false else dark)
+    var entry_transom := BoxMesh.new()
+    entry_transom.size = Vector3(1.86, 0.20, 0.05)
+    _part(hq, entry_transom, Vector3(0, 2.72, -4.18), entry_glass)
+    var step_mat := _mat(Color(0.48, 0.52, 0.53), 0.88, 0.04)
+    for step in range(3):
+        var stair := BoxMesh.new()
+        stair.size = Vector3(3.35 + float(step) * 0.42, 0.14, 0.42)
+        _part(hq, stair, Vector3(0, 0.07 + float(step) * 0.14, -4.82 - float(step) * 0.40), step_mat)
+    for side in [-1.0, 1.0]:
+        var canopy_post := CylinderMesh.new()
+        canopy_post.top_radius = 0.045
+        canopy_post.bottom_radius = 0.055
+        canopy_post.height = 2.55
+        _part(hq, canopy_post, Vector3(side * 1.82, 1.62, -4.72), dark)
+        var wall_wash := OmniLight3D.new()
+        wall_wash.position = Vector3(side * 1.45, 2.65, -4.48)
+        wall_wash.light_color = Color(0.28, 0.62, 1.0)
+        wall_wash.light_energy = 0.32
+        wall_wash.omni_range = 3.2
+        hq.add_child(wall_wash)
+    # Roof plant and ventilation housings add believable scale to the skyline.
+    var roof_plant_mat := _mat(Color(0.19, 0.24, 0.27), 0.58, 0.48)
+    for unit in range(3):
+        var plant := BoxMesh.new()
+        plant.size = Vector3(1.45, 0.62, 0.92)
+        _part(hq, plant, Vector3(-3.6 + float(unit) * 3.6, 7.22, 0.85), roof_plant_mat)
+        for vent in range(4):
+            var grille_fin := BoxMesh.new()
+            grille_fin.size = Vector3(0.88, 0.025, 0.035)
+            _part(hq, grille_fin, Vector3(-3.6 + float(unit) * 3.6, 7.05 + float(vent) * 0.09, 0.37), dark)
+        var plant_cap := BoxMesh.new()
+        plant_cap.size = Vector3(1.55, 0.08, 1.02)
+        _part(hq, plant_cap, Vector3(-3.6 + float(unit) * 3.6, 7.56, 0.85), concrete)
     # A lit blue fibre route runs from the building towards the roadside.
     for segment in range(12):
         var marker := BoxMesh.new()
