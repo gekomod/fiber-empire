@@ -30,6 +30,16 @@ var fleet_level := 1
 var passive_income_timer := 0.0
 var olt_level := 0
 var headquarters_built := false
+var headquarters_city := 0
+var current_city := 0
+var unlocked_cities := [true, false, false]
+var growth_missions_claimed := [false, false, false]
+var headquarters_root: Node3D
+const CITY_NAMES := ["Nowa Wieś", "Radom", "Warszawa"]
+const CITY_ORIGINS := [0.0, 120.0, 240.0]
+const CITY_UNLOCK_CUSTOMERS := [0, 20, 50]
+const CITY_UNLOCK_COSTS := [0, 30000, 100000]
+const HQ_MOVE_COSTS := [0, 25000, 75000]
 var repair_active := false
 var repair_stage := 0
 var repair_house := Vector3.ZERO
@@ -108,13 +118,15 @@ func _create_world() -> void:
     _van(Vector3(-4.3, 0, 5))
     _mission_marker()
     _create_repair_marker()
+    _create_expansion_city(1)
+    _create_expansion_city(2)
     _tree(Vector3(-17, 0, -12))
     _tree(Vector3(17, 0, -18))
     _tree(Vector3(-16, 0, 22))
     _tree(Vector3(17, 0, 30))
     _box("Szpula światłowodu", Vector3(7.5, 0.65, 7), Vector3(1.3, 1.3, 1.0), Color(0.58, 0.34, 0.15))
 
-func _box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+func _box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node = null) -> MeshInstance3D:
     var mesh_instance := MeshInstance3D.new()
     var mesh := BoxMesh.new()
     mesh.size = size
@@ -125,7 +137,8 @@ func _box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInsta
     mat.roughness = 0.9
     mesh_instance.material_override = mat
     mesh_instance.name = label
-    add_child(mesh_instance)
+    var target_parent: Node = self if parent == null else parent
+    target_parent.add_child(mesh_instance)
 
     var body := StaticBody3D.new()
     body.name = label + "Collision"
@@ -135,7 +148,7 @@ func _box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInsta
     box_shape.size = size
     collision.shape = box_shape
     body.add_child(collision)
-    add_child(body)
+    target_parent.add_child(body)
     return mesh_instance
 
 func _house(pos: Vector3, color: Color) -> void:
@@ -345,12 +358,15 @@ func _create_hud() -> void:
     company_panel = PanelContainer.new()
     company_panel.set_anchors_preset(Control.PRESET_CENTER)
     company_panel.position = Vector2(-230, -190)
-    company_panel.custom_minimum_size = Vector2(460, 520)
+    company_panel.custom_minimum_size = Vector2(460, 680)
     company_panel.visible = false
     layer.add_child(company_panel)
+    var company_scroll := ScrollContainer.new()
+    company_scroll.custom_minimum_size = Vector2(440, 660)
+    company_panel.add_child(company_scroll)
     var company_box := VBoxContainer.new()
-    company_box.add_theme_constant_override("separation", 10)
-    company_panel.add_child(company_box)
+    company_box.add_theme_constant_override("separation", 8)
+    company_scroll.add_child(company_box)
     var company_title := Label.new()
     company_title.text = "ZARZĄDZANIE FIBERNET"
     company_title.add_theme_font_size_override("font_size", 22)
@@ -385,6 +401,32 @@ func _create_hud() -> void:
         package_button.text = PACKAGE_NAMES[package_id] + "  •  " + str(PACKAGE_PRICES[package_id]) + " zł/mies."
         package_button.pressed.connect(_select_package.bind(package_id))
         company_box.add_child(package_button)
+    var city_title := Label.new()
+    city_title.text = "MAPA FIRMY — MIASTA I SIEDZIBY"
+    company_box.add_child(city_title)
+    for city_id in range(CITY_NAMES.size()):
+        var city_button := Button.new()
+        city_button.text = CITY_NAMES[city_id] + " — PODRÓŻ"
+        city_button.pressed.connect(_travel_to_city.bind(city_id))
+        company_box.add_child(city_button)
+        var hq_button := Button.new()
+        hq_button.text = "PRZENIEŚ CENTRALĘ: " + CITY_NAMES[city_id] + " (" + str(HQ_MOVE_COSTS[city_id]) + " zł)"
+        hq_button.pressed.connect(_relocate_headquarters.bind(city_id))
+        company_box.add_child(hq_button)
+        if city_id > 0:
+            var unlock_button := Button.new()
+            unlock_button.text = "ODblokuj " + CITY_NAMES[city_id] + " — " + str(CITY_UNLOCK_COSTS[city_id]) + " zł / " + str(CITY_UNLOCK_CUSTOMERS[city_id]) + " klientów"
+            unlock_button.pressed.connect(_unlock_city.bind(city_id))
+            company_box.add_child(unlock_button)
+    var mission_title := Label.new()
+    mission_title.text = "MISJE ROZWOJOWE"
+    company_box.add_child(mission_title)
+    var mission_names := ["Podłącz 20 abonentów — premia 5 000 zł", "Zbuduj 2 szafy FTTH — premia 6 000 zł", "Rozbuduj OLT do poziomu 1 — premia 8 000 zł"]
+    for mission_id in range(mission_names.size()):
+        var growth_button := Button.new()
+        growth_button.text = ("✓ " if growth_missions_claimed[mission_id] else "ODBIERZ: ") + mission_names[mission_id]
+        growth_button.pressed.connect(_claim_growth_mission.bind(mission_id))
+        company_box.add_child(growth_button)
     var close_company := Button.new()
     close_company.text = "ZAMKNIJ"
     close_company.pressed.connect(func(): company_panel.visible = false)
@@ -478,6 +520,9 @@ func _save_game() -> void:
     save.set_value("company", "fleet_level", fleet_level)
     save.set_value("company", "olt_level", olt_level)
     save.set_value("company", "headquarters_built", headquarters_built)
+    save.set_value("company", "headquarters_city", headquarters_city)
+    save.set_value("company", "unlocked_cities", unlocked_cities)
+    save.set_value("company", "growth_missions_claimed", growth_missions_claimed)
     save.set_value("company", "selected_package", selected_package)
     save.set_value("company", "package_customers", package_customers)
     save.set_value("repairs", "active", repair_active)
@@ -502,6 +547,13 @@ func _load_game() -> void:
     fleet_level = int(save.get_value("company", "fleet_level", fleet_level))
     olt_level = int(save.get_value("company", "olt_level", olt_level))
     headquarters_built = bool(save.get_value("company", "headquarters_built", headquarters_built))
+    headquarters_city = clampi(int(save.get_value("company", "headquarters_city", 0)), 0, CITY_NAMES.size() - 1)
+    unlocked_cities = save.get_value("company", "unlocked_cities", unlocked_cities)
+    growth_missions_claimed = save.get_value("company", "growth_missions_claimed", growth_missions_claimed)
+    if unlocked_cities.size() != CITY_NAMES.size():
+        unlocked_cities = [true, false, false]
+    if growth_missions_claimed.size() != 3:
+        growth_missions_claimed = [false, false, false]
     selected_package = clampi(int(save.get_value("company", "selected_package", selected_package)), 0, 3)
     if save.has_section_key("company", "package_customers"):
         package_customers = save.get_value("company", "package_customers", package_customers)
@@ -524,11 +576,17 @@ func _restore_company_assets() -> void:
         _distribution_cabinet(Vector3(8.5, 0, z))
 
 func _create_headquarters_visuals() -> void:
-    _box("Centrala FiberNet", Vector3(-19, 2.2, 4), Vector3(9, 4.4, 7), Color(0.34, 0.4, 0.48))
-    _box("Wejście centrali", Vector3(-19, 1.1, 0.42), Vector3(1.4, 2.2, 0.12), Color(0.12, 0.18, 0.24))
-    _box("Logo centrali", Vector3(-19, 3.2, 0.38), Vector3(4.0, 0.55, 0.12), Color(0.05, 0.35, 0.85))
+    if headquarters_root != null and is_instance_valid(headquarters_root):
+        headquarters_root.queue_free()
+    headquarters_root = Node3D.new()
+    headquarters_root.name = "CentralaFiberNet_" + CITY_NAMES[headquarters_city]
+    headquarters_root.position = Vector3(CITY_ORIGINS[headquarters_city], 0, 0)
+    add_child(headquarters_root)
+    _box("Centrala FiberNet", Vector3(-19, 2.2, 4), Vector3(9, 4.4, 7), Color(0.34, 0.4, 0.48), headquarters_root)
+    _box("Wejście centrali", Vector3(-19, 1.1, 0.42), Vector3(1.4, 2.2, 0.12), Color(0.12, 0.18, 0.24), headquarters_root)
+    _box("Logo centrali", Vector3(-19, 3.2, 0.38), Vector3(4.0, 0.55, 0.12), Color(0.05, 0.35, 0.85), headquarters_root)
     for rack in range(3):
-        _box("Szafa serwerowa OLT " + str(rack + 1), Vector3(-21.8 + float(rack) * 2.8, 1.2, 1.0), Vector3(1.0, 2.2, 0.9), Color(0.12, 0.15, 0.19))
+        _box("Szafa serwerowa OLT " + str(rack + 1), Vector3(-21.8 + float(rack) * 2.8, 1.2, 1.0), Vector3(1.0, 2.2, 0.9), Color(0.12, 0.15, 0.19), headquarters_root)
 
 func _build_headquarters() -> void:
     if headquarters_built:
@@ -539,6 +597,7 @@ func _build_headquarters() -> void:
         return
     money -= 15000
     headquarters_built = true
+    headquarters_city = current_city
     _create_headquarters_visuals()
     status_label.text = "Centrala FiberNet uruchomiona. Możesz teraz rozbudowywać OLT."
     _save_game()
@@ -797,3 +856,93 @@ func _on_repair_interact() -> void:
         status_label.text = "Zgłoszenie zamknięte. Pełny przychód sieci został przywrócony."
     _save_game()
     _refresh_hud()
+
+func _create_expansion_city(city_id: int) -> void:
+    var origin_x := CITY_ORIGINS[city_id]
+    _box("Teren " + CITY_NAMES[city_id], Vector3(origin_x, -0.35, 0), Vector3(100, 0.5, 100), Color(0.28, 0.42, 0.27))
+    _box("Aleja " + CITY_NAMES[city_id], Vector3(origin_x, -0.07, 0), Vector3(9, 0.12, 100), Color(0.15, 0.17, 0.19))
+    for segment in range(10):
+        _box("Oznakowanie drogi", Vector3(origin_x, 0.005, -45 + float(segment) * 10), Vector3(0.16, 0.025, 3.0), Color(0.92, 0.86, 0.62))
+    for i in range(5):
+        var z := -28.0 + float(i) * 13.0
+        _house(Vector3(origin_x - 12, 0, z), Color(0.78, 0.72, 0.6) if i % 2 == 0 else Color(0.72, 0.77, 0.78))
+        _house(Vector3(origin_x + 13, 0, z + 5), Color(0.76, 0.75, 0.66))
+        _pole(Vector3(origin_x + 6.0, 0, z))
+        _distribution_cabinet(Vector3(origin_x + 6.0, 0, z + 2.4))
+    _box("Tablica miasta " + CITY_NAMES[city_id], Vector3(origin_x - 5, 2.0, 42), Vector3(5.5, 2.4, 0.25), Color(0.05, 0.25, 0.55))
+
+func _travel_to_city(city_id: int) -> void:
+    if city_id < 0 or city_id >= CITY_NAMES.size() or not unlocked_cities[city_id]:
+        status_label.text = "To miasto nie jest jeszcze dostępne. Zrealizuj wymagania ekspansji."
+        return
+    current_city = city_id
+    player.global_position = Vector3(CITY_ORIGINS[city_id], 0, 12)
+    player.velocity = Vector3.ZERO
+    company_panel.visible = false
+    status_label.text = "Przyjechałeś do: " + CITY_NAMES[city_id] + "."
+    _refresh_hud()
+
+func _unlock_city(city_id: int) -> void:
+    if city_id <= 0 or city_id >= CITY_NAMES.size() or unlocked_cities[city_id]:
+        status_label.text = "To miasto jest już odblokowane."
+        return
+    var required_customers := CITY_UNLOCK_CUSTOMERS[city_id]
+    var cost := CITY_UNLOCK_COSTS[city_id]
+    var required_olt := 0 if city_id == 1 else 2
+    if customers < required_customers or money < cost or olt_level < required_olt:
+        status_label.text = "Ekspansja do " + CITY_NAMES[city_id] + " wymaga " + str(required_customers) + " klientów, OLT " + str(required_olt) + " i " + str(cost) + " zł."
+        return
+    money -= cost
+    unlocked_cities[city_id] = true
+    status_label.text = "Nowy oddział FiberNet otwarty w mieście: " + CITY_NAMES[city_id] + "!"
+    _save_game()
+    _refresh_hud()
+
+func _relocate_headquarters(city_id: int) -> void:
+    if city_id < 0 or city_id >= CITY_NAMES.size() or not unlocked_cities[city_id]:
+        status_label.text = "Najpierw odblokuj miasto."
+        return
+    if not headquarters_built:
+        status_label.text = "Najpierw zbuduj pierwszą centralę FiberNet."
+        return
+    if city_id == headquarters_city:
+        status_label.text = "Centrala już znajduje się w: " + CITY_NAMES[city_id] + "."
+        return
+    var cost := HQ_MOVE_COSTS[city_id]
+    if money < cost:
+        status_label.text = "Przeniesienie centrali kosztuje " + str(cost) + " zł."
+        return
+    money -= cost
+    headquarters_city = city_id
+    _create_headquarters_visuals()
+    status_label.text = "Centrala FiberNet została przeniesiona do: " + CITY_NAMES[city_id] + "."
+    _save_game()
+    _refresh_hud()
+
+func _claim_growth_mission(mission_id: int) -> void:
+    if mission_id < 0 or mission_id >= growth_missions_claimed.size():
+        return
+    if growth_missions_claimed[mission_id]:
+        status_label.text = "Ta nagroda została już odebrana."
+        return
+    var complete := false
+    var reward := 0
+    match mission_id:
+        0:
+            complete = customers >= 20
+            reward = 5000
+        1:
+            complete = cabinet_count >= 2
+            reward = 6000
+        2:
+            complete = olt_level >= 1
+            reward = 8000
+    if not complete:
+        status_label.text = "Misja nie jest jeszcze ukończona. Sprawdź wymagania w panelu firmy."
+        return
+    growth_missions_claimed[mission_id] = true
+    money += reward
+    status_label.text = "Misja rozwojowa ukończona! Otrzymujesz " + str(reward) + " zł."
+    _save_game()
+    _refresh_hud()
+
