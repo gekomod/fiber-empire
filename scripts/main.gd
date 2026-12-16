@@ -34,6 +34,10 @@ func _ready() -> void:
     if mission_done:
         mission_marker.visible = false
         mission_label.text = "ZADANIE UKOŃCZONE  ✓\\nPierwszy odcinek światłowodu jest już gotowy."
+    if side_contract_active:
+        mission_marker.visible = true
+        mission_marker.position = side_contract_house + Vector3(0, 0.06, -3.2)
+        contract_button.text = "ZLECENIE AKTYWNE"
     elif mission_stage > 0:
         mission_label.text = "WZNÓW ZADANIE  •  Etap " + str(mission_stage) + "/3\\nWróć do oznaczonego słupa i kontynuuj pracę."
 
@@ -395,7 +399,7 @@ func _on_contract_button() -> void:
 func _prepare_side_contract_target() -> void:
     var house_z := -28.0 + float((contract_index % 5)) * 11.0
     side_contract_house = Vector3(-10.0, 0.0, house_z)
-    side_contract_target = Vector3(5.8, 0.0, house_z + 4.0)
+    side_contract_target = Vector3(5.8, 0.0, house_z)
 
 func _on_side_contract_interact() -> void:
     if not side_contract_active:
