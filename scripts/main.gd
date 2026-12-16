@@ -930,93 +930,41 @@ func _garden_fence(house_pos: Vector3, road_side: float) -> void:
     add_child(path_node)
 
 func _house(pos: Vector3, color: Color) -> void:
-    var wall := _box("Elewacja domu", pos + Vector3(0, 2.0, 0), Vector3(7.0, 4.0, 6.5), color)
-    wall.material_override = _plaster_material(color)
-    var foundation_mat := Color(0.34, 0.36, 0.37)
-    _box("Cokół domu", pos + Vector3(0, 0.22, -0.02), Vector3(7.16, 0.42, 6.66), foundation_mat)
-    var roof := MeshInstance3D.new()
-    roof.name = "Dwuspadowy dach ceramiczny"
-    roof.mesh = _gable_roof_mesh(7.7, 2.05, 7.45)
-    roof.position = pos + Vector3(0, 4.02, 0)
-    roof.material_override = _roof_material(Color(0.19, 0.075, 0.055))
-    add_child(roof)
-    _box("Kalenica ceramiczna", pos + Vector3(0, 6.10, 0), Vector3(0.28, 0.18, 7.62), Color(0.13, 0.055, 0.045))
-    for side in [-1.0, 1.0]:
-        _cylinder_at("Rynna dachowa", pos + Vector3(side * 3.78, 4.02, 0), 0.075, 7.5, Color(0.22, 0.25, 0.27), Vector3(PI / 2.0, 0, 0))
-        _cylinder_at("Rura spustowa", pos + Vector3(side * 3.78, 2.08, -3.34), 0.055, 3.85, Color(0.22, 0.25, 0.27), Vector3.ZERO)
-    _box("Pas podrynnowy", pos + Vector3(0, 4.15, -3.34), Vector3(7.35, 0.12, 0.12), Color(0.16, 0.18, 0.2))
-    _box("Drzwi wejściowe", pos + Vector3(0, 1.12, -3.31), Vector3(1.08, 2.22, 0.13), Color(0.16, 0.085, 0.045))
-    _box("Przeszklenie drzwi", pos + Vector3(0, 1.63, -3.39), Vector3(0.48, 0.72, 0.025), Color(0.12, 0.32, 0.43))
-    _box("Klamka drzwi", pos + Vector3(0.38, 1.05, -3.42), Vector3(0.055, 0.16, 0.045), Color(0.78, 0.68, 0.42))
-    # Covered entrance with timber posts, metal canopy and illuminated house number.
-    _box("Zadaszenie wejścia", pos + Vector3(0, 2.43, -3.82), Vector3(2.15, 0.16, 1.05), Color(0.16, 0.19, 0.21)).material_override = _metal_finish(Color(0.16, 0.19, 0.21))
-    for porch_x in [-0.92, 0.92]:
-        _cylinder_at("Słupek podcienia", pos + Vector3(porch_x, 1.25, -4.18), 0.075, 2.35, Color(0.82, 0.79, 0.69), Vector3.ZERO)
-    _box("Numer domu – tabliczka", pos + Vector3(0.88, 2.05, -3.43), Vector3(0.34, 0.24, 0.055), Color(0.035, 0.18, 0.28))
-    var house_number := Label3D.new()
-    house_number.text = str(int(abs(pos.z)) + 12)
-    house_number.font_size = 34
-    house_number.pixel_size = 0.0028
-    house_number.position = pos + Vector3(0.88, 2.00, -3.47)
-    house_number.modulate = Color(0.96, 0.94, 0.83)
-    add_child(house_number)
-    var porch_light := OmniLight3D.new()
-    porch_light.position = pos + Vector3(0, 2.28, -3.58)
-    porch_light.light_color = Color(1.0, 0.76, 0.46)
-    porch_light.light_energy = 0.22
-    porch_light.omni_range = 3.2
-    add_child(porch_light)
-    for window_x in [-2.15, 2.15]:
-        _box("Rama okienna", pos + Vector3(window_x, 2.55, -3.34), Vector3(1.55, 1.48, 0.13), Color(0.9, 0.91, 0.86))
-        _box("Szyba okienna", pos + Vector3(window_x, 2.58, -3.42), Vector3(1.34, 1.27, 0.035), Color(0.12, 0.31, 0.43))
-        _box("Słupek okienny", pos + Vector3(window_x, 2.58, -3.45), Vector3(0.055, 1.25, 0.025), Color(0.82, 0.84, 0.83))
-        _box("Poprzeczka okienna", pos + Vector3(window_x, 2.58, -3.45), Vector3(1.32, 0.055, 0.025), Color(0.82, 0.84, 0.83))
-        _box("Parapet", pos + Vector3(window_x, 1.82, -3.43), Vector3(1.75, 0.1, 0.24), Color(0.68, 0.7, 0.68))
-    # Triangular plaster gables remain visible beneath the roof at both ends.
-    var gable_mat := _plaster_material(color.lightened(0.04))
-    for front in [-1.0, 1.0]:
-        var gable := MeshInstance3D.new()
-        gable.name = "Trójkątny szczyt elewacji"
-        gable.mesh = _gable_face_mesh(7.5, 2.0)
-        gable.position = pos + Vector3(0, 4.02, front * 3.70)
-        gable.material_override = gable_mat
-        add_child(gable)
-    # Architectural details: corner quoins, shutters, flower boxes and entrance steps.
-    for corner_x in [-3.34, 3.34]:
-        _box("Listwa narożna elewacji", pos + Vector3(corner_x, 2.05, -3.34), Vector3(0.16, 4.0, 0.16), Color(0.82, 0.81, 0.75))
-    for window_x in [-2.15, 2.15]:
-        for shutter_side in [-1.0, 1.0]:
-            _box("Okiennica drewniana", pos + Vector3(window_x + shutter_side * 0.88, 2.58, -3.47), Vector3(0.22, 1.34, 0.075), Color(0.12, 0.24, 0.31))
-        _box("Skrzynka kwiatowa", pos + Vector3(window_x, 1.67, -3.55), Vector3(1.48, 0.22, 0.28), Color(0.24, 0.15, 0.09))
-        for flower_i in range(5):
-            var flower := MeshInstance3D.new()
-            var flower_mesh := SphereMesh.new()
-            flower_mesh.radius = 0.095
-            flower_mesh.height = 0.12
-            flower.mesh = flower_mesh
-            flower.position = pos + Vector3(window_x - 0.55 + float(flower_i) * 0.27, 1.83, -3.57)
-            var flower_mat := StandardMaterial3D.new()
-            flower_mat.albedo_color = [Color(0.78, 0.18, 0.22), Color(0.94, 0.65, 0.16), Color(0.88, 0.82, 0.68)][flower_i % 3]
-            flower_mat.roughness = 0.72
-            flower.material_override = flower_mat
-            add_child(flower)
-    _box("Stopień wejściowy dolny", pos + Vector3(0, 0.12, -3.76), Vector3(1.65, 0.24, 0.62), Color(0.48, 0.49, 0.47))
-    _box("Stopień wejściowy górny", pos + Vector3(0, 0.30, -3.54), Vector3(1.42, 0.18, 0.34), Color(0.58, 0.58, 0.54))
-    _box("Komin", pos + Vector3(2.1, 5.55, 1.8), Vector3(0.62, 1.4, 0.62), Color(0.42, 0.19, 0.13))
-    _box("Czapka komina", pos + Vector3(2.1, 6.28, 1.8), Vector3(0.78, 0.12, 0.78), Color(0.24, 0.24, 0.23))
-    # Road-facing side elevation: recessed windows, masonry sills and external AC.
-    var road_side: float = 1.0 if pos.x < 0.0 else -1.0
-    for side_window_z in [-1.72, 1.72]:
-        var side_window := _box("Okno boczne – rama", pos + Vector3(road_side * 3.54, 2.48, side_window_z), Vector3(0.13, 1.32, 1.28), Color(0.88, 0.89, 0.84))
-        side_window.material_override = _metal_finish(Color(0.76, 0.79, 0.77))
-        _box("Okno boczne – szyba", pos + Vector3(road_side * 3.62, 2.49, side_window_z), Vector3(0.035, 1.12, 1.08), Color(0.10, 0.27, 0.37))
-        _box("Okno boczne – podział", pos + Vector3(road_side * 3.65, 2.49, side_window_z), Vector3(0.025, 1.08, 0.045), Color(0.82, 0.84, 0.81))
-        _box("Parapet boczny", pos + Vector3(road_side * 3.68, 1.78, side_window_z), Vector3(0.24, 0.10, 1.42), Color(0.67, 0.69, 0.66))
-    var ac_case := _box("Klimatyzator elewacyjny", pos + Vector3(road_side * 3.62, 1.12, 1.72), Vector3(0.34, 0.62, 0.92), Color(0.76, 0.78, 0.76))
-    ac_case.material_override = _metal_finish(Color(0.76, 0.78, 0.76))
-    for vent_index in range(7):
-        _box("Żebro klimatyzatora", pos + Vector3(road_side * 3.80, 1.12, 1.35 + float(vent_index) * 0.12), Vector3(0.025, 0.42, 0.035), Color(0.32, 0.36, 0.37))
-    _box("Wspornik klimatyzatora", pos + Vector3(road_side * 3.64, 0.78, 1.72), Vector3(0.48, 0.08, 1.02), Color(0.25, 0.29, 0.31))
+    var model_path := "res://assets/models/buildings/House1.glb" if int(abs(pos.z) / 11.0) % 2 == 0 else "res://assets/models/buildings/House2.glb"
+    var instance := _spawn_glb(model_path, pos, Vector3.ONE * 0.8)
+    if instance == null:
+        push_error("Nie można załadować modelu domu: " + model_path)
+        return
+    instance.name = "Dom_3D_" + str(int(abs(pos.z)))
+    var body := StaticBody3D.new()
+    body.name = "HouseCollision"
+    body.position = pos + Vector3(0, 2.8, 0)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(7.0, 5.6, 6.5)
+    collision.shape = shape
+    body.add_child(collision)
+    add_child(body)
+
+func _spawn_glb(path: String, at: Vector3, model_scale: Vector3 = Vector3.ONE, parent: Node = null) -> Node3D:
+    if not ResourceLoader.exists(path):
+        push_warning("Brak modelu GLB: " + path)
+        return null
+    var packed := load(path) as PackedScene
+    if packed == null:
+        push_warning("Nie udało się zaimportować GLB jako PackedScene: " + path)
+        return null
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        push_warning("GLB nie zawiera głównego Node3D: " + path)
+        return null
+    model.position = at
+    model.scale = model_scale
+    if parent == null:
+        add_child(model)
+    else:
+        parent.add_child(model)
+    return model
 
 func _pole(pos: Vector3) -> void:
     var pole := MeshInstance3D.new()
@@ -1149,54 +1097,14 @@ func _street_light(pos: Vector3) -> void:
     add_child(lamp)
 
 func _tree(pos: Vector3) -> void:
-    var bark := StandardMaterial3D.new()
-    bark.albedo_color = Color(0.24, 0.14, 0.075)
-    bark.roughness = 0.98
-    var trunk := MeshInstance3D.new()
-    var trunk_mesh := CylinderMesh.new()
-    trunk_mesh.top_radius = 0.13
-    trunk_mesh.bottom_radius = 0.29
-    trunk_mesh.height = 3.5
-    trunk.mesh = trunk_mesh
-    trunk.position = pos + Vector3(0, 1.75, 0)
-    trunk.material_override = bark
-    add_child(trunk)
-    for branch_data in [[-0.65, 2.25, 0.0], [0.62, 2.55, 0.1], [-0.38, 2.95, 0.2], [0.35, 3.15, -0.15]]:
-        var branch := MeshInstance3D.new()
-        var branch_mesh := CylinderMesh.new()
-        branch_mesh.top_radius = 0.055
-        branch_mesh.bottom_radius = 0.105
-        branch_mesh.height = 1.35
-        branch.mesh = branch_mesh
-        branch.position = pos + Vector3(float(branch_data[0]) * 0.55, float(branch_data[1]), float(branch_data[2]))
-        branch.rotation.z = -float(branch_data[0]) * 0.8
-        branch.material_override = bark
-        add_child(branch)
-    var leaf_colors := [
-        Color(0.075, 0.24, 0.095),
-        Color(0.11, 0.32, 0.12),
-        Color(0.16, 0.39, 0.15),
-        Color(0.21, 0.43, 0.18)
+    var variants := [
+        "res://assets/models/nature/Tree_Autumn.glb",
+        "res://assets/models/nature/PineTree.glb"
     ]
-    var clusters := [
-        Vector3(0, 4.05, 0), Vector3(-0.9, 3.65, 0.15),
-        Vector3(0.82, 3.78, 0.1), Vector3(-0.42, 4.55, -0.15),
-        Vector3(0.48, 4.62, 0.2), Vector3(0, 5.0, 0)
-    ]
-    for cluster_id in range(clusters.size()):
-        var crown := MeshInstance3D.new()
-        var crown_mesh := SphereMesh.new()
-        crown_mesh.radius = 1.0 if cluster_id == 0 else 0.78
-        crown_mesh.height = 1.8 if cluster_id == 0 else 1.45
-        crown_mesh.radial_segments = 16
-        crown_mesh.rings = 10
-        crown.mesh = crown_mesh
-        crown.position = pos + clusters[cluster_id]
-        var leaves := StandardMaterial3D.new()
-        leaves.albedo_color = leaf_colors[cluster_id % leaf_colors.size()]
-        leaves.roughness = 0.95
-        crown.material_override = leaves
-        add_child(crown)
+    var pick := 0 if int(abs(pos.x * 7.0 + pos.z)) % 2 == 0 else 1
+    var tree := _spawn_glb(variants[pick], pos, Vector3.ONE * 2.0)
+    if tree != null:
+        tree.name = "Tree_3D_%d_%d" % [int(pos.x), int(pos.z)]
 
 func _van(pos: Vector3) -> void:
     _box("Podwozie busa", pos + Vector3(0, 0.72, 0), Vector3(2.16, 0.58, 4.45), Color(0.12, 0.14, 0.16))
