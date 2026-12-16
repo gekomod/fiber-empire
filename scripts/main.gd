@@ -30,12 +30,17 @@ var fleet_level := 1
 var passive_income_timer := 0.0
 var olt_level := 0
 var headquarters_built := false
+var selected_package := 0
+var package_customers := [12, 0, 0, 0]
+const PACKAGE_NAMES := ["300 Mb/s", "600 Mb/s", "1 Gb/s", "2.5 Gb/s"]
+const PACKAGE_PRICES := [49, 69, 89, 119]
+const PACKAGE_INCOME_TICK := [2, 3, 4, 5]
 
 func _process(delta: float) -> void:
     passive_income_timer += delta
     if passive_income_timer >= 60.0:
         passive_income_timer -= 60.0
-        money += customers * (2 + olt_level)
+        money += _passive_income_per_minute()
         _save_game()
         _refresh_hud()
 
@@ -644,3 +649,4 @@ func _on_climb() -> void:
         return
     player.begin_climb(mission_pole)
     status_label.text = "Wchodzisz na słup. Zabezpiecz stanowisko i przygotuj kabel."
+\nfunc _passive_income_per_minute() -> int:\n    var income := 0\n    for package_id in range(package_customers.size()):\n        income += int(package_customers[package_id]) * (PACKAGE_INCOME_TICK[package_id] + olt_level)\n    return income\n\nfunc _select_package(package_id: int) -> void:\n    selected_package = clampi(package_id, 0, PACKAGE_NAMES.size() - 1)\n    status_label.text = "Nowi abonenci będą otrzymywać pakiet " + PACKAGE_NAMES[selected_package] + " za " + str(PACKAGE_PRICES[selected_package]) + " zł miesięcznie."\n    _save_game()\n    _refresh_hud()\n
