@@ -570,29 +570,21 @@ func _asphalt_material() -> ShaderMaterial:
     shader.code = """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D asphalt_tex : source_color, repeat_enable, filter_linear_mipmap;
 varying vec3 world_position;
 void vertex() {
     world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
 void fragment() {
-    vec2 p = world_position.xz * 3.2;
-    float grain = hash21(floor(p));
-    float fine_grain = hash21(floor(p * 5.7));
-    float variation = (grain - 0.5) * 0.075 + (fine_grain - 0.5) * 0.035;
-    float broad = sin(world_position.x * 0.7 + sin(world_position.z * 0.18)) * 0.012;
-    vec3 asphalt = vec3(0.105, 0.119, 0.132) + vec3(variation + broad);
-    ALBEDO = asphalt;
-    ROUGHNESS = 0.97;
+    vec3 texel = texture(asphalt_tex, world_position.xz * 0.42).rgb;
+    ALBEDO = texel;
+    ROUGHNESS = 0.98;
     METALLIC = 0.0;
 }
 """
     var material := ShaderMaterial.new()
     material.shader = shader
+    material.set_shader_parameter("asphalt_tex", load("res://assets/textures/asphalt.svg"))
     return material
 
 func _concrete_material() -> ShaderMaterial:
@@ -600,30 +592,20 @@ func _concrete_material() -> ShaderMaterial:
     shader.code = """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D concrete_tex : source_color, repeat_enable, filter_linear_mipmap;
 varying vec3 world_position;
 void vertex() {
     world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
-float hash21(vec2 p) {
-    p = fract(p * vec2(127.1, 311.7));
-    p += dot(p, p + 19.19);
-    return fract(p.x * p.y);
-}
 void fragment() {
-    vec2 p = world_position.xz * 2.8;
-    float aggregate = hash21(floor(p));
-    float fine = hash21(floor(p * 8.0));
-    float mottling = (aggregate - 0.5) * 0.055 + (fine - 0.5) * 0.025;
-    float seams = smoothstep(0.965, 0.995, abs(sin(world_position.z * 0.42)));
-    vec3 concrete = vec3(0.39, 0.405, 0.395) + vec3(mottling);
-    concrete = mix(concrete, vec3(0.31, 0.325, 0.315), seams * 0.12);
-    ALBEDO = concrete;
-    ROUGHNESS = 0.94;
+    ALBEDO = texture(concrete_tex, world_position.xz * 0.52).rgb;
+    ROUGHNESS = 0.96;
     METALLIC = 0.0;
 }
 """
     var material := ShaderMaterial.new()
     material.shader = shader
+    material.set_shader_parameter("concrete_tex", load("res://assets/textures/concrete.svg"))
     return material
 
 func _plaster_material(base_color: Color) -> ShaderMaterial:
@@ -632,28 +614,22 @@ func _plaster_material(base_color: Color) -> ShaderMaterial:
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec4 base_color : source_color;
+uniform sampler2D plaster_tex : source_color, repeat_enable, filter_linear_mipmap;
 varying vec3 world_position;
 void vertex() {
     world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
-float hash21(vec2 p) {
-    p = fract(p * vec2(127.1, 311.7));
-    p += dot(p, p + 19.19);
-    return fract(p.x * p.y);
-}
 void fragment() {
-    vec2 p = world_position.xz * 4.5;
-    float grain = hash21(floor(p));
-    float fine = hash21(floor(p * 7.0));
-    float noise = (grain - 0.5) * 0.045 + (fine - 0.5) * 0.018;
-    ALBEDO = base_color.rgb + vec3(noise);
-    ROUGHNESS = 0.91;
+    vec3 texel = texture(plaster_tex, world_position.xz * 0.72).rgb;
+    ALBEDO = texel * base_color.rgb * 1.22;
+    ROUGHNESS = 0.94;
     METALLIC = 0.0;
 }
 """
     var material := ShaderMaterial.new()
     material.shader = shader
     material.set_shader_parameter("base_color", base_color)
+    material.set_shader_parameter("plaster_tex", load("res://assets/textures/plaster.svg"))
     return material
 
 func _roof_material(base_color: Color) -> ShaderMaterial:
@@ -662,25 +638,14 @@ func _roof_material(base_color: Color) -> ShaderMaterial:
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec4 base_color : source_color;
+uniform sampler2D roof_tex : source_color, repeat_enable, filter_linear_mipmap;
 varying vec3 world_position;
 void vertex() {
     world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
-    vec2 tile_uv = world_position.xz * vec2(1.35, 1.05);
-    float row_id = floor(tile_uv.y);
-    float row_v = fract(tile_uv.y);
-    float staggered_u = tile_uv.x + mod(row_id, 2.0) * 0.5;
-    float col_u = fract(staggered_u);
-    float edge_v = min(row_v, 1.0 - row_v);
-    float edge_u = min(col_u, 1.0 - col_u);
-    float horizontal_joint = 1.0 - smoothstep(0.035, 0.075, edge_v);
-    float vertical_joint = 1.0 - smoothstep(0.018, 0.045, edge_u);
-    float joint = max(horizontal_joint, vertical_joint);
-    float tile_variation = fract(sin(dot(vec2(floor(staggered_u), row_id), vec2(12.9898,78.233))) * 43758.5453);
-    float crown_highlight = smoothstep(0.10, 0.42, row_v) * (1.0 - smoothstep(0.58, 0.92, row_v));
-    float shade = 0.79 + crown_highlight * 0.15 + (tile_variation - 0.5) * 0.09 - joint * 0.34;
-    ALBEDO = base_color.rgb * shade;
+    vec3 tile = texture(roof_tex, world_position.xz * 0.82).rgb;
+    ALBEDO = tile * base_color.rgb * 1.45;
     ROUGHNESS = 0.88;
     METALLIC = 0.0;
 }
@@ -688,6 +653,7 @@ void fragment() {
     var material := ShaderMaterial.new()
     material.shader = shader
     material.set_shader_parameter("base_color", base_color)
+    material.set_shader_parameter("roof_tex", load("res://assets/textures/roof_tiles.svg"))
     return material
 
 func _metal_finish(base_color: Color) -> StandardMaterial3D:
