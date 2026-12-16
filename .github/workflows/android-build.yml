@@ -117,8 +117,16 @@ jobs:
         run: |
           test -n "$GODOT_ANDROID_KEYSTORE_RELEASE_USER"
           test -n "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"
+          # Inject secrets only into the ephemeral runner copy, never into Git.
+          cat >> export_presets.cfg <<EOF
+
+          [preset.0.options]
+          keystore/release="$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          keystore/release_user="$GODOT_ANDROID_KEYSTORE_RELEASE_USER"
+          keystore/release_password="$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"
+          EOF
           mkdir -p build
-          godot --headless --path . --export-release "Android" build/FiberEmpire-release.apk
+          godot --headless --verbose --path . --export-release "Android" build/FiberEmpire-release.apk
           test -s build/FiberEmpire-release.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/FiberEmpire-release.apk
 
