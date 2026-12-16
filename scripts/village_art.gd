@@ -569,7 +569,7 @@ func _rounded_box(parent: Node3D, size: Vector3, at: Vector3, material: Material
     shape.size = size
     shape.bevel_enabled = true
     shape.bevel_depth = minf(bevel, minf(size.x, minf(size.y, size.z)) * 0.22)
-    shape.bevel_segments = 3
+    shape.bevel_segments = 6
     shape.position = at
     shape.material = material
     shape.use_collision = false
@@ -650,6 +650,20 @@ func _service_van(at: Vector3) -> void:
     var grille := BoxMesh.new()
     grille.size = Vector3(0.82, 0.23, 0.035)
     _part(van, grille, Vector3(0, 0.98, -2.34), rubber)
+    # Layered grille slats, badge and windscreen wipers add recognisable
+    # automotive details without changing the van's footprint or placement.
+    for slat in range(5):
+        var grille_slat := BoxMesh.new()
+        grille_slat.size = Vector3(0.72, 0.018, 0.018)
+        _part(van, grille_slat, Vector3(0, 0.91 + float(slat) * 0.035, -2.365), chrome)
+    var front_badge := _sphere(van, Vector3(0, 1.0, -2.39), 0.075, chrome, Vector3(1.0, 0.72, 0.22))
+    var wiper_mat := _mat(Color(0.035, 0.045, 0.05), 0.52, 0.28)
+    for side in [-1.0, 1.0]:
+        var wiper := CylinderMesh.new()
+        wiper.top_radius = 0.018
+        wiper.bottom_radius = 0.018
+        wiper.height = 0.72
+        _part(van, wiper, Vector3(side * 0.39, 1.76, -1.925), wiper_mat, Vector3(0, 0, side * 0.16))
     for side in [-1.0, 1.0]:
         var mirror_arm := CylinderMesh.new()
         mirror_arm.top_radius = 0.035
@@ -662,6 +676,16 @@ func _service_van(at: Vector3) -> void:
         var door_seam := BoxMesh.new()
         door_seam.size = Vector3(0.018, 0.78, 1.35)
         _part(van, door_seam, Vector3(side * 1.09, 1.48, -1.08), chrome)
+        # Separate cargo sliding-door outline and recessed lower body trim.
+        var cargo_seam := BoxMesh.new()
+        cargo_seam.size = Vector3(0.018, 1.18, 2.05)
+        _part(van, cargo_seam, Vector3(side * 1.087, 1.28, 0.72), _mat(Color(0.53, 0.58, 0.60), 0.62, 0.18))
+        var rocker := BoxMesh.new()
+        rocker.size = Vector3(0.075, 0.16, 2.75)
+        _part(van, rocker, Vector3(side * 1.075, 0.69, 0.0), blue)
+        var sliding_handle := BoxMesh.new()
+        sliding_handle.size = Vector3(0.045, 0.055, 0.24)
+        _part(van, sliding_handle, Vector3(side * 1.105, 1.66, 0.12), chrome)
         var handle := BoxMesh.new()
         handle.size = Vector3(0.045, 0.055, 0.22)
         _part(van, handle, Vector3(side * 1.11, 1.66, -0.75), chrome)
