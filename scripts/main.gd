@@ -725,6 +725,76 @@ func _van(pos: Vector3) -> void:
         _box("Reflektor przedni", pos + Vector3(light_x, 1.18, -2.245), Vector3(0.34, 0.18, 0.035), Color(0.92, 0.88, 0.67))
         _box("Lampa tylna", pos + Vector3(light_x, 1.08, 2.26), Vector3(0.22, 0.48, 0.035), Color(0.72, 0.055, 0.035))
 
+    # Roof rack and secured extension ladder
+    var rack_metal := StandardMaterial3D.new()
+    rack_metal.albedo_color = Color(0.16, 0.19, 0.22)
+    rack_metal.metallic = 0.78
+    rack_metal.roughness = 0.32
+    for rack_z in [-1.35, 1.35]:
+        _box("Belka bagażnika dachowego", pos + Vector3(0, 2.42, rack_z), Vector3(1.95, 0.09, 0.12), Color(0.16, 0.19, 0.22))
+    for rail_x in [-0.72, 0.72]:
+        _box("Podłużnica drabiny dachowej", pos + Vector3(rail_x, 2.58, 0), Vector3(0.075, 0.12, 3.75), Color(0.68, 0.72, 0.75))
+    for rung_id in range(9):
+        _box("Szczebel drabiny dachowej", pos + Vector3(0, 2.58, -1.62 + float(rung_id) * 0.405), Vector3(1.38, 0.075, 0.07), Color(0.72, 0.75, 0.77))
+    for clamp_z in [-1.18, 1.18]:
+        _box("Uchwyt transportowy drabiny", pos + Vector3(0, 2.68, clamp_z), Vector3(1.52, 0.07, 0.12), Color(0.14, 0.17, 0.2))
+
+    # Rear-mounted fiber cable reel with flanges and central axle
+    var reel := MeshInstance3D.new()
+    var reel_mesh := CylinderMesh.new()
+    reel_mesh.top_radius = 0.42
+    reel_mesh.bottom_radius = 0.42
+    reel_mesh.height = 0.34
+    reel.mesh = reel_mesh
+    reel.position = pos + Vector3(0, 1.25, 2.53)
+    reel.rotation.x = PI / 2.0
+    var reel_mat := StandardMaterial3D.new()
+    reel_mat.albedo_color = Color(0.12, 0.16, 0.2)
+    reel_mat.roughness = 0.76
+    reel.material_override = reel_mat
+    add_child(reel)
+    for flange_z in [2.34, 2.72]:
+        var flange := MeshInstance3D.new()
+        var flange_mesh := CylinderMesh.new()
+        flange_mesh.top_radius = 0.48
+        flange_mesh.bottom_radius = 0.48
+        flange_mesh.height = 0.055
+        flange.mesh = flange_mesh
+        flange.position = pos + Vector3(0, 1.25, flange_z)
+        flange.rotation.x = PI / 2.0
+        flange.material_override = rack_metal
+        add_child(flange)
+    var axle := MeshInstance3D.new()
+    var axle_mesh := CylinderMesh.new()
+    axle_mesh.top_radius = 0.09
+    axle_mesh.bottom_radius = 0.09
+    axle_mesh.height = 0.52
+    axle.mesh = axle_mesh
+    axle.position = reel.position
+    axle.rotation.x = PI / 2.0
+    axle.material_override = rack_metal
+    add_child(axle)
+
+    # Warning beacons and side equipment cases
+    for beacon_x in [-0.58, 0.58]:
+        var beacon := MeshInstance3D.new()
+        var beacon_mesh := CylinderMesh.new()
+        beacon_mesh.top_radius = 0.11
+        beacon_mesh.bottom_radius = 0.15
+        beacon_mesh.height = 0.18
+        beacon.mesh = beacon_mesh
+        beacon.position = pos + Vector3(beacon_x, 2.36, -1.48)
+        var beacon_mat := StandardMaterial3D.new()
+        beacon_mat.albedo_color = Color(1.0, 0.34, 0.025)
+        beacon_mat.emission_enabled = true
+        beacon_mat.emission = Color(0.9, 0.16, 0.01)
+        beacon_mat.emission_energy_multiplier = 0.8
+        beacon.material_override = beacon_mat
+        add_child(beacon)
+    _box("Skrzynia sprzętu pomiarowego", pos + Vector3(1.18, 0.92, 0.78), Vector3(0.18, 0.58, 0.88), Color(0.12, 0.19, 0.25))
+    _box("Pokrywa skrzyni pomiarowej", pos + Vector3(1.19, 1.23, 0.78), Vector3(0.2, 0.08, 0.9), Color(0.22, 0.3, 0.36))
+    _box("Oznaczenie OTDR", pos + Vector3(1.3, 1.0, 0.78), Vector3(0.025, 0.18, 0.42), Color(0.04, 0.42, 0.82))
+
 func _mission_marker() -> void:
     mission_marker = MeshInstance3D.new()
     var ring := CylinderMesh.new()
