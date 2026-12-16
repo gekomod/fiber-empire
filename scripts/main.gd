@@ -479,11 +479,26 @@ func _box(label: String, pos: Vector3, size: Vector3, color: Color, parent: Node
     return mesh_instance
 
 func _house(pos: Vector3, color: Color) -> void:
-    _box("Dom", pos + Vector3(0, 2.0, 0), Vector3(7.0, 4.0, 6.5), color)
-    var roof := _box("Dach", pos + Vector3(0, 4.45, 0), Vector3(7.8, 1.0, 7.2), Color(0.28, 0.12, 0.09))
-    roof.rotation.z = 0.0
-    _box("Drzwi", pos + Vector3(0, 1.0, -3.27), Vector3(1.0, 2.0, 0.12), Color(0.22, 0.12, 0.07))
-    _box("Okno", pos + Vector3(-2.0, 2.4, -3.32), Vector3(1.25, 1.15, 0.12), Color(0.25, 0.58, 0.76))
+    var wall := _box("Elewacja domu", pos + Vector3(0, 2.0, 0), Vector3(7.0, 4.0, 6.5), color)
+    var foundation_mat := Color(0.34, 0.36, 0.37)
+    _box("Cokół domu", pos + Vector3(0, 0.22, -0.02), Vector3(7.16, 0.42, 6.66), foundation_mat)
+    var roof_left := _box("Połać dachowa lewa", pos + Vector3(-1.72, 4.83, 0), Vector3(4.35, 0.24, 7.35), Color(0.19, 0.075, 0.055))
+    roof_left.rotation.z = -0.48
+    var roof_right := _box("Połać dachowa prawa", pos + Vector3(1.72, 4.83, 0), Vector3(4.35, 0.24, 7.35), Color(0.22, 0.085, 0.06))
+    roof_right.rotation.z = 0.48
+    _box("Kalenica dachu", pos + Vector3(0, 5.86, 0), Vector3(0.22, 0.2, 7.5), Color(0.13, 0.055, 0.045))
+    _box("Pas podrynnowy", pos + Vector3(0, 4.15, -3.34), Vector3(7.35, 0.12, 0.12), Color(0.16, 0.18, 0.2))
+    _box("Drzwi wejściowe", pos + Vector3(0, 1.12, -3.31), Vector3(1.08, 2.22, 0.13), Color(0.16, 0.085, 0.045))
+    _box("Przeszklenie drzwi", pos + Vector3(0, 1.63, -3.39), Vector3(0.48, 0.72, 0.025), Color(0.12, 0.32, 0.43))
+    _box("Klamka drzwi", pos + Vector3(0.38, 1.05, -3.42), Vector3(0.055, 0.16, 0.045), Color(0.78, 0.68, 0.42))
+    for window_x in [-2.15, 2.15]:
+        _box("Rama okienna", pos + Vector3(window_x, 2.55, -3.34), Vector3(1.55, 1.48, 0.13), Color(0.9, 0.91, 0.86))
+        _box("Szyba okienna", pos + Vector3(window_x, 2.58, -3.42), Vector3(1.34, 1.27, 0.035), Color(0.12, 0.31, 0.43))
+        _box("Słupek okienny", pos + Vector3(window_x, 2.58, -3.45), Vector3(0.055, 1.25, 0.025), Color(0.82, 0.84, 0.83))
+        _box("Poprzeczka okienna", pos + Vector3(window_x, 2.58, -3.45), Vector3(1.32, 0.055, 0.025), Color(0.82, 0.84, 0.83))
+        _box("Parapet", pos + Vector3(window_x, 1.82, -3.43), Vector3(1.75, 0.1, 0.24), Color(0.68, 0.7, 0.68))
+    _box("Komin", pos + Vector3(2.1, 5.55, 1.8), Vector3(0.62, 1.4, 0.62), Color(0.42, 0.19, 0.13))
+    _box("Czapka komina", pos + Vector3(2.1, 6.28, 1.8), Vector3(0.78, 0.12, 0.78), Color(0.24, 0.24, 0.23))
 
 func _pole(pos: Vector3) -> void:
     var pole := MeshInstance3D.new()
@@ -564,9 +579,46 @@ func _tree(pos: Vector3) -> void:
     add_child(crown)
 
 func _van(pos: Vector3) -> void:
-    _box("Bus serwisowy", pos + Vector3(0, 1.0, 0), Vector3(2.2, 1.8, 4.5), Color(0.86, 0.88, 0.9))
-    _box("Szyba busa", pos + Vector3(0, 1.45, -2.27), Vector3(1.65, 0.7, 0.04), Color(0.12, 0.27, 0.36))
-    _box("Logo FiberNet", pos + Vector3(1.12, 1.1, 0), Vector3(0.03, 0.45, 1.5), Color(0.05, 0.35, 0.85))
+    _box("Podwozie busa", pos + Vector3(0, 0.72, 0), Vector3(2.16, 0.58, 4.45), Color(0.12, 0.14, 0.16))
+    _box("Nadwozie busa FiberNet", pos + Vector3(0, 1.55, 0.05), Vector3(2.22, 1.55, 4.38), Color(0.91, 0.93, 0.94))
+    _box("Maska busa", pos + Vector3(0, 1.15, -1.72), Vector3(2.12, 0.52, 1.05), Color(0.86, 0.89, 0.91))
+    _box("Przednia szyba", pos + Vector3(0, 1.93, -2.16), Vector3(1.78, 0.72, 0.055), Color(0.055, 0.13, 0.19))
+    _box("Zderzak przedni", pos + Vector3(0, 0.72, -2.27), Vector3(2.18, 0.24, 0.18), Color(0.19, 0.21, 0.23))
+    _box("Pas niebieski FiberNet", pos + Vector3(1.125, 1.35, 0.1), Vector3(0.035, 0.42, 2.65), Color(0.025, 0.31, 0.78))
+    _box("Logo boczne FiberNet", pos + Vector3(1.15, 1.72, 0.1), Vector3(0.04, 0.28, 1.25), Color(0.04, 0.42, 0.92))
+    _box("Tylne drzwi busa", pos + Vector3(0, 1.58, 2.27), Vector3(1.7, 1.35, 0.05), Color(0.78, 0.82, 0.84))
+    for wheel_z in [-1.48, 1.48]:
+        for side in [-1.12, 1.12]:
+            var wheel := MeshInstance3D.new()
+            var wheel_mesh := CylinderMesh.new()
+            wheel_mesh.top_radius = 0.43
+            wheel_mesh.bottom_radius = 0.43
+            wheel_mesh.height = 0.22
+            wheel.mesh = wheel_mesh
+            wheel.position = pos + Vector3(side, 0.52, wheel_z)
+            wheel.rotation.z = PI / 2.0
+            var rubber := StandardMaterial3D.new()
+            rubber.albedo_color = Color(0.035, 0.04, 0.045)
+            rubber.roughness = 0.96
+            wheel.material_override = rubber
+            add_child(wheel)
+            var hub := MeshInstance3D.new()
+            var hub_mesh := CylinderMesh.new()
+            hub_mesh.top_radius = 0.19
+            hub_mesh.bottom_radius = 0.19
+            hub_mesh.height = 0.235
+            hub.mesh = hub_mesh
+            hub.position = wheel.position
+            hub.rotation.z = PI / 2.0
+            var metal := StandardMaterial3D.new()
+            metal.albedo_color = Color(0.62, 0.66, 0.7)
+            metal.metallic = 0.82
+            metal.roughness = 0.28
+            hub.material_override = metal
+            add_child(hub)
+    for light_x in [-0.78, 0.78]:
+        _box("Reflektor przedni", pos + Vector3(light_x, 1.18, -2.245), Vector3(0.34, 0.18, 0.035), Color(0.92, 0.88, 0.67))
+        _box("Lampa tylna", pos + Vector3(light_x, 1.08, 2.26), Vector3(0.22, 0.48, 0.035), Color(0.72, 0.055, 0.035))
 
 func _mission_marker() -> void:
     mission_marker = MeshInstance3D.new()
