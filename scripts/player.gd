@@ -439,8 +439,11 @@ func _physics_process(delta: float) -> void:
     if joystick.length() > 0.12:
         input_vector = joystick
     input_vector = input_vector.limit_length()
-    var forward := -global_transform.basis.z
-    var right := global_transform.basis.x
+    # Movement is camera-relative, not player-relative. Using the character's
+    # rotating basis here makes the desired direction rotate with the character,
+    # causing strafing inputs to spiral and the player to spin in place.
+    var forward := Vector3(-sin(camera_yaw), 0.0, -cos(camera_yaw))
+    var right := Vector3(cos(camera_yaw), 0.0, -sin(camera_yaw))
     var direction := (right * input_vector.x + forward * -input_vector.y).normalized()
     var target_speed := sprint_speed if sprinting else walk_speed
     if direction.length() > 0.01:
@@ -462,7 +465,7 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         camera_yaw -= event.relative.x * 0.003
         camera_pitch = clamp(camera_pitch - event.relative.y * 0.002, -0.75, 0.18)
-        rotation.y = camera_yaw
+        pivot.rotation.y = camera_yaw
         pivot.rotation.x = camera_pitch
     elif event is InputEventScreenTouch:
         if event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
@@ -472,7 +475,7 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventScreenDrag and event.index == touch_look_id:
         camera_yaw -= event.relative.x * 0.004
         camera_pitch = clamp(camera_pitch - event.relative.y * 0.003, -0.75, 0.18)
-        rotation.y = camera_yaw
+        pivot.rotation.y = camera_yaw
         pivot.rotation.x = camera_pitch
 
 func set_move_stick(value: Vector2) -> void:
