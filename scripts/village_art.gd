@@ -123,7 +123,7 @@ func _fiber_hq_and_tower() -> void:
     var base_points := [Vector3(-1.35, 0, -1.35), Vector3(1.35, 0, -1.35), Vector3(1.35, 0, 1.35), Vector3(-1.35, 0, 1.35)]
     var top_points := [Vector3(-0.18, 19.0, -0.18), Vector3(0.18, 19.0, -0.18), Vector3(0.18, 19.0, 0.18), Vector3(-0.18, 19.0, 0.18)]
     for i in range(4):
-        var leg_delta := top_points[i] - base_points[i]
+        var leg_delta: Vector3 = top_points[i] - base_points[i]
         var leg_mesh := CylinderMesh.new()
         leg_mesh.top_radius = 0.085
         leg_mesh.bottom_radius = 0.12
