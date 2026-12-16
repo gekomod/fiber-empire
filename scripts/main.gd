@@ -428,10 +428,16 @@ func _create_world() -> void:
     add_child(sun)
 
     _box("Trawa", Vector3(0, -0.35, 0), Vector3(100, 0.5, 100), Color(0.24, 0.43, 0.23))
-    _box("Asfalt", Vector3(0, -0.07, 0), Vector3(8, 0.12, 100), Color(0.16, 0.18, 0.2))
-    _box("Pobocze", Vector3(5.2, -0.12, 0), Vector3(2.2, 0.18, 100), Color(0.58, 0.53, 0.39))
+    _box("Asfalt", Vector3(0, -0.07, 0), Vector3(8, 0.12, 100), Color(0.13, 0.15, 0.17))
+    _box("Chodnik lewy", Vector3(-5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
+    _box("Chodnik prawy", Vector3(5.1, -0.015, 0), Vector3(2.1, 0.16, 100), Color(0.48, 0.49, 0.47))
+    _box("Krawężnik lewy", Vector3(-4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
+    _box("Krawężnik prawy", Vector3(4.05, 0.025, 0), Vector3(0.18, 0.22, 100), Color(0.68, 0.69, 0.65))
     for z in range(-42, 48, 8):
-        _box("Linia drogowa", Vector3(0, 0.005, z), Vector3(0.16, 0.025, 3.2), Color(0.93, 0.88, 0.62))
+        _box("Linia drogowa", Vector3(0, 0.005, z), Vector3(0.14, 0.025, 3.2), Color(0.91, 0.84, 0.57))
+    for z in range(-38, 43, 16):
+        _street_light(Vector3(-5.6, 0, float(z)))
+        _street_light(Vector3(5.6, 0, float(z)))
 
     for i in range(6):
         var z := -28.0 + float(i) * 11.0
@@ -599,28 +605,83 @@ func _cable(a: Vector3, b: Vector3, color: Color) -> void:
     mesh_instance.material_override = mat
     add_child(mesh_instance)
 
+func _street_light(pos: Vector3) -> void:
+    var pole_mat := StandardMaterial3D.new()
+    pole_mat.albedo_color = Color(0.16, 0.19, 0.22)
+    pole_mat.metallic = 0.72
+    pole_mat.roughness = 0.3
+    var pole := MeshInstance3D.new()
+    var pole_mesh := CylinderMesh.new()
+    pole_mesh.top_radius = 0.055
+    pole_mesh.bottom_radius = 0.09
+    pole_mesh.height = 5.8
+    pole.mesh = pole_mesh
+    pole.position = pos + Vector3(0, 2.9, 0)
+    pole.material_override = pole_mat
+    add_child(pole)
+    _box("Wysięgnik latarni", pos + Vector3(0.38, 5.65, 0), Vector3(0.82, 0.07, 0.07), Color(0.16, 0.19, 0.22))
+    var lamp := MeshInstance3D.new()
+    var lamp_mesh := BoxMesh.new()
+    lamp_mesh.size = Vector3(0.38, 0.12, 0.22)
+    lamp.mesh = lamp_mesh
+    lamp.position = pos + Vector3(0.78, 5.57, 0)
+    var lamp_mat := StandardMaterial3D.new()
+    lamp_mat.albedo_color = Color(0.95, 0.84, 0.58)
+    lamp_mat.emission_enabled = true
+    lamp_mat.emission = Color(0.9, 0.68, 0.35)
+    lamp_mat.emission_energy_multiplier = 0.5
+    lamp.material_override = lamp_mat
+    add_child(lamp)
+
 func _tree(pos: Vector3) -> void:
+    var bark := StandardMaterial3D.new()
+    bark.albedo_color = Color(0.24, 0.14, 0.075)
+    bark.roughness = 0.98
     var trunk := MeshInstance3D.new()
     var trunk_mesh := CylinderMesh.new()
-    trunk_mesh.top_radius = 0.18
-    trunk_mesh.bottom_radius = 0.28
-    trunk_mesh.height = 2.5
+    trunk_mesh.top_radius = 0.13
+    trunk_mesh.bottom_radius = 0.29
+    trunk_mesh.height = 3.5
     trunk.mesh = trunk_mesh
-    trunk.position = pos + Vector3(0, 1.25, 0)
-    var bark := StandardMaterial3D.new()
-    bark.albedo_color = Color(0.28, 0.17, 0.1)
+    trunk.position = pos + Vector3(0, 1.75, 0)
     trunk.material_override = bark
     add_child(trunk)
-    var crown := MeshInstance3D.new()
-    var crown_mesh := SphereMesh.new()
-    crown_mesh.radius = 1.5
-    crown_mesh.height = 3.2
-    crown.mesh = crown_mesh
-    crown.position = pos + Vector3(0, 3.5, 0)
-    var leaves := StandardMaterial3D.new()
-    leaves.albedo_color = Color(0.12, 0.34, 0.14)
-    crown.material_override = leaves
-    add_child(crown)
+    for branch_data in [[-0.65, 2.25, 0.0], [0.62, 2.55, 0.1], [-0.38, 2.95, 0.2], [0.35, 3.15, -0.15]]:
+        var branch := MeshInstance3D.new()
+        var branch_mesh := CylinderMesh.new()
+        branch_mesh.top_radius = 0.055
+        branch_mesh.bottom_radius = 0.105
+        branch_mesh.height = 1.35
+        branch.mesh = branch_mesh
+        branch.position = pos + Vector3(float(branch_data[0]) * 0.55, float(branch_data[1]), float(branch_data[2]))
+        branch.rotation.z = -float(branch_data[0]) * 0.8
+        branch.material_override = bark
+        add_child(branch)
+    var leaf_colors := [
+        Color(0.075, 0.24, 0.095),
+        Color(0.11, 0.32, 0.12),
+        Color(0.16, 0.39, 0.15),
+        Color(0.21, 0.43, 0.18)
+    ]
+    var clusters := [
+        Vector3(0, 4.05, 0), Vector3(-0.9, 3.65, 0.15),
+        Vector3(0.82, 3.78, 0.1), Vector3(-0.42, 4.55, -0.15),
+        Vector3(0.48, 4.62, 0.2), Vector3(0, 5.0, 0)
+    ]
+    for cluster_id in range(clusters.size()):
+        var crown := MeshInstance3D.new()
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = 1.0 if cluster_id == 0 else 0.78
+        crown_mesh.height = 1.8 if cluster_id == 0 else 1.45
+        crown_mesh.radial_segments = 16
+        crown_mesh.rings = 10
+        crown.mesh = crown_mesh
+        crown.position = pos + clusters[cluster_id]
+        var leaves := StandardMaterial3D.new()
+        leaves.albedo_color = leaf_colors[cluster_id % leaf_colors.size()]
+        leaves.roughness = 0.95
+        crown.material_override = leaves
+        add_child(crown)
 
 func _van(pos: Vector3) -> void:
     _box("Podwozie busa", pos + Vector3(0, 0.72, 0), Vector3(2.16, 0.58, 4.45), Color(0.12, 0.14, 0.16))
