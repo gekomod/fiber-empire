@@ -6,32 +6,59 @@ The game is set in a stylized Polish village. You play as a field technician and
 
 ## Playable prototype
 
-- Third-person player controller with follow camera.
-- Android touch joystick, sprint, climb and interaction buttons.
+- Third-person player controller and follow camera.
+- Android touch joystick, sprint, climb and interaction controls.
 - Procedurally generated village street, houses, trees, utility poles and overhead lines.
 - FiberNet service van and telecom worksite props.
 - Pole installation mission with proximity checks and three work stages.
-- Pole climbing action required to finish the overhead cable installation.
-- Company money and customer count.
-- Local save game for company progress and mission completion.
-- Collision geometry for the ground, roads, houses and props.
+- Company money, customer count and local save game.
+- Collision geometry for the ground, roads and buildings.
 
-## Android build
+## Android Release build
 
-Every push to `main` starts the **Android APK** workflow.
+The GitHub Actions workflow exports a **signed, optimized Android Release APK** for ARM64.
 
-1. Open the repository's **Actions** tab.
-2. Open the newest successful **Android APK** run.
-3. Download the `Fiber-Empire-Android-APK` artifact.
-4. Extract the ZIP and install `FiberEmpire.apk` on an Android ARM64 device.
+- Push to `main`: builds a Release APK artifact.
+- Push a tag such as `v0.2.0`: builds the APK and publishes a GitHub Release.
+- Manual run: **Actions → Android Release APK → Run workflow**.
 
-You can also start a build manually with **Actions → Android APK → Run workflow**.
+Download the `Fiber-Empire-Android-Release` artifact from the successful workflow, extract it and install `FiberEmpire-release.apk` on an Android ARM64 device.
 
-The CI job installs Java 17, Android SDK packages and matching Godot 4.4.1 export templates, then validates and exports the project.
+### One-time signing setup
+
+The release keystore must remain the same for every update. Never commit it to the repository or regenerate it for each build.
+
+Create a long-lived keystore on a trusted machine:
+
+```bash
+keytool -genkeypair -v \
+  -keystore fiber-empire-release.jks \
+  -storetype JKS \
+  -alias fiberempire \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Use the same password for the keystore and key. Back up the JKS file and password securely. Then configure these GitHub Actions repository secrets:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_RELEASE_KEYSTORE_BASE64` | Base64 encoding of the JKS file |
+| `ANDROID_RELEASE_KEY_ALIAS` | `fiberempire` |
+| `ANDROID_RELEASE_KEY_PASSWORD` | Keystore/key password |
+
+On Linux, set the Base64 secret with GitHub CLI:
+
+```bash
+base64 -w0 fiber-empire-release.jks | gh secret set ANDROID_RELEASE_KEYSTORE_BASE64
+gh secret set ANDROID_RELEASE_KEY_ALIAS
+gh secret set ANDROID_RELEASE_KEY_PASSWORD
+```
+
+The last two commands prompt for their values. Keep a secure offline backup of the keystore. Losing it prevents signing compatible updates.
 
 ## Local development
 
-Open `project.godot` in Godot 4.4.1. Install the matching export templates for Android builds. Configure the Android SDK and Java SDK paths in Editor Settings.
+Open `project.godot` in Godot 4.4.1. Install the matching export templates and configure Android SDK and Java SDK paths in Editor Settings.
 
 ## Current controls
 
@@ -43,10 +70,10 @@ Open `project.godot` in Godot 4.4.1. Install the matching export templates for A
 
 ## Roadmap
 
-1. Improve character rig and walking / running / climbing animations.
-2. Add proper pole climbing, safety equipment and overhead cable installation sequence.
-3. Add trench digging, HDPE ducts and underground fiber construction.
-4. Add fiber splicing, closures, splitters, OLT/ONT and customer activations.
-5. Add drivable service vans, excavators and bucket trucks.
-6. Add employees, contracts, finances, fleet management and regional expansion.
-7. Add richer Polish towns, day/night cycle, weather and sound.
+1. Proper character rig and walking / running / climbing animations.
+2. Safe pole climbing, safety equipment and overhead cable installation sequence.
+3. Trench digging, HDPE ducts and underground fiber construction.
+4. Fiber splicing, closures, splitters, OLT/ONT and customer activations.
+5. Drivable service vans, excavators and bucket trucks.
+6. Employees, contracts, finances, fleet management and regional expansion.
+7. Richer Polish towns, day/night cycle, weather and sound.
