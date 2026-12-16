@@ -868,6 +868,24 @@ func _house(pos: Vector3, color: Color) -> void:
     _box("Drzwi wejściowe", pos + Vector3(0, 1.12, -3.31), Vector3(1.08, 2.22, 0.13), Color(0.16, 0.085, 0.045))
     _box("Przeszklenie drzwi", pos + Vector3(0, 1.63, -3.39), Vector3(0.48, 0.72, 0.025), Color(0.12, 0.32, 0.43))
     _box("Klamka drzwi", pos + Vector3(0.38, 1.05, -3.42), Vector3(0.055, 0.16, 0.045), Color(0.78, 0.68, 0.42))
+    # Covered entrance with timber posts, metal canopy and illuminated house number.
+    _box("Zadaszenie wejścia", pos + Vector3(0, 2.43, -3.82), Vector3(2.15, 0.16, 1.05), Color(0.16, 0.19, 0.21)).material_override = _metal_finish(Color(0.16, 0.19, 0.21))
+    for porch_x in [-0.92, 0.92]:
+        _cylinder_at("Słupek podcienia", pos + Vector3(porch_x, 1.25, -4.18), 0.075, 2.35, Color(0.82, 0.79, 0.69), Vector3.ZERO)
+    _box("Numer domu – tabliczka", pos + Vector3(0.88, 2.05, -3.43), Vector3(0.34, 0.24, 0.055), Color(0.035, 0.18, 0.28))
+    var house_number := Label3D.new()
+    house_number.text = str(int(abs(pos.z)) + 12)
+    house_number.font_size = 34
+    house_number.pixel_size = 0.0028
+    house_number.position = pos + Vector3(0.88, 2.00, -3.47)
+    house_number.modulate = Color(0.96, 0.94, 0.83)
+    add_child(house_number)
+    var porch_light := OmniLight3D.new()
+    porch_light.position = pos + Vector3(0, 2.28, -3.58)
+    porch_light.light_color = Color(1.0, 0.76, 0.46)
+    porch_light.light_energy = 0.22
+    porch_light.omni_range = 3.2
+    add_child(porch_light)
     for window_x in [-2.15, 2.15]:
         _box("Rama okienna", pos + Vector3(window_x, 2.55, -3.34), Vector3(1.55, 1.48, 0.13), Color(0.9, 0.91, 0.86))
         _box("Szyba okienna", pos + Vector3(window_x, 2.58, -3.42), Vector3(1.34, 1.27, 0.035), Color(0.12, 0.31, 0.43))
