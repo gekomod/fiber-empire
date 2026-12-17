@@ -348,18 +348,53 @@ func _sphere(parent: Node3D, at: Vector3, radius: float, material: Material, sca
 
 func _materials_and_landscape() -> void:
     var grass := _mat(Color(0.31, 0.43, 0.25))
-    var verge := _mat(Color(0.38, 0.46, 0.29))
+    var verge := _surface_mat(Color(0.38, 0.43, 0.29), "res://assets/textures/grass.svg", 0.96, 0.0, Vector3(3.2, 3.2, 3.2))
+    var soil := _mat(Color(0.24, 0.19, 0.12), 1.0)
+    var stone := _mat(Color(0.47, 0.47, 0.41), 0.94)
+    var blade_materials := [
+        _mat(Color(0.20, 0.34, 0.16), 0.96),
+        _mat(Color(0.29, 0.43, 0.19), 0.96),
+        _mat(Color(0.39, 0.48, 0.22), 0.96),
+        _mat(Color(0.47, 0.48, 0.24), 0.96)
+    ]
     for side in [-1.0, 1.0]:
         var strip := BoxMesh.new()
         strip.size = Vector3(3.0, 0.12, 92.0)
         _part(self, strip, Vector3(side * 8.0, -0.02, -1.0), verge)
         for i in range(18):
             var z := -45.0 + float(i) * 5.2
-            var patch := SphereMesh.new()
-            patch.radius = 0.7
-            patch.height = 0.12
-            var p := _part(self, patch, Vector3(side * (7.4 + sin(float(i) * 1.7) * 0.55), 0.04, z), grass)
-            p.scale = Vector3(1.7, 0.7, 2.3)
+            # Irregular exposed soil and gravel break up the perfectly clean
+            # green verge and make the roadside feel lived-in.
+            if i % 2 == 0:
+                var soil_patch := SphereMesh.new()
+                soil_patch.radius = 0.72
+                soil_patch.height = 0.10
+                var patch := _part(self, soil_patch, Vector3(side * (7.2 + sin(float(i) * 1.7) * 0.55), 0.035, z + 1.0), soil)
+                patch.scale = Vector3(1.7, 0.55, 1.15)
+            for cluster in range(5):
+                var cx := side * (6.75 + float(cluster) * 0.52 + sin(float(i * 3 + cluster)) * 0.18)
+                _grass_tuft(Vector3(cx, 0.045, z + float(cluster % 2) * 0.72), 0.72 + float((i + cluster) % 4) * 0.12, blade_materials[(i + cluster) % blade_materials.size()])
+            if i % 3 == 1:
+                var pebble := SphereMesh.new()
+                pebble.radius = 0.13
+                pebble.height = 0.12
+                var stone_node := _part(self, pebble, Vector3(side * (9.0 + sin(float(i)) * 0.35), 0.07, z + 1.8), stone)
+                stone_node.scale = Vector3(1.6, 0.55, 0.9)
+
+func _grass_tuft(at: Vector3, height: float, material: Material) -> void:
+    # Thin tapered blades in a loose radial fan replace the old flat green
+    # blobs. Each clump has a slightly different silhouette and lean.
+    for blade in range(7):
+        var angle := TAU * float(blade) / 7.0 + sin(at.z * 0.31 + float(blade)) * 0.22
+        var lean := 0.10 + float((blade * 3 + int(abs(at.z))) % 5) * 0.035
+        var blade_mesh := CylinderMesh.new()
+        blade_mesh.top_radius = 0.004
+        blade_mesh.bottom_radius = 0.022
+        blade_mesh.height = height * (0.62 + float(blade % 3) * 0.13)
+        blade_mesh.radial_segments = 5
+        var direction := Vector3(cos(angle) * lean, 1.0, sin(angle) * lean).normalized()
+        var node := _part(self, blade_mesh, at + direction * height * 0.27, material)
+        node.quaternion = Quaternion(Vector3.UP, direction)
 
 func _trees_and_gardens() -> void:
     var tree_paths := [
@@ -372,15 +407,31 @@ func _trees_and_gardens() -> void:
             var x := float(side) * (13.5 + float(i % 3) * 1.3)
             var path: String = tree_paths[(i + int(side)) % tree_paths.size()]
             _spawn_environment_model(path, Vector3(x, 0, z + float(int(side)) * 1.4), Vector3.ONE * 2.0)
-    # Low, continuous garden hedges remain simple landscape dressing.
-    var hedge_mat := _mat(Color(0.12, 0.27, 0.13))
+    # Layered, irregular hedges use overlapping foliage masses of varied
+    # scale and hue rather than evenly spaced identical green balls.
+    var foliage := [
+        _mat(Color(0.075, 0.19, 0.095), 0.98),
+        _mat(Color(0.12, 0.25, 0.11), 0.98),
+        _mat(Color(0.18, 0.30, 0.13), 0.98),
+        _mat(Color(0.23, 0.33, 0.15), 0.98)
+    ]
     for side in [-1.0, 1.0]:
         for row in range(5):
             var hedge := Node3D.new()
+            hedge.name = "Organic_Roadside_Hedge"
             hedge.position = Vector3(side * 10.1, 0, -30.0 + float(row) * 15.0)
             add_child(hedge)
-            for k in range(7):
-                _sphere(hedge, Vector3(0, 0.72, float(k) * 0.8), 0.56, hedge_mat, Vector3(1.0, 0.82, 1.0))
+            for k in range(9):
+                var z_offset := float(k) * 0.68 - 2.72
+                var x_offset := sin(float(k) * 1.8 + float(row)) * 0.22
+                var base_scale := 0.72 + float((k + row) % 4) * 0.12
+                _sphere(hedge, Vector3(x_offset, 0.54 + base_scale * 0.20, z_offset), 0.54, foliage[(k + row) % foliage.size()], Vector3(1.12 * base_scale, 0.78 * base_scale, 1.0 * base_scale))
+                if k % 2 == 0:
+                    _sphere(hedge, Vector3(x_offset + 0.18, 0.88, z_offset + 0.18), 0.34, foliage[(k + row + 2) % foliage.size()], Vector3(1.1, 0.85, 1.0))
+            # Small flowering details are sparse and deliberately uneven.
+            for flower in range(3):
+                var flower_z := -2.2 + float((flower * 5 + row) % 8) * 0.58
+                _sphere(hedge, Vector3(0.28, 1.12 + float(flower % 2) * 0.12, flower_z), 0.055, _mat(Color(0.88, 0.73, 0.42), 0.82))
 
 func _spawn_environment_model(path: String, at: Vector3, model_scale: Vector3) -> Node3D:
     if not ResourceLoader.exists(path):
