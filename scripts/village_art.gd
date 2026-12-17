@@ -32,7 +32,7 @@ func _cinematic_lighting() -> void:
 func _fiber_hq_and_tower() -> void:
     var hq := Node3D.new()
     hq.name = "FiberNet_Regional_Headquarters"
-    hq.position = Vector3(-20.0, 0.0, -25.0)
+    hq.position = Vector3(-23.5, 0.0, -24.0)
     hq.rotation.y = PI
     add_child(hq)
     var concrete := _surface_mat(Color(0.31, 0.36, 0.39), "res://assets/textures/concrete.svg", 0.82, 0.08, Vector3(1.8, 1.8, 1.8))
