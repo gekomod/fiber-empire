@@ -35,6 +35,20 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Free runner disk space
+        if: steps.license.outputs.ready == 'true'
+        run: |
+          echo "Disk space before cleanup:"
+          df -h /
+          docker system prune --all --force || true
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/share/powershell
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/local/lib/android/sdk/system-images
+          sudo apt-get clean
+          echo "Disk space after cleanup:"
+          df -h /
+
       - name: Build Android APK
         if: steps.license.outputs.ready == 'true'
         uses: game-ci/unity-builder@v4
@@ -48,7 +62,6 @@ jobs:
           targetPlatform: Android
           buildsPath: build
           buildName: FiberEmpire
-          androidAppBundle: false
           allowDirtyBuild: false
 
       - name: Verify APK output
