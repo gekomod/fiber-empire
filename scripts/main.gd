@@ -1475,7 +1475,8 @@ func _create_hud() -> void:
     add_child(layer)
     var panel := PanelContainer.new()
     panel.position = Vector2(18, 16)
-    panel.custom_minimum_size = Vector2(310, 116)
+    panel.custom_minimum_size = Vector2(330, 116)
+    panel.add_theme_stylebox_override("panel", _modern_panel_style(Color(0.018, 0.035, 0.055, 0.88), Color(0.22, 0.56, 0.76, 0.72), 14))
     layer.add_child(panel)
     var info := VBoxContainer.new()
     panel.add_child(info)
@@ -1490,10 +1491,10 @@ func _create_hud() -> void:
     quest_panel.position = Vector2(18, 142)
     quest_panel.custom_minimum_size = Vector2(470, 112)
     var quest_style := StyleBoxFlat.new()
-    quest_style.bg_color = Color(0.035, 0.065, 0.095, 0.91)
-    quest_style.border_color = Color(0.12, 0.52, 0.88, 0.95)
-    quest_style.set_border_width_all(2)
-    quest_style.set_corner_radius_all(12)
+    quest_style.bg_color = Color(0.018, 0.035, 0.055, 0.91)
+    quest_style.border_color = Color(0.12, 0.56, 0.88, 0.88)
+    quest_style.set_border_width_all(1)
+    quest_style.set_corner_radius_all(14)
     quest_style.content_margin_left = 16
     quest_style.content_margin_right = 16
     quest_style.content_margin_top = 10
@@ -1528,6 +1529,7 @@ func _create_hud() -> void:
     climb_button.position = Vector2(-190, -255)
     climb_button.custom_minimum_size = Vector2(170, 58)
     climb_button.pressed.connect(_on_climb)
+    _style_hud_button(climb_button, false)
     layer.add_child(climb_button)
 
     var interact_button := Button.new()
@@ -1536,6 +1538,7 @@ func _create_hud() -> void:
     interact_button.position = Vector2(-190, -105)
     interact_button.custom_minimum_size = Vector2(170, 64)
     interact_button.pressed.connect(_on_interact)
+    _style_hud_button(interact_button, true)
     layer.add_child(interact_button)
 
     contract_button = Button.new()
@@ -1544,6 +1547,7 @@ func _create_hud() -> void:
     contract_button.position = Vector2(-210, 18)
     contract_button.custom_minimum_size = Vector2(190, 54)
     contract_button.pressed.connect(_on_contract_button)
+    _style_hud_button(contract_button, true)
     layer.add_child(contract_button)
 
     var repair_button := Button.new()
@@ -1552,6 +1556,7 @@ func _create_hud() -> void:
     repair_button.position = Vector2(-210, 138)
     repair_button.custom_minimum_size = Vector2(190, 48)
     repair_button.pressed.connect(_on_repair_button)
+    _style_hud_button(repair_button, false)
     layer.add_child(repair_button)
 
     var company_button := Button.new()
@@ -1560,12 +1565,14 @@ func _create_hud() -> void:
     company_button.position = Vector2(-210, 82)
     company_button.custom_minimum_size = Vector2(190, 48)
     company_button.pressed.connect(_toggle_company_panel)
+    _style_hud_button(company_button, false)
     layer.add_child(company_button)
 
     company_panel = PanelContainer.new()
     company_panel.set_anchors_preset(Control.PRESET_CENTER)
     company_panel.position = Vector2(-230, -190)
     company_panel.custom_minimum_size = Vector2(460, 680)
+    company_panel.add_theme_stylebox_override("panel", _modern_panel_style(Color(0.012, 0.026, 0.043, 0.97), Color(0.10, 0.42, 0.64, 0.92), 18))
     company_panel.visible = false
     layer.add_child(company_panel)
     var company_scroll := ScrollContainer.new()
@@ -1640,6 +1647,9 @@ func _create_hud() -> void:
     close_company.text = "ZAMKNIJ"
     close_company.pressed.connect(func(): company_panel.visible = false)
     company_box.add_child(close_company)
+    for company_control in company_box.get_children():
+        if company_control is Button:
+            _style_hud_button(company_control as Button, company_control == cabinet_buy)
 
     var sprint_button := Button.new()
     sprint_button.text = "BIEG"
@@ -1648,7 +1658,46 @@ func _create_hud() -> void:
     sprint_button.custom_minimum_size = Vector2(170, 58)
     sprint_button.toggle_mode = true
     sprint_button.toggled.connect(func(value: bool): player.set_sprint(value))
+    _style_hud_button(sprint_button, false)
     layer.add_child(sprint_button)
+
+func _modern_panel_style(background_color: Color, edge_color: Color, radius: int = 14) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = background_color
+    style.border_color = edge_color
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(radius)
+    style.content_margin_left = 16
+    style.content_margin_right = 16
+    style.content_margin_top = 12
+    style.content_margin_bottom = 12
+    return style
+
+
+func _style_hud_button(button: Button, primary: bool) -> void:
+    button.add_theme_font_size_override("font_size", 15)
+    button.add_theme_color_override("font_color", Color(0.91, 0.96, 1.0))
+    button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.add_theme_color_override("font_pressed_color", Color.WHITE)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.025, 0.22, 0.36, 0.94) if primary else Color(0.025, 0.055, 0.085, 0.88)
+    normal.border_color = Color(0.10, 0.57, 0.88, 0.92) if primary else Color(0.25, 0.40, 0.52, 0.62)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(10)
+    normal.content_margin_left = 14
+    normal.content_margin_right = 14
+    normal.content_margin_top = 9
+    normal.content_margin_bottom = 9
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color(0.035, 0.34, 0.53, 0.98) if primary else Color(0.055, 0.13, 0.19, 0.98)
+    hover.border_color = Color(0.24, 0.72, 1.0, 1.0)
+    var pressed := hover.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color(0.018, 0.16, 0.27, 1.0)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_stylebox_override("focus", hover)
+
 
 func _on_interact() -> void:
     if repair_active:
