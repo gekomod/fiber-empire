@@ -715,7 +715,12 @@ func _service_van(at: Vector3) -> void:
             for lug in range(6):
                 var lug_angle := TAU * float(lug) / 6.0
                 _sphere(van, Vector3(side * 1.294, 0.53 + cos(lug_angle) * 0.17, z + sin(lug_angle) * 0.17), 0.022, chrome)
-    _rounded_box(van, Vector3(2.17, 0.34, 4.58), Vector3(0, 1.1, 0), blue, 0.08)
+    # Two fitted side livery panels replace the oversized cross-body blue
+    # block. They sit above the wheel arches and follow the van's side planes.
+    for side in [-1.0, 1.0]:
+        var side_panel := BoxMesh.new()
+        side_panel.size = Vector3(0.035, 0.22, 4.18)
+        _part(van, side_panel, Vector3(side * 1.065, 1.43, 0.0), blue)
     var logo := Label3D.new()
     logo.text = "FIBERNET"
     logo.font_size = 48
@@ -827,7 +832,7 @@ func _service_van(at: Vector3) -> void:
     side_brand.text = "FIBERNET  •  SERWIS ŚWIATŁOWODÓW"
     side_brand.font_size = 24
     side_brand.pixel_size = 0.0038
-    side_brand.position = Vector3(1.105, 1.26, 0.34)
+    side_brand.position = Vector3(1.088, 1.43, 0.34)
     side_brand.rotation.y = PI / 2.0
     side_brand.modulate = Color.WHITE
     van.add_child(side_brand)
