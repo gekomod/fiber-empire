@@ -416,8 +416,9 @@ func _create_world() -> void:
     sky.sky_material = sky_material
     environment.sky = sky
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color(0.40, 0.48, 0.66)
-    environment.ambient_light_energy = 0.82
+    # Stronger cool skylight fill keeps shaded streets readable at sunset.
+    environment.ambient_light_color = Color(0.52, 0.61, 0.76)
+    environment.ambient_light_energy = 1.18
     environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.tonemap_exposure = 1.0
@@ -431,11 +432,11 @@ func _create_world() -> void:
     environment.glow_strength = 0.72
     environment.ssao_enabled = true
     environment.ssao_radius = 1.8
-    environment.ssao_intensity = 1.3
-    environment.ssao_power = 1.35
+    environment.ssao_intensity = 0.82
+    environment.ssao_power = 1.18
     environment.ssil_enabled = true
     environment.ssil_radius = 4.0
-    environment.ssil_intensity = 0.42
+    environment.ssil_intensity = 0.58
     environment.adjustment_enabled = true
     environment.adjustment_contrast = 1.06
     environment.adjustment_saturation = 1.08
@@ -444,13 +445,13 @@ func _create_world() -> void:
 
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-18, -32, 0)
-    sun.light_energy = 0.82
+    sun.light_energy = 1.08
     sun.shadow_enabled = true
     sun.directional_shadow_max_distance = 90.0
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
     sun.shadow_bias = 0.028
     sun.shadow_normal_bias = 1.4
-    sun.light_color = Color(1.0, 0.58, 0.36)
+    sun.light_color = Color(1.0, 0.68, 0.48)
     add_child(sun)
 
     var ground := _box("Trawa", Vector3(0, -0.35, 0), Vector3(100, 0.5, 100), Color(0.24, 0.43, 0.23))
@@ -492,8 +493,8 @@ func _create_world() -> void:
 
     for i in range(6):
         var z := -28.0 + float(i) * 11.0
-        var left_house_pos := Vector3(-10, 0, z)
-        var right_house_pos := Vector3(11, 0, z + 4)
+        var left_house_pos := Vector3(-13.0, 0, z)
+        var right_house_pos := Vector3(14.0, 0, z + 4)
         _house(left_house_pos, Color(0.82, 0.68, 0.49) if i % 2 == 0 else Color(0.78, 0.78, 0.68))
         _house(right_house_pos, Color(0.73, 0.76, 0.68))
         _garden_fence(left_house_pos, -1.0)
@@ -929,12 +930,119 @@ func _garden_fence(house_pos: Vector3, road_side: float) -> void:
     add_child(path_node)
 
 func _house(pos: Vector3, color: Color) -> void:
-    var model_path := "res://assets/models/buildings/House1.glb" if int(abs(pos.z) / 11.0) % 2 == 0 else "res://assets/models/buildings/House2.glb"
-    var instance := _spawn_glb(model_path, pos, Vector3.ONE * 1.18)
-    if instance == null:
-        push_error("Nie można załadować modelu domu: " + model_path)
-        return
-    instance.name = "Dom_3D_" + str(int(abs(pos.z)))
+    # Replace the low-poly placeholder GLBs with authored residential buildings:
+    # layered plaster facade, real gable roof planes, deep window reveals,
+    # gutters, entrance canopy and individually framed glazing.
+    var house := Node3D.new()
+    house.name = "Dom_Architektura_3D_" + str(int(abs(pos.z)))
+    house.position = pos
+    add_child(house)
+
+    var plaster := StandardMaterial3D.new()
+    plaster.albedo_color = color
+    plaster.albedo_texture = load("res://assets/textures/plaster.svg")
+    plaster.roughness = 0.88
+    plaster.uv1_scale = Vector3(2.2, 2.2, 2.2)
+    var trim := StandardMaterial3D.new()
+    trim.albedo_color = Color(0.88, 0.86, 0.79)
+    trim.roughness = 0.78
+    var roof_mat := StandardMaterial3D.new()
+    roof_mat.albedo_color = Color(0.19, 0.23, 0.28)
+    roof_mat.albedo_texture = load("res://assets/textures/roof.svg")
+    roof_mat.roughness = 0.76
+    roof_mat.uv1_scale = Vector3(2.8, 2.8, 2.8)
+    var dark_metal := StandardMaterial3D.new()
+    dark_metal.albedo_color = Color(0.075, 0.095, 0.11)
+    dark_metal.metallic = 0.68
+    dark_metal.roughness = 0.34
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.055, 0.16, 0.22)
+    glass.metallic = 0.28
+    glass.roughness = 0.16
+    glass.metallic_specular = 0.82
+    var warm_glass := StandardMaterial3D.new()
+    warm_glass.albedo_color = Color(0.92, 0.62, 0.30)
+    warm_glass.emission_enabled = true
+    warm_glass.emission = Color(0.52, 0.22, 0.055)
+    warm_glass.emission_energy_multiplier = 0.48
+    warm_glass.roughness = 0.22
+
+    var foundation := _box("Cokół domu", Vector3(0, 0.28, 0), Vector3(9.0, 0.56, 8.35), Color(0.36, 0.39, 0.40), house)
+    foundation.material_override = trim
+    var body_mesh := _box("Tynkowana bryła domu", Vector3(0, 2.95, 0), Vector3(8.65, 5.35, 7.95), color, house)
+    body_mesh.material_override = plaster
+    var belt := _box("Gzyms między kondygnacjami", Vector3(0, 3.42, -4.015), Vector3(8.7, 0.13, 0.12), trim.albedo_color, house)
+    belt.material_override = trim
+    var roof_left := _box("Połać dachu lewa", Vector3(-2.20, 5.90, 0), Vector3(5.45, 0.24, 8.55), Color.WHITE, house)
+    roof_left.rotation.z = -0.56
+    roof_left.material_override = roof_mat
+    var roof_right := _box("Połać dachu prawa", Vector3(2.20, 5.90, 0), Vector3(5.45, 0.24, 8.55), Color.WHITE, house)
+    roof_right.rotation.z = 0.56
+    roof_right.material_override = roof_mat
+    var ridge := _box("Kalenica dachu", Vector3(0, 7.34, 0), Vector3(0.20, 0.20, 8.72), dark_metal.albedo_color, house)
+    ridge.material_override = dark_metal
+    for side in [-1.0, 1.0]:
+        var fascia := _box("Deska okapowa", Vector3(side * 4.38, 4.78, 0), Vector3(0.16, 0.16, 8.62), trim.albedo_color, house)
+        fascia.material_override = trim
+        var gutter := _box("Rynna dachowa", Vector3(side * 4.43, 4.68, -0.05), Vector3(0.13, 0.13, 8.68), dark_metal.albedo_color, house)
+        gutter.material_override = dark_metal
+        var downpipe := _box("Rura spustowa", Vector3(side * 4.34, 2.42, -3.88), Vector3(0.075, 4.55, 0.075), dark_metal.albedo_color, house)
+        downpipe.material_override = dark_metal
+
+    # Street-facing facade: two full-height window bays, lintels and stone sills.
+    for floor_y in [1.95, 4.12]:
+        for window_x in [-2.45, 2.45]:
+            var reveal := _box("Wneka okienna", Vector3(window_x, floor_y, -4.035), Vector3(1.82, 1.48, 0.13), Color(0.78, 0.77, 0.70), house)
+            reveal.material_override = trim
+            var pane := _box("Szklo okienne", Vector3(window_x, floor_y, -4.115), Vector3(1.52, 1.18, 0.045), Color.WHITE, house)
+            pane.material_override = warm_glass if (int(abs(pos.z)) + int(window_x * 10.0)) % 3 == 0 else glass
+            for frame_x in [-0.81, 0.81]:
+                var jamb := _box("Rama okienna pionowa", Vector3(window_x + frame_x, floor_y, -4.16), Vector3(0.075, 1.34, 0.075), dark_metal.albedo_color, house)
+                jamb.material_override = dark_metal
+            for frame_y in [-0.64, 0.64]:
+                var rail := _box("Rama okienna pozioma", Vector3(window_x, floor_y + frame_y, -4.16), Vector3(1.68, 0.075, 0.075), dark_metal.albedo_color, house)
+                rail.material_override = dark_metal
+            var mullion := _box("Szpros okienny", Vector3(window_x, floor_y, -4.18), Vector3(0.045, 1.20, 0.045), trim.albedo_color, house)
+            mullion.material_override = trim
+            var sill := _box("Parapet kamienny", Vector3(window_x, floor_y - 0.73, -4.19), Vector3(1.94, 0.11, 0.24), trim.albedo_color, house)
+            sill.material_override = trim
+
+    # Recessed entrance, glazed door, canopy and wall-mounted exterior lamp.
+    var entry_reveal := _box("Obramowanie wejscia", Vector3(0, 1.34, -4.08), Vector3(1.48, 2.75, 0.18), trim.albedo_color, house)
+    entry_reveal.material_override = trim
+    var door := _box("Drzwi wejsciowe", Vector3(0, 1.27, -4.19), Vector3(1.12, 2.42, 0.055), Color.WHITE, house)
+    door.material_override = glass
+    var door_panel := _box("Panel drzwi", Vector3(0, 0.86, -4.225), Vector3(0.82, 0.82, 0.025), Color(0.08, 0.20, 0.25), house)
+    door_panel.material_override = glass
+    var handle := _box("Klamka drzwi", Vector3(0.39, 1.35, -4.25), Vector3(0.045, 0.34, 0.035), dark_metal.albedo_color, house)
+    handle.material_override = dark_metal
+    var canopy := _box("Daszek nad wejsciem", Vector3(0, 2.72, -4.48), Vector3(2.25, 0.14, 0.85), roof_mat.albedo_color, house)
+    canopy.material_override = roof_mat
+    for step in range(3):
+        var stair := _box("Stopien wejściowy", Vector3(0, 0.10 + float(step) * 0.14, -4.55 - float(step) * 0.34), Vector3(2.0 - float(step) * 0.18, 0.20, 0.42), trim.albedo_color, house)
+        stair.material_override = trim
+    var porch_light := OmniLight3D.new()
+    porch_light.position = Vector3(0, 2.42, -4.60)
+    porch_light.light_color = Color(1.0, 0.72, 0.42)
+    porch_light.light_energy = 0.32
+    porch_light.omni_range = 4.0
+    house.add_child(porch_light)
+
+    # Side elevation details prevent the building from reading as a flat facade.
+    for side in [-1.0, 1.0]:
+        for window_z in [-2.1, 2.0]:
+            var side_pane := _box("Okno boczne", Vector3(side * 4.36, 2.35, window_z), Vector3(0.045, 1.20, 1.55), Color.WHITE, house)
+            side_pane.material_override = glass
+            for bar_y in [1.72, 2.98]:
+                var side_bar := _box("Podzial okna bocznego", Vector3(side * 4.40, bar_y, window_z), Vector3(0.07, 0.055, 1.62), dark_metal.albedo_color, house)
+                side_bar.material_override = dark_metal
+
+    # Chimney, roof vent stacks and discreet facade lighting.
+    var chimney := _box("Kominek murowany", Vector3(2.55, 6.42, 1.65), Vector3(0.72, 1.55, 0.78), Color(0.40, 0.22, 0.18), house)
+    chimney.material_override = _architectural_material(Color(0.40, 0.22, 0.18), "res://assets/textures/plaster.svg", 0.9)
+    var chimney_cap := _box("Czapka komina", Vector3(2.55, 7.22, 1.65), Vector3(0.90, 0.12, 0.94), dark_metal.albedo_color, house)
+    chimney_cap.material_override = dark_metal
+
     var body := StaticBody3D.new()
     body.name = "HouseCollision"
     body.position = pos + Vector3(0, 2.8, 0)
@@ -944,6 +1052,16 @@ func _house(pos: Vector3, color: Color) -> void:
     collision.shape = shape
     body.add_child(collision)
     add_child(body)
+
+func _architectural_material(color: Color, texture_path: String, roughness: float) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    if ResourceLoader.exists(texture_path):
+        material.albedo_texture = load(texture_path)
+    material.roughness = roughness
+    material.uv1_scale = Vector3(2.4, 2.4, 2.4)
+    return material
+
 
 func _spawn_glb(path: String, at: Vector3, model_scale: Vector3 = Vector3.ONE, parent: Node = null) -> Node3D:
     if not ResourceLoader.exists(path):
@@ -1268,8 +1386,9 @@ func _create_player() -> void:
     pivot.position.y = 2.4
     player.add_child(pivot)
     var camera := Camera3D.new()
-    camera.position = Vector3(0, 1.0, 6.5)
-    camera.rotation_degrees.x = -9
+    camera.position = Vector3(0, 1.15, 7.8)
+    camera.rotation_degrees.x = -10
+    camera.fov = 72.0
     camera.current = true
     pivot.add_child(camera)
     player.position = Vector3(0, 0, 12)
