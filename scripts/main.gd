@@ -415,10 +415,11 @@ func _create_world() -> void:
     sky_material.use_debanding = true
     sky.sky_material = sky_material
     environment.sky = sky
-    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    environment.ambient_light_sky_contribution = 0.82
     # Stronger cool skylight fill keeps shaded streets readable at sunset.
     environment.ambient_light_color = Color(0.52, 0.61, 0.76)
-    environment.ambient_light_energy = 1.18
+    environment.ambient_light_energy = 1.35
     environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.tonemap_exposure = 1.0
@@ -445,12 +446,12 @@ func _create_world() -> void:
 
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-18, -32, 0)
-    sun.light_energy = 1.08
+    sun.light_energy = 1.22
     sun.shadow_enabled = true
-    sun.directional_shadow_max_distance = 90.0
+    sun.directional_shadow_max_distance = 110.0
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
     sun.shadow_bias = 0.028
-    sun.shadow_normal_bias = 1.4
+    sun.shadow_normal_bias = 1.0
     sun.light_color = Color(1.0, 0.68, 0.48)
     add_child(sun)
 
@@ -1241,14 +1242,62 @@ func _street_light(pos: Vector3) -> void:
     add_child(lamp)
 
 func _tree(pos: Vector3) -> void:
-    var variants := [
-        "res://assets/models/nature/Tree_Autumn.glb",
-        "res://assets/models/nature/PineTree.glb"
+    # Native high-detail foliage replaces the visibly faceted imported crowns.
+    var tree := Node3D.new()
+    tree.name = "Modern_Landscape_Tree_%d_%d" % [int(pos.x), int(pos.z)]
+    tree.position = pos
+    add_child(tree)
+    var trunk_mat := StandardMaterial3D.new()
+    trunk_mat.albedo_color = Color(0.19, 0.12, 0.085)
+    trunk_mat.roughness = 0.96
+    var branch_mat := StandardMaterial3D.new()
+    branch_mat.albedo_color = Color(0.27, 0.17, 0.11)
+    branch_mat.roughness = 0.94
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.19
+    trunk_mesh.bottom_radius = 0.38
+    trunk_mesh.height = 5.2
+    trunk_mesh.radial_segments = 20
+    var trunk := MeshInstance3D.new()
+    trunk.mesh = trunk_mesh
+    trunk.position.y = 2.6
+    trunk.material_override = trunk_mat
+    tree.add_child(trunk)
+    var leaf_palette: Array[Color] = [
+        Color(0.12, 0.24, 0.09), Color(0.18, 0.30, 0.11),
+        Color(0.24, 0.34, 0.13), Color(0.31, 0.37, 0.16)
     ]
-    var pick := 0 if int(abs(pos.x * 7.0 + pos.z)) % 2 == 0 else 1
-    var tree := _spawn_glb(variants[pick], pos, Vector3.ONE * 2.0)
-    if tree != null:
-        tree.name = "Tree_3D_%d_%d" % [int(pos.x), int(pos.z)]
+    for branch_index in range(6):
+        var angle: float = TAU * float(branch_index) / 6.0 + float(int(abs(pos.x * 3.0))) * 0.31
+        var direction := Vector3(cos(angle) * 1.45, 1.05, sin(angle) * 1.45)
+        var branch_mesh := CylinderMesh.new()
+        branch_mesh.top_radius = 0.045
+        branch_mesh.bottom_radius = 0.14
+        branch_mesh.height = direction.length()
+        branch_mesh.radial_segments = 12
+        var branch := MeshInstance3D.new()
+        branch.mesh = branch_mesh
+        branch.position = Vector3(0, 2.5 + float(branch_index % 3) * 0.7, 0) + direction * 0.5
+        branch.quaternion = Quaternion(Vector3.UP, direction.normalized())
+        branch.material_override = branch_mat
+        tree.add_child(branch)
+    for cluster in range(17):
+        var angle: float = float(cluster) * 2.399963 + float(int(pos.z)) * 0.07
+        var ring: float = 0.65 + float(cluster % 4) * 0.28
+        var crown := SphereMesh.new()
+        crown.radial_segments = 32
+        crown.rings = 20
+        crown.radius = 1.0
+        crown.height = 1.8
+        var foliage := MeshInstance3D.new()
+        foliage.mesh = crown
+        foliage.position = Vector3(cos(angle) * ring, 4.65 + float((cluster * 3) % 5) * 0.34, sin(angle) * ring)
+        foliage.scale = Vector3(1.0 + float(cluster % 3) * 0.12, 0.9 + float(cluster % 2) * 0.16, 1.0 + float((cluster + 1) % 3) * 0.10)
+        var leaf_mat := StandardMaterial3D.new()
+        leaf_mat.albedo_color = leaf_palette[cluster % leaf_palette.size()]
+        leaf_mat.roughness = 0.98
+        foliage.material_override = leaf_mat
+        tree.add_child(foliage)
 
 func _van(pos: Vector3) -> void:
     _box("Podwozie busa", pos + Vector3(0, 0.72, 0), Vector3(2.16, 0.58, 4.45), Color(0.12, 0.14, 0.16))
