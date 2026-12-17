@@ -945,7 +945,7 @@ func _house(pos: Vector3, color: Color) -> void:
 
     var plaster := _architectural_material(color, "res://assets/textures/plaster.svg", 0.84)
     var pale_stone := _architectural_material(Color(0.72, 0.75, 0.74), "res://assets/textures/concrete.svg", 0.78)
-    var graphite := _architectural_material(Color(0.055, 0.075, 0.09), "", 0.36, 0.62)
+    var graphite := _architectural_finish(Color(0.055, 0.075, 0.09), "", 0.36, 0.62)
     var glass := StandardMaterial3D.new()
     glass.albedo_color = Color(0.045, 0.15, 0.22, 0.82)
     glass.metallic = 0.42
@@ -958,8 +958,8 @@ func _house(pos: Vector3, color: Color) -> void:
     warm_glass.emission = Color(0.55, 0.25, 0.07)
     warm_glass.emission_energy_multiplier = 0.55
     warm_glass.roughness = 0.2
-    var metal := _architectural_material(Color(0.18, 0.24, 0.29), "", 0.32, 0.78)
-    var accent := _architectural_material(Color(0.025, 0.34, 0.58), "", 0.38, 0.28)
+    var metal := _architectural_finish(Color(0.18, 0.24, 0.29), "", 0.32, 0.78)
+    var accent := _architectural_finish(Color(0.025, 0.34, 0.58), "", 0.38, 0.28)
 
     var foundation := _box("Monolityczny cokół", Vector3(0, 0.22, 0), Vector3(9.4, 0.44, 8.6), Color.WHITE, house)
     foundation.material_override = pale_stone
@@ -1032,7 +1032,7 @@ func _house(pos: Vector3, color: Color) -> void:
     roof_screen.material_override = graphite
     for panel_index in range(6):
         var pv := _box("Panel fotowoltaiczny", Vector3(-3.15 + float(panel_index) * 1.26, 6.56, -1.35), Vector3(1.12, 0.07, 2.5), Color(0.025, 0.075, 0.13), house)
-        pv.material_override = _architectural_material(Color(0.025, 0.075, 0.13), "", 0.24, 0.58)
+        pv.material_override = _architectural_finish(Color(0.025, 0.075, 0.13), "", 0.24, 0.58)
         for rib in range(3):
             var pv_rib := _box("Podział ogniwa PV", Vector3(-3.15 + float(panel_index) * 1.26, 6.60, -2.25 + float(rib) * 0.72), Vector3(1.08, 0.012, 0.018), Color(0.12, 0.25, 0.38), house)
             pv_rib.material_override = metal
@@ -1069,6 +1069,12 @@ func _architectural_material(color: Color, texture_path: String, roughness: floa
         material.albedo_texture = load(texture_path)
     material.roughness = roughness
     material.uv1_scale = Vector3(2.4, 2.4, 2.4)
+    return material
+
+
+func _architectural_finish(color: Color, texture_path: String, roughness: float, metallic: float) -> StandardMaterial3D:
+    var material := _architectural_material(color, texture_path, roughness)
+    material.metallic = metallic
     return material
 
 
