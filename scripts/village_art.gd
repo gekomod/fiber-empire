@@ -677,6 +677,17 @@ func _service_van(at: Vector3) -> void:
         var side_window := BoxMesh.new()
         side_window.size = Vector3(0.035, 0.68, 0.78)
         _part(van, side_window, Vector3(side * 1.005, 2.08, -1.1), glass)
+        # Fine rubber glazing seals and a metal window surround give the cab
+        # glazing a fitted automotive finish instead of a floating dark tile.
+        var window_seal := _mat(Color(0.018, 0.025, 0.03), 0.72, 0.08)
+        for window_z in [-1.515, -0.685]:
+            var window_pillar := BoxMesh.new()
+            window_pillar.size = Vector3(0.045, 0.75, 0.045)
+            _part(van, window_pillar, Vector3(side * 1.028, 2.08, window_z), window_seal)
+        for window_y in [1.735, 2.425]:
+            var window_rail := BoxMesh.new()
+            window_rail.size = Vector3(0.045, 0.045, 0.86)
+            _part(van, window_rail, Vector3(side * 1.028, window_y, -1.1), window_seal)
         var wheel := CylinderMesh.new()
         wheel.top_radius = 0.43
         wheel.bottom_radius = 0.43
