@@ -372,7 +372,7 @@ func _materials_and_landscape() -> void:
                 var patch := _part(self, soil_patch, Vector3(side * (7.2 + sin(float(i) * 1.7) * 0.55), 0.035, z + 1.0), soil)
                 patch.scale = Vector3(1.7, 0.55, 1.15)
             for cluster in range(5):
-                var cx := side * (6.75 + float(cluster) * 0.52 + sin(float(i * 3 + cluster)) * 0.18)
+                var cx: float = side * (6.75 + float(cluster) * 0.52 + sin(float(i * 3 + cluster)) * 0.18)
                 _grass_tuft(Vector3(cx, 0.045, z + float(cluster % 2) * 0.72), 0.72 + float((i + cluster) % 4) * 0.12, blade_materials[(i + cluster) % blade_materials.size()])
             if i % 3 == 1:
                 var pebble := SphereMesh.new()
