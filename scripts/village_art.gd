@@ -32,7 +32,7 @@ func _cinematic_lighting() -> void:
 func _fiber_hq_and_tower() -> void:
     var hq := Node3D.new()
     hq.name = "FiberNet_Regional_Headquarters"
-    hq.position = Vector3(-15.0, 0.0, -23.0)
+    hq.position = Vector3(-20.0, 0.0, -27.0)
     add_child(hq)
     var concrete := _surface_mat(Color(0.31, 0.36, 0.39), "res://assets/textures/concrete.svg", 0.82, 0.08, Vector3(1.8, 1.8, 1.8))
     var facade := _surface_mat(Color(0.69, 0.74, 0.76), "res://assets/textures/plaster.svg", 0.72, 0.04, Vector3(2.4, 2.4, 2.4))
@@ -184,7 +184,7 @@ func _fiber_hq_and_tower() -> void:
     # A tall self-supporting lattice telecom mast is the skyline landmark.
     var mast := Node3D.new()
     mast.name = "FiberNet_Telecom_Lattice_Tower"
-    mast.position = Vector3(15.5, 0.0, -21.0)
+    mast.position = Vector3(18.0, 0.0, -26.0)
     add_child(mast)
     var steel := _mat(Color(0.24, 0.30, 0.34), 0.32, 0.82)
     var beacon := _mat(Color(0.95, 0.16, 0.06), 0.24)
