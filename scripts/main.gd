@@ -979,6 +979,33 @@ func _house(pos: Vector3, color: Color) -> void:
     var roof_right := _box("Połać dachu prawa", Vector3(2.20, 5.90, 0), Vector3(5.45, 0.24, 8.55), Color.WHITE, house)
     roof_right.rotation.z = 0.56
     roof_right.material_override = roof_mat
+    # Individual overlapping roof courses add real shingle depth and catch
+    # warm edge highlights instead of leaving two featureless roof slabs.
+    var tile_mats: Array[StandardMaterial3D] = []
+    for tile_color in [Color(0.13, 0.17, 0.22), Color(0.17, 0.21, 0.26), Color(0.20, 0.23, 0.27)]:
+        var tile_mat := StandardMaterial3D.new()
+        tile_mat.albedo_color = tile_color
+        tile_mat.roughness = 0.82
+        tile_mat.metallic = 0.04
+        tile_mats.append(tile_mat)
+    for roof_side in [-1.0, 1.0]:
+        var roof_angle := -0.56 if roof_side < 0.0 else 0.56
+        var roof_center := Vector3(roof_side * 2.20, 5.90, 0)
+        for course in range(8):
+            var local_x := -2.35 + float(course) * 0.67
+            for tile_index in range(7):
+                var local_z := -3.55 + float(tile_index) * 1.18
+                var tile := BoxMesh.new()
+                tile.size = Vector3(0.64, 0.055, 1.12)
+                var local_offset := Vector3(local_x, 0.145, local_z)
+                var rotated_offset := Vector3(
+                    local_offset.x * cos(roof_angle) - local_offset.y * sin(roof_angle),
+                    local_offset.x * sin(roof_angle) + local_offset.y * cos(roof_angle),
+                    local_offset.z
+                )
+                var tile_node := _box("Dachowka ceramiczna", roof_center + rotated_offset, tile.size, Color.WHITE, house)
+                tile_node.rotation.z = roof_angle
+                tile_node.material_override = tile_mats[(course + tile_index + int(roof_side)) % tile_mats.size()]
     var ridge := _box("Kalenica dachu", Vector3(0, 7.34, 0), Vector3(0.20, 0.20, 8.72), dark_metal.albedo_color, house)
     ridge.material_override = dark_metal
     for side in [-1.0, 1.0]:
