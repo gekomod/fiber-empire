@@ -732,6 +732,18 @@ func _service_van(at: Vector3) -> void:
         var side_panel := BoxMesh.new()
         side_panel.size = Vector3(0.035, 0.22, 4.18)
         _part(van, side_panel, Vector3(side * 1.065, 1.43, 0.0), blue)
+        # Functional-looking step rails and flexible wheel mud flaps ground the
+        # van visually and break the uninterrupted lower body silhouette.
+        var side_step := _rounded_box(van, Vector3(0.22, 0.12, 1.72), Vector3(side * 1.16, 0.43, -0.02), rubber, 0.035)
+        for tread in range(7):
+            var grip := BoxMesh.new()
+            grip.size = Vector3(0.16, 0.018, 0.045)
+            _part(van, grip, Vector3(side * 1.16, 0.50, -0.70 + float(tread) * 0.225), chrome)
+        for wheel_z in [-1.48, 1.42]:
+            var flap := _rounded_box(van, Vector3(0.045, 0.43, 0.34), Vector3(side * 1.08, 0.38, wheel_z + (0.28 if wheel_z > 0.0 else -0.28)), rubber, 0.025)
+            var flap_edge := BoxMesh.new()
+            flap_edge.size = Vector3(0.052, 0.035, 0.35)
+            _part(van, flap_edge, Vector3(side * 1.105, 0.19, wheel_z + (0.28 if wheel_z > 0.0 else -0.28)), chrome)
     var logo := Label3D.new()
     logo.text = "FIBERNET"
     logo.font_size = 48
