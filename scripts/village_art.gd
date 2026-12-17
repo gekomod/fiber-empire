@@ -372,6 +372,41 @@ func _ftth_workstation(at: Vector3) -> void:
     task_light.light_energy = 0.55
     task_light.omni_range = 4.5
     station.add_child(task_light)
+    # Two realistic field cable reels make the workstation read as an active
+    # installation site, with wound optical cable and metal carrying axles.
+    for reel_index in range(2):
+        var reel := Node3D.new()
+        reel.name = "Beben_kabla_swiatlowodowego_%02d" % (reel_index + 1)
+        reel.position = Vector3(-2.75 + float(reel_index) * 5.5, 0.0, 1.15)
+        reel.rotation.y = -0.18 if reel_index == 0 else 0.18
+        station.add_child(reel)
+        var drum := _mat(Color(0.12, 0.16, 0.18), 0.64, 0.52)
+        var flange := _mat(Color(0.76, 0.79, 0.77), 0.48, 0.62)
+        var cable := _mat(Color(0.025, 0.035, 0.045), 0.82, 0.04)
+        _cylinder(reel, Vector3(0, 0.48, 0), 0.39, 0.62, drum).rotation.z = PI / 2.0
+        for side in [-1.0, 1.0]:
+            _cylinder(reel, Vector3(side * 0.34, 0.48, 0), 0.57, 0.075, flange).rotation.z = PI / 2.0
+            var coil := TorusMesh.new()
+            coil.inner_radius = 0.405
+            coil.outer_radius = 0.455
+            coil.rings = 48
+            coil.ring_segments = 12
+            var coil_node := _part(reel, coil, Vector3(side * 0.39, 0.48, 0), cable)
+            coil_node.rotation.y = PI / 2.0
+        _cylinder(reel, Vector3(0, 0.48, 0), 0.10, 0.94, steel).rotation.z = PI / 2.0
+        for spoke in range(8):
+            var angle := TAU * float(spoke) / 8.0
+            var spoke_mesh := BoxMesh.new()
+            spoke_mesh.size = Vector3(0.035, 0.78, 0.07)
+            var spoke_node := _part(reel, spoke_mesh, Vector3(0, 0.48, 0), flange)
+            spoke_node.rotation.x = angle
+        var reel_label := Label3D.new()
+        reel_label.text = "FIBER  •  1 KM" if reel_index == 0 else "DROP  •  FTTH"
+        reel_label.font_size = 18
+        reel_label.pixel_size = 0.004
+        reel_label.position = Vector3(0, 1.12, -0.04)
+        reel_label.modulate = Color(0.80, 0.91, 0.98)
+        reel.add_child(reel_label)
 
 func _surface_mat(color: Color, texture_path: String, roughness: float, metallic: float, uv_scale: Vector3) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
