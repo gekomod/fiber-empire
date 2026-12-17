@@ -199,14 +199,19 @@ func _menu_button(caption: String, primary: bool) -> Button:
     normal.bg_color = Color(0.025, 0.34, 0.57, 0.96) if primary else Color(0.055, 0.105, 0.16, 0.88)
     normal.border_color = Color(0.12, 0.68, 0.98, 0.95) if primary else Color(0.34, 0.52, 0.65, 0.62)
     normal.set_border_width_all(1)
-    normal.set_corner_radius_all(5)
-    normal.content_margin_left = 22
-    normal.content_margin_right = 22
+    normal.set_corner_radius_all(12)
+    normal.content_margin_left = 24
+    normal.content_margin_right = 24
+    normal.content_margin_top = 12
+    normal.content_margin_bottom = 12
     var hover := normal.duplicate() as StyleBoxFlat
     hover.bg_color = Color(0.04, 0.48, 0.75, 1.0) if primary else Color(0.09, 0.2, 0.29, 0.98)
+    hover.border_color = Color(0.24, 0.74, 1.0, 1.0)
+    var pressed := hover.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color(0.018, 0.18, 0.30, 1.0)
     button.add_theme_stylebox_override("normal", normal)
     button.add_theme_stylebox_override("hover", hover)
-    button.add_theme_stylebox_override("pressed", hover)
+    button.add_theme_stylebox_override("pressed", pressed)
     button.add_theme_stylebox_override("focus", hover)
     button.add_theme_color_override("font_color", Color(0.97, 0.99, 1.0))
     button.add_theme_color_override("font_hover_color", Color.WHITE)
