@@ -32,7 +32,8 @@ func _cinematic_lighting() -> void:
 func _fiber_hq_and_tower() -> void:
     var hq := Node3D.new()
     hq.name = "FiberNet_Regional_Headquarters"
-    hq.position = Vector3(-13.0, 0.0, -40.0)
+    hq.position = Vector3(-20.0, 0.0, -25.0)
+    hq.rotation.y = PI
     add_child(hq)
     var concrete := _surface_mat(Color(0.31, 0.36, 0.39), "res://assets/textures/concrete.svg", 0.82, 0.08, Vector3(1.8, 1.8, 1.8))
     var facade := _surface_mat(Color(0.69, 0.74, 0.76), "res://assets/textures/plaster.svg", 0.72, 0.04, Vector3(2.4, 2.4, 2.4))
@@ -184,7 +185,7 @@ func _fiber_hq_and_tower() -> void:
     # A tall self-supporting lattice telecom mast is the skyline landmark.
     var mast := Node3D.new()
     mast.name = "FiberNet_Telecom_Lattice_Tower"
-    mast.position = Vector3(15.0, 0.0, -40.0)
+    mast.position = Vector3(21.0, 0.0, -29.0)
     add_child(mast)
     var steel := _mat(Color(0.24, 0.30, 0.34), 0.32, 0.82)
     var beacon := _mat(Color(0.95, 0.16, 0.06), 0.24)
@@ -468,16 +469,16 @@ func _grass_tuft(at: Vector3, height: float, material: Material) -> void:
         node.quaternion = Quaternion(Vector3.UP, direction)
 
 func _trees_and_gardens() -> void:
-    var tree_paths := [
-        "res://assets/models/nature/Tree_Autumn.glb",
-        "res://assets/models/nature/PineTree.glb"
+    # Keep the residential facades unobstructed. The previous tree row sat
+    # directly on top of the house positions and visually merged with roofs.
+    var tree_positions := [
+        Vector3(-23.0, 0.0, -39.0), Vector3(23.0, 0.0, -38.0),
+        Vector3(-25.0, 0.0, -18.0), Vector3(25.0, 0.0, -16.0),
+        Vector3(-22.0, 0.0, 2.0), Vector3(24.0, 0.0, 5.0),
+        Vector3(-25.0, 0.0, 25.0), Vector3(23.0, 0.0, 29.0)
     ]
-    for i in range(17):
-        var z := -42.0 + float(i) * 5.1
-        for side in [-1.0, 1.0]:
-            var x := float(side) * (13.5 + float(i % 3) * 1.3)
-            var path: String = tree_paths[(i + int(side)) % tree_paths.size()]
-            _spawn_environment_model(path, Vector3(x, 0, z + float(int(side)) * 1.4), Vector3.ONE * 2.0)
+    for tree_index in range(tree_positions.size()):
+        _broadleaf_tree(tree_positions[tree_index], tree_index)
     # Layered, irregular hedges use overlapping foliage masses of varied
     # scale and hue rather than evenly spaced identical green balls.
     var foliage := [
@@ -503,6 +504,47 @@ func _trees_and_gardens() -> void:
             for flower in range(3):
                 var flower_z := -2.2 + float((flower * 5 + row) % 8) * 0.58
                 _sphere(hedge, Vector3(0.28, 1.12 + float(flower % 2) * 0.12, flower_z), 0.055, _mat(Color(0.88, 0.73, 0.42), 0.82))
+
+func _broadleaf_tree(at: Vector3, variant: int) -> void:
+    var tree := Node3D.new()
+    tree.name = "Detailed_Broadleaf_Tree_%02d" % variant
+    tree.position = at
+    add_child(tree)
+    var bark := _mat(Color(0.19, 0.115, 0.075), 0.96)
+    var bark_light := _mat(Color(0.29, 0.18, 0.11), 0.94)
+    var leaf_materials := [
+        _mat(Color(0.105, 0.19, 0.075), 0.98),
+        _mat(Color(0.16, 0.25, 0.085), 0.98),
+        _mat(Color(0.22, 0.29, 0.105), 0.98),
+        _mat(Color(0.29, 0.31, 0.12), 0.98)
+    ]
+    var trunk_height := 5.1 + float(variant % 3) * 0.55
+    var trunk := _cylinder(tree, Vector3(0, trunk_height * 0.5, 0), 0.34, trunk_height, bark, 0.13)
+    trunk.rotation.z = -0.035 if variant % 2 == 0 else 0.045
+    # Five substantial limbs branch outward from different heights.
+    for branch in range(5):
+        var angle := TAU * float(branch) / 5.0 + float(variant) * 0.37
+        var start := Vector3(0, 2.6 + float(branch % 3) * 0.72, 0)
+        var direction := Vector3(cos(angle) * (1.25 + float(branch % 2) * 0.25), 1.15, sin(angle) * (1.25 + float(branch % 2) * 0.25))
+        var length := direction.length()
+        var limb := _cylinder(tree, start + direction * 0.5, 0.13, length, bark_light, 0.055)
+        limb.quaternion = Quaternion(Vector3.UP, direction.normalized())
+    # Layered, overlapping foliage masses use smooth high-resolution spheres,
+    # varied scale and several natural greens to avoid the angular GLB crowns.
+    for cluster in range(13):
+        var angle := TAU * float(cluster) * 0.618 + float(variant) * 0.43
+        var ring := 0.85 + float(cluster % 4) * 0.32
+        var crown_y := 4.65 + float((cluster * 7 + variant) % 5) * 0.42
+        var radius := 0.95 + float((cluster + variant) % 4) * 0.16
+        var crown_pos := Vector3(cos(angle) * ring, crown_y, sin(angle) * ring)
+        var crown := _sphere(tree, crown_pos, radius, leaf_materials[(cluster + variant) % leaf_materials.size()], Vector3(1.0 + float(cluster % 3) * 0.16, 0.82 + float(cluster % 2) * 0.18, 1.0 + float((cluster + 1) % 3) * 0.12))
+        var sphere_mesh := crown.mesh as SphereMesh
+        sphere_mesh.radial_segments = 32
+        sphere_mesh.rings = 20
+    var crown_top := _sphere(tree, Vector3(0, 6.35, 0), 1.22, leaf_materials[(variant + 2) % leaf_materials.size()], Vector3(1.0, 0.92, 1.0))
+    var top_mesh := crown_top.mesh as SphereMesh
+    top_mesh.radial_segments = 32
+    top_mesh.rings = 20
 
 func _spawn_environment_model(path: String, at: Vector3, model_scale: Vector3) -> Node3D:
     if not ResourceLoader.exists(path):
