@@ -18,7 +18,7 @@ concurrency:
 jobs:
   unity-android:
     name: Build Unity Android APK
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,19 +35,15 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Free runner disk space
+      - name: Show runner disk space
         if: steps.license.outputs.ready == 'true'
         run: |
-          echo "Disk space before cleanup:"
-          df -h /
-          docker system prune --all --force || true
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/local/share/powershell
-          sudo rm -rf /opt/hostedtoolcache/CodeQL
-          sudo rm -rf /usr/local/lib/android/sdk/system-images
-          sudo apt-get clean
-          echo "Disk space after cleanup:"
-          df -h /
+          echo "Runner:"
+          uname -a
+          echo "Disk space:"
+          df -h
+          echo "Docker:"
+          docker --version || true
 
       - name: Build Android APK
         if: steps.license.outputs.ready == 'true'
