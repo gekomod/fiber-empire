@@ -70,6 +70,27 @@ func _fiber_hq_and_tower() -> void:
         var pilaster := BoxMesh.new()
         pilaster.size = Vector3(0.12, 6.15, 0.14)
         _part(hq, pilaster, Vector3(x, 3.7, -4.03), concrete)
+    # Slim architectural fins cast narrow sunset shadows across the
+    # operations-centre facade and give the broad glazing a finer scale.
+    var fin_material := _mat(Color(0.16, 0.22, 0.26), 0.38, 0.68)
+    var fin_highlight := _mat(Color(0.42, 0.52, 0.58), 0.32, 0.72)
+    for fin_index in range(18):
+        var fin_x := -5.42 + float(fin_index) * 0.64
+        var fin := BoxMesh.new()
+        fin.size = Vector3(0.075, 3.05, 0.16)
+        _part(hq, fin, Vector3(fin_x, 3.55, -4.105), fin_material)
+        if fin_index % 3 == 0:
+            var glint := BoxMesh.new()
+            glint.size = Vector3(0.012, 2.82, 0.018)
+            _part(hq, glint, Vector3(fin_x - 0.022, 3.55, -4.195), fin_highlight)
+    # Recessed floor lines and a continuous canopy light add depth at dusk.
+    for floor_y in [3.58]:
+        var shadow_reveal := BoxMesh.new()
+        shadow_reveal.size = Vector3(11.9, 0.075, 0.10)
+        _part(hq, shadow_reveal, Vector3(0, floor_y, -4.08), dark)
+    var canopy_light_mesh := BoxMesh.new()
+    canopy_light_mesh.size = Vector3(3.35, 0.035, 0.055)
+    _part(hq, canopy_light_mesh, Vector3(0, 2.815, -4.99), emissive)
     var entrance := BoxMesh.new()
     entrance.size = Vector3(2.15, 2.45, 0.16)
     _part(hq, entrance, Vector3(0, 1.55, -4.06), dark)
@@ -143,6 +164,17 @@ func _fiber_hq_and_tower() -> void:
     var forecourt := BoxMesh.new()
     forecourt.size = Vector3(15.5, 0.12, 5.2)
     _part(hq, forecourt, Vector3(0, 0.06, -7.0), _mat(Color(0.34, 0.38, 0.39), 0.92))
+    # Fine expansion joints and contrasting stone borders break the forecourt
+    # into believable large-format paving slabs.
+    var joint_mat := _mat(Color(0.20, 0.24, 0.26), 0.98)
+    for tile_x in range(1, 10):
+        var joint := BoxMesh.new()
+        joint.size = Vector3(0.018, 0.008, 4.95)
+        _part(hq, joint, Vector3(-7.0 + float(tile_x) * 1.4, 0.124, -7.0), joint_mat)
+    for tile_z in range(1, 4):
+        var joint := BoxMesh.new()
+        joint.size = Vector3(15.1, 0.008, 0.018)
+        _part(hq, joint, Vector3(0, 0.124, -9.1 + float(tile_z) * 1.4), joint_mat)
     for side in [-1.0, 1.0]:
         var planter := BoxMesh.new()
         planter.size = Vector3(1.0, 0.48, 4.4)
