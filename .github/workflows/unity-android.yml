@@ -1,0 +1,68 @@
+name: Unity Android Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'UnityProject/**'
+      - '.github/workflows/unity-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fiber-empire-unity-android
+  cancel-in-progress: false
+
+jobs:
+  unity-android:
+    name: Build Unity Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Unity license configuration
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error::Missing UNITY_LICENSE GitHub Actions secret. Configure a valid Unity license before requesting an Android build."
+            exit 1
+          fi
+
+      - name: Build Android APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityProject
+          unityVersion: 6000.0.38f1
+          targetPlatform: Android
+          buildsPath: build
+          buildName: FiberEmpire
+          androidAppBundle: false
+          allowDirtyBuild: false
+
+      - name: Verify APK output
+        run: |
+          APK="$(find build -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Unity build completed without producing an APK."
+            find build -maxdepth 4 -type f -print || true
+            exit 1
+          fi
+          mkdir -p release
+          cp "$APK" release/FiberEmpire-Unity.apk
+          test -s release/FiberEmpire-Unity.apk
+
+      - name: Upload Unity Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fiber-Empire-Unity-Android
+          path: release/FiberEmpire-Unity.apk
+          if-no-files-found: error
+          retention-days: 30
