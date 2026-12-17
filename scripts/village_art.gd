@@ -268,6 +268,24 @@ func _ftth_workstation(at: Vector3) -> void:
     _rounded_box(station, Vector3(1.58, 0.10, 0.72), Vector3(0, 2.02, -0.02), cabinet, 0.04)
     _rounded_box(station, Vector3(1.58, 0.10, 0.72), Vector3(0, 0.22, -0.02), cabinet, 0.04)
     _detail_box("Wnętrze szafy FTTH", Vector3(0, 1.12, 0.275), Vector3(1.30, 1.54, 0.025), Color(0.10, 0.14, 0.16), station)
+    # Recessed inner frame, gasket and side ventilation make the enclosure
+    # read as a manufactured outdoor telecom cabinet rather than a box frame.
+    var gasket := _mat(Color(0.018, 0.027, 0.032), 0.92, 0.02)
+    var inner_frame := _mat(Color(0.34, 0.40, 0.43), 0.42, 0.66)
+    for frame_x in [-0.665, 0.665]:
+        _detail_box("Profil ramy wewnetrznej", Vector3(frame_x, 1.12, 0.245), Vector3(0.035, 1.58, 0.055), inner_frame, station)
+    for frame_y in [0.34, 1.90]:
+        _detail_box("Profil ramy poziomej", Vector3(0, frame_y, 0.245), Vector3(1.34, 0.035, 0.055), inner_frame, station)
+    for side in [-1.0, 1.0]:
+        for vent_i in range(7):
+            var vent := BoxMesh.new()
+            vent.size = Vector3(0.018, 0.035, 0.42)
+            _part(station, vent, Vector3(side * 0.797, 0.62 + float(vent_i) * 0.105, 0.12), dark)
+        for bolt_y in [0.34, 1.90]:
+            _sphere(station, Vector3(side * 0.70, bolt_y, 0.242), 0.022, steel)
+    # Continuous dark seal follows the cabinet opening behind the door.
+    _detail_box("Uszczelka pionowa lewa", Vector3(-0.685, 1.12, 0.225), Vector3(0.025, 1.60, 0.035), gasket, station)
+    _detail_box("Uszczelka pionowa prawa", Vector3(0.685, 1.12, 0.225), Vector3(0.025, 1.60, 0.035), gasket, station)
 
     # Swing-open door with recessed panel, hinges, handle and warning plate.
     var door := Node3D.new()
@@ -291,6 +309,14 @@ func _ftth_workstation(at: Vector3) -> void:
     for tray in range(3):
         var y := 1.28 - float(tray) * 0.34
         _rounded_box(station, Vector3(1.12, 0.055, 0.48), Vector3(0, y, 0.02), _mat(Color(0.72, 0.75, 0.73), 0.78), 0.018)
+        # Raised retaining lips and hinge barrels define each removable splice tray.
+        var tray_edge := _mat(Color(0.46, 0.51, 0.53), 0.62, 0.34)
+        for edge_x in [-0.54, 0.54]:
+            _detail_box("Boczna prowadnica tacki", Vector3(edge_x, y + 0.045, 0.02), Vector3(0.025, 0.055, 0.43), tray_edge, station)
+        for hinge_x in [-0.43, 0.43]:
+            _cylinder(station, Vector3(hinge_x, y + 0.045, -0.205), 0.018, 0.10, steel)
+        for screw_x in [-0.49, 0.49]:
+            _sphere(station, Vector3(screw_x, y + 0.047, 0.225), 0.014, dark)
         _detail_box("Pokrywa tacki spawów", Vector3(0, y + 0.035, -0.02), Vector3(1.04, 0.018, 0.39), Color(0.28, 0.34, 0.36), station)
         for fibre in range(6):
             var colour: Color = [Color(0.08, 0.36, 0.95), Color(0.98, 0.55, 0.08), Color(0.12, 0.72, 0.28), Color(0.65, 0.20, 0.78), Color(0.90, 0.82, 0.58), Color(0.18, 0.72, 0.78)][fibre]
@@ -326,6 +352,19 @@ func _ftth_workstation(at: Vector3) -> void:
     for latch_x in [-0.42, 0.42]:
         _detail_box("Zatrzask walizki narzedziowej", Vector3(latch_x, 0.61, 0.89), Vector3(0.12, 0.08, 0.04), Color(0.62, 0.67, 0.69), station)
     # A small task lamp adds a warm pool of light on the open fibre cabinet.
+    # Compact articulated LED work light above the splice field.
+    var lamp_arm := CylinderMesh.new()
+    lamp_arm.top_radius = 0.018
+    lamp_arm.bottom_radius = 0.018
+    lamp_arm.height = 0.34
+    var arm_node := _part(station, lamp_arm, Vector3(0.52, 2.20, -0.36), steel)
+    arm_node.rotation.z = -0.34
+    _rounded_box(station, Vector3(0.34, 0.075, 0.13), Vector3(0.60, 2.36, -0.36), blue, 0.035)
+    var lamp_diffuser := _mat(Color(0.72, 0.88, 1.0), 0.24, 0.0)
+    lamp_diffuser.emission_enabled = true
+    lamp_diffuser.emission = Color(0.34, 0.68, 1.0)
+    lamp_diffuser.emission_energy_multiplier = 1.8
+    _detail_box("Dyfuzor lampy LED", Vector3(0.60, 2.315, -0.36), Vector3(0.27, 0.018, 0.085), lamp_diffuser, station)
     var task_light := OmniLight3D.new()
     task_light.position = Vector3(0, 2.35, -0.45)
     task_light.light_color = Color(0.42, 0.72, 1.0)
