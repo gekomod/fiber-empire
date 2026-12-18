@@ -18,10 +18,13 @@ concurrency:
 jobs:
   unity-android:
     name: Build Unity Android APK
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          clean: true
 
       - name: Check Unity license configuration
         id: license
@@ -35,15 +38,23 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Show runner disk space
+      # Unity Builder runs in its own container. Remove large host-only SDKs
+      # to make room for the Unity image and Android build output.
+      - name: Free runner disk space
         if: steps.license.outputs.ready == 'true'
         run: |
-          echo "Runner:"
-          uname -a
-          echo "Disk space:"
-          df -h
-          echo "Docker:"
-          docker --version || true
+          echo "Disk before cleanup:"
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
+          sudo apt-get clean
+          docker system df || true
+          echo "Disk after cleanup:"
+          df -h /
+          AVAILABLE_KB=$(df -Pk / | awk 'NR==2 {print $4}')
+          if [ "$AVAILABLE_KB" -lt 8000000 ]; then
+            echo "::error::Less than 8 GB of free disk space remains on the GitHub-hosted runner."
+            exit 1
+          fi
 
       - name: Build Android APK
         if: steps.license.outputs.ready == 'true'
@@ -72,6 +83,7 @@ jobs:
           mkdir -p release
           cp "$APK" release/FiberEmpire-Unity.apk
           test -s release/FiberEmpire-Unity.apk
+          ls -lh release/FiberEmpire-Unity.apk
 
       - name: Upload Unity Android APK
         if: steps.license.outputs.ready == 'true'
