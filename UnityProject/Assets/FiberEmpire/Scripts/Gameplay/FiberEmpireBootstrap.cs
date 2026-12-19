@@ -101,6 +101,26 @@ namespace FiberEmpire.Gameplay
             Make(PrimitiveType.Cylinder,"Tower antenna mast",p+Vector3.up*14.2f,new Vector3(.13f,1.9f,.13f),white);
             for(int i=0;i<3;i++)Make(PrimitiveType.Cube,"Sector antenna",p+new Vector3(0,10f+i*1.05f,0),new Vector3(.3f,1.1f,.16f),white);
         }
+        private void BuildFiberLines()
+        {
+            // Sagging aerial fiber spans along the roadside poles.
+            for(int z=2;z<103;z+=20)
+            {
+                var cableObject=new GameObject("Aerial fiber optic cable");
+                var cable=cableObject.AddComponent<LineRenderer>();
+                cable.positionCount=9; cable.useWorldSpace=true;
+                cable.startWidth=.045f; cable.endWidth=.035f;
+                cable.numCapVertices=3; cable.numCornerVertices=2;
+                cable.sharedMaterial=fiber;
+                for(int i=0;i<9;i++)
+                {
+                    float t=i/8f;
+                    float x=-6.2f;
+                    float y=9.4f-Mathf.Sin(t*Mathf.PI)*.72f;
+                    cable.SetPosition(i,new Vector3(x,y,z+t*20f));
+                }
+            }
+        }
         private void House(Vector3 p,Vector3 s,Material wall)
         {
             Make(PrimitiveType.Cube,"Polish village house",p+Vector3.up*s.y/2,s,wall);
