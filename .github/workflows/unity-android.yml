@@ -72,7 +72,7 @@ jobs:
             test -s "$f"
             test "$(head -c 4 "$f")" = "glTF"
           done
-          ls -lh UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/FTTHCabinet,infrastructure/TelecomTower}.glb
+          ls -lh UnityProject/Assets/StreamingAssets/Models/vehicles/ServiceTruck.glb UnityProject/Assets/StreamingAssets/Models/props/Streetlight.glb
 
       - name: Build Android APK
         if: steps.license.outputs.ready == 'true'
