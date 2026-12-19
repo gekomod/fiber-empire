@@ -43,6 +43,7 @@ namespace FiberEmpire.Gameplay
             van=Mat(new Color(.13f,.18f,.22f)); white=Mat(new Color(.84f,.87f,.84f));
             leaves=Mat(new Color(.12f,.29f,.16f)); wood=Mat(new Color(.31f,.19f,.11f));
             glass=Mat(new Color(.07f,.15f,.20f),.25f);
+            LoadProgress();
             BuildWorld(); BuildPlayer(); BuildCamera();
             player.enabled = false;
             Notify("Witaj w FiberNet — rozpocznij nową grę.",5);
@@ -229,7 +230,25 @@ namespace FiberEmpire.Gameplay
             GUI.matrix=Matrix4x4.identity;
         }
         private void Step(float x,float z){if(!started || !player)return;var d=Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z);player.Move(d.normalized*4.2f*Time.deltaTime*2.5f);if(d.sqrMagnitude>.01f)player.transform.rotation=Quaternion.LookRotation(d);}
-        private void Contract(){if(jobs>=12){Notify("Wszystkie dzisiejsze zlecenia wykonane.");return;}jobs++;subscribers++;money+=450;Notify("Przyłącze FTTH aktywowane!  +450 PLN",4);}
+        private void Contract()
+        {
+            if(jobs>=12){Notify("Wszystkie dzisiejsze zlecenia wykonane.");return;}
+            jobs++; subscribers++; money+=450; SaveProgress();
+            Notify("Przyłącze FTTH aktywowane!  +450 PLN",4);
+        }
+        private void LoadProgress()
+        {
+            money=PlayerPrefs.GetInt("fe_money",25000);
+            subscribers=PlayerPrefs.GetInt("fe_subscribers",128);
+            jobs=PlayerPrefs.GetInt("fe_jobs",0);
+        }
+        private void SaveProgress()
+        {
+            PlayerPrefs.SetInt("fe_money",money);
+            PlayerPrefs.SetInt("fe_subscribers",subscribers);
+            PlayerPrefs.SetInt("fe_jobs",jobs);
+            PlayerPrefs.Save();
+        }
         private void OnDestroy(){foreach(var m in mats)if(m)Destroy(m);}
     }
 }
