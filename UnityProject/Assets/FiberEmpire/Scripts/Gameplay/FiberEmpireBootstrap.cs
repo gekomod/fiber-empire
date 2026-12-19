@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace FiberEmpire.Gameplay
 {
@@ -63,9 +66,26 @@ namespace FiberEmpire.Gameplay
             for(int z=4;z<=84;z+=20) Pole(new Vector3(-5.8f,0,z));
             Cabinet(new Vector3(5.7f,0,14)); Cabinet(new Vector3(5.7f,0,54));
             Office(); Van(new Vector3(3.1f,0,1.5f),180); Van(new Vector3(18,0,39),90);
+            BuildFiberLines();
             var sun=new GameObject("Late afternoon sun").AddComponent<Light>();
             sun.type=LightType.Directional; sun.color=new Color(1,.79f,.58f); sun.intensity=1.35f;
             sun.transform.rotation=Quaternion.Euler(38,-32,0); sun.shadows=LightShadows.Soft;
+        }
+        private void BuildFiberLines()
+        {
+            for (int z=4; z<84; z+=20)
+            {
+                var lineObject = new GameObject("Aerial fiber optic cable");
+                var line = lineObject.AddComponent<LineRenderer>();
+                line.positionCount = 9; line.useWorldSpace = true;
+                line.startWidth = 0.045f; line.endWidth = 0.035f;
+                line.material = fiber; line.numCapVertices = 3; line.numCornerVertices = 2;
+                for (int i=0; i<9; i++)
+                {
+                    float t=i/8f;
+                    line.SetPosition(i,new Vector3(-5.8f,9.55f-Mathf.Sin(t*Mathf.PI)*0.75f,z+t*20f));
+                }
+            }
         }
         private void House(Vector3 p,Vector3 s,Material wall)
         {
@@ -144,16 +164,25 @@ namespace FiberEmpire.Gameplay
         private void Update()
         {
             if(!player || !started)return;
-            if (Input.touchCount > 0)
-            {
-                var touch = Input.GetTouch(0);
-                if (touch.phase == TouchPhase.Moved && touch.position.x > Screen.width * 0.35f)
-                    yaw += touch.deltaPosition.x * 0.18f;
-            }
             float h=0f,v=0f;
-            // Keyboard/gamepad input is optional; the on-screen controls work on Android.
+#if ENABLE_INPUT_SYSTEM
+            var screen = Touchscreen.current;
+            if (screen != null && screen.primaryTouch.press.isPressed)
+            {
+                var touchPosition = screen.primaryTouch.position.ReadValue();
+                var delta = screen.primaryTouch.delta.ReadValue();
+                if (touchPosition.x > Screen.width * 0.35f) yaw += delta.x * 0.18f;
+            }
+            var keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                h = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
+                v = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
+            }
+#else
             try { h=Input.GetAxisRaw("Horizontal"); v=Input.GetAxisRaw("Vertical"); }
             catch (System.InvalidOperationException) { }
+#endif
             var move=Quaternion.Euler(0,yaw,0)*new Vector3(h,0,v);if(move.sqrMagnitude>1)move.Normalize();
             player.Move((move*4.2f+Vector3.down*2f)*Time.deltaTime);
             if(move.sqrMagnitude>.02f)player.transform.rotation=Quaternion.Slerp(player.transform.rotation,Quaternion.LookRotation(move),Time.deltaTime*10);
