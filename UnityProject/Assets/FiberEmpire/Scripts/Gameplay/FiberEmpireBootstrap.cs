@@ -27,6 +27,9 @@ namespace FiberEmpire.Gameplay
         private Text missionText, balanceText, subscriberText, noticeText;
         private Button actionButton;
         private RectTransform leftStick;
+        private VirtualJoystick movementJoystick;
+        private bool cameraDragging;
+        private Vector2 lastCameraPointer;
         private Material Mat(Color c, float metal = 0f)
         {
             // The material is a serialized Resources asset, so Unity keeps its shader in Android builds.
@@ -309,12 +312,17 @@ namespace FiberEmpire.Gameplay
             if(!player || !started)return;
             float h=0f,v=0f;
 #if ENABLE_INPUT_SYSTEM
+            if (movementJoystick != null)
+            {
+                h = movementJoystick.Value.x;
+                v = movementJoystick.Value.y;
+            }
             var screen = Touchscreen.current;
             if (screen != null && screen.primaryTouch.press.isPressed)
             {
                 var touchPosition = screen.primaryTouch.position.ReadValue();
                 var delta = screen.primaryTouch.delta.ReadValue();
-                if (touchPosition.x > Screen.width * 0.35f) yaw += delta.x * 0.18f;
+                if (touchPosition.x > Screen.width * 0.42f) yaw += delta.x * 0.16f;
             }
             var keyboard = Keyboard.current;
             if (keyboard != null)
@@ -357,11 +365,15 @@ namespace FiberEmpire.Gameplay
             var mission=Panel("Current contract",gameHud.transform,new Color(.025f,.055f,.09f,.92f),new Vector2(.39f,.87f),new Vector2(.68f,.985f),Vector2.zero,Vector2.zero);
             Label(mission.transform,"AKTUALNE ZLECENIE",15,FontStyle.Normal,TextAnchor.MiddleCenter,new Vector2(.05f,.52f),new Vector2(.95f,.9f));
             missionText=Label(mission.transform,MissionLabel(),25,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(.04f,.08f),new Vector2(.96f,.56f));
-            var controls=Panel("Movement controls",gameHud.transform,new Color(.025f,.055f,.09f,.88f),new Vector2(.012f,.025f),new Vector2(.16f,.19f),Vector2.zero,Vector2.zero);
-            MakeMenuButton(controls.transform,"▲",new Vector2(.34f,.52f),new Vector2(.66f,.94f),()=>Step(0,1));
-            MakeMenuButton(controls.transform,"◀",new Vector2(.02f,.05f),new Vector2(.34f,.48f),()=>Step(-1,0));
-            MakeMenuButton(controls.transform,"▼",new Vector2(.34f,.05f),new Vector2(.66f,.48f),()=>Step(0,-1));
-            MakeMenuButton(controls.transform,"▶",new Vector2(.66f,.05f),new Vector2(.98f,.48f),()=>Step(1,0));
+            var controls=Panel("Movement joystick area",gameHud.transform,new Color(0,0,0,0),new Vector2(.025f,.035f),new Vector2(.22f,.34f),Vector2.zero,Vector2.zero);
+            var baseGo=Panel("Virtual joystick base",controls.transform,new Color(.015f,.035f,.055f,.58f),Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+            var baseImage=baseGo.GetComponent<Image>();
+            baseImage.sprite=Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");
+            baseImage.type=Image.Type.Sliced;
+            var knob=Panel("Virtual joystick thumb",baseGo.transform,new Color(.18f,.55f,.78f,.92f),new Vector2(.31f,.31f),new Vector2(.69f,.69f),Vector2.zero,Vector2.zero);
+            knob.GetComponent<Image>().sprite=Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
+            movementJoystick=baseGo.AddComponent<VirtualJoystick>();
+            movementJoystick.Initialize(baseGo.GetComponent<RectTransform>(),knob.GetComponent<RectTransform>());
             var task=Panel("Installation action",gameHud.transform,new Color(.025f,.055f,.09f,.9f),new Vector2(.84f,.025f),new Vector2(.988f,.19f),Vector2.zero,Vector2.zero);
             Label(task.transform,"ETAP INSTALACJI",15,FontStyle.Normal,TextAnchor.MiddleCenter,new Vector2(.04f,.55f),new Vector2(.96f,.92f));
             actionButton=MakeMenuButton(task.transform,"WYKONAJ ETAP",new Vector2(.05f,.08f),new Vector2(.95f,.55f),Contract);
@@ -428,5 +440,39 @@ namespace FiberEmpire.Gameplay
             PlayerPrefs.Save();
         }
         private void OnDestroy(){foreach(var m in mats)if(m)Destroy(m);}
+    }
+
+    public sealed class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+    {
+        private RectTransform area;
+        private RectTransform knob;
+        private Canvas canvas;
+        private float radius = 72f;
+        public Vector2 Value { get; private set; }
+
+        public void Initialize(RectTransform joystickArea, RectTransform thumb)
+        {
+            area = joystickArea;
+            knob = thumb;
+            canvas = GetComponentInParent<Canvas>();
+            radius = Mathf.Min(area.rect.width, area.rect.height) * 0.32f;
+        }
+
+        public void OnPointerDown(PointerEventData eventData) { OnDrag(eventData); }
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (area == null || knob == null) return;
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(area, eventData.position,
+                canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null, out local)) return;
+            Vector2 clamped = Vector2.ClampMagnitude(local, radius);
+            Value = clamped / Mathf.Max(1f, radius);
+            knob.anchoredPosition = clamped;
+        }
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            Value = Vector2.zero;
+            if (knob != null) knob.anchoredPosition = Vector2.zero;
+        }
     }
 }
