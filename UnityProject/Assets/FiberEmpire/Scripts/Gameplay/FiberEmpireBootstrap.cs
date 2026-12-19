@@ -162,13 +162,10 @@ namespace FiberEmpire.Gameplay
             RenderSettings.ambientLight = new Color(.68f,.70f,.72f);
             RenderSettings.fog = false; RenderSettings.fogColor = new Color(.70f,.66f,.59f);
             RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 95; RenderSettings.fogEndDistance = 260;
-            var ground=Make(PrimitiveType.Cube,"Village ground",new Vector3(0,-1.2f,35),new Vector3(240,2,240),grass);
+            BuildTerrain();
             House(new Vector3(-9,0,3),new Vector3(8,4.5f,7),plaster);
             House(new Vector3(10,0,12),new Vector3(9,4.8f,8),white);
             Van(new Vector3(-1,0,-1),180);
-            ground.layer=0;
-            var terrainPatch=Make(PrimitiveType.Cube,"Visible grass verge",new Vector3(0,-.12f,34),new Vector3(180,.18f,190),grass);
-            terrainPatch.layer=0;
             BuildRoad();
             House(new Vector3(-16,0,14),new Vector3(11,5.5f,10),plaster);
             House(new Vector3(16,0,31),new Vector3(12,5.8f,11),white);
@@ -184,6 +181,47 @@ namespace FiberEmpire.Gameplay
             sun.type=LightType.Directional; sun.color=new Color(1f,.76f,.55f); sun.intensity=1.8f; sun.enabled=true;
             sun.transform.rotation=Quaternion.Euler(28,-34,0); sun.shadows=LightShadows.Soft;
         }
+        private void BuildTerrain()
+        {
+            // A continuous rolling terrain mesh replaces the giant flat cube.
+            const int cells = 100;
+            const float step = 2.8f;
+            var mesh = new Mesh();
+            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            var vertices = new Vector3[(cells + 1) * (cells + 1)];
+            var uv = new Vector2[vertices.Length];
+            var colors = new Color[vertices.Length];
+            int[] triangles = new int[cells * cells * 6];
+            for (int z = 0; z <= cells; z++)
+            for (int x = 0; x <= cells; x++)
+            {
+                float wx = (x - cells * .5f) * step;
+                float wz = (z - cells * .5f) * step + 35f;
+                float broad = Mathf.PerlinNoise((wx + 310f) * .018f, (wz + 170f) * .018f);
+                float detail = Mathf.PerlinNoise((wx + 80f) * .075f, (wz + 90f) * .075f);
+                float roadDistance = Mathf.Abs(wx - Mathf.Sin(wz * .018f) * 2.1f);
+                float height = (broad - .5f) * 2.1f + (detail - .5f) * .24f;
+                height += Mathf.Clamp01((roadDistance - 7f) * .12f) * .24f;
+                int index = z * (cells + 1) + x;
+                vertices[index] = new Vector3(wx, height - .12f, wz);
+                uv[index] = new Vector2(x / 8f, z / 8f);
+                float variation = .88f + detail * .22f;
+                colors[index] = new Color(variation, variation * (.96f + broad * .05f), variation * .82f, 1f);
+                if (x < cells && z < cells)
+                {
+                    int t = (z * cells + x) * 6;
+                    triangles[t] = index; triangles[t + 1] = index + cells + 1; triangles[t + 2] = index + 1;
+                    triangles[t + 3] = index + 1; triangles[t + 4] = index + cells + 1; triangles[t + 5] = index + cells + 2;
+                }
+            }
+            mesh.vertices = vertices; mesh.uv = uv; mesh.colors = colors; mesh.triangles = triangles;
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var terrain = new GameObject("Rolling Polish countryside terrain");
+            terrain.AddComponent<MeshFilter>().sharedMesh = mesh;
+            terrain.AddComponent<MeshRenderer>().sharedMaterial = grass;
+            terrain.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
         private void BuildRoad()
         {
             var road = new GameObject("Main village asphalt road");
