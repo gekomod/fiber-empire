@@ -57,6 +57,21 @@ jobs:
             exit 1
           fi
 
+      - name: Download licensed 3D environment assets
+        run: |
+          set -euo pipefail
+          mkdir -p UnityProject/Assets/StreamingAssets/Models/vehicles
+          mkdir -p UnityProject/Assets/StreamingAssets/Models/props
+          mkdir -p UnityProject/Assets/StreamingAssets/Models/infrastructure
+          curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/8b75dc4e6ebf3e7ace1ef0e9080c6bdcde95acda4de5c10605bcc14c10809d8c' -o UnityProject/Assets/StreamingAssets/Models/vehicles/ServiceTruck.glb
+          curl -fL --retry 3 'https://www.innerscene.com/api/library/street-fibre-cabinet-green-box-71ef8919/download' -o UnityProject/Assets/StreamingAssets/Models/props/FTTHCabinet.glb
+          curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/296f8c04c1adb27592c4b67d67253dcd2e642423bb71e13347dbb5734fb6080f' -o UnityProject/Assets/StreamingAssets/Models/infrastructure/TelecomTower.glb
+          for f in UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/FTTHCabinet,infrastructure/TelecomTower}.glb; do
+            test -s "$f"
+            test "$(head -c 4 "$f")" = "glTF"
+          done
+          ls -lh UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/FTTHCabinet,infrastructure/TelecomTower}.glb
+
       - name: Build Android APK
         if: steps.license.outputs.ready == 'true'
         uses: game-ci/unity-builder@v4
