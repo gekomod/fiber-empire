@@ -63,13 +63,12 @@ jobs:
           mkdir -p UnityProject/Assets/StreamingAssets/Models/vehicles
           mkdir -p UnityProject/Assets/StreamingAssets/Models/props
           mkdir -p UnityProject/Assets/StreamingAssets/Models/infrastructure
+          cp UnityProject/Assets/FiberEmpire/Art/Models/props/Streetlight.glb UnityProject/Assets/StreamingAssets/Models/props/Streetlight.glb
           curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/c84328c69e23540cc8821f44fba8da12a90570484d992736dbd5d259fdf574e6' -o UnityProject/Assets/StreamingAssets/Models/characters/Worker.glb
           test -s UnityProject/Assets/StreamingAssets/Models/characters/Worker.glb
           test "$(head -c 4 UnityProject/Assets/StreamingAssets/Models/characters/Worker.glb)" = "glTF"
           curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/8b75dc4e6ebf3e7ace1ef0e9080c6bdcde95acda4de5c10605bcc14c10809d8c' -o UnityProject/Assets/StreamingAssets/Models/vehicles/ServiceTruck.glb
-          curl -fL --retry 3 'https://www.innerscene.com/api/library/street-fibre-cabinet-green-box-71ef8919/download' -o UnityProject/Assets/StreamingAssets/Models/props/FTTHCabinet.glb
-          curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/296f8c04c1adb27592c4b67d67253dcd2e642423bb71e13347dbb5734fb6080f' -o UnityProject/Assets/StreamingAssets/Models/infrastructure/TelecomTower.glb
-          for f in UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/FTTHCabinet,infrastructure/TelecomTower}.glb; do
+          for f in UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/Streetlight}.glb; do
             test -s "$f"
             test "$(head -c 4 "$f")" = "glTF"
           done
