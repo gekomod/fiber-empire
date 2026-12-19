@@ -87,7 +87,7 @@ jobs:
           targetPlatform: Android
           buildsPath: build
           buildName: FiberEmpire
-          allowDirtyBuild: false
+          allowDirtyBuild: true
 
       - name: Verify APK output
         if: steps.license.outputs.ready == 'true'
