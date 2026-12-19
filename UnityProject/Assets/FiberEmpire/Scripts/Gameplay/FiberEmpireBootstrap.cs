@@ -11,6 +11,7 @@ namespace FiberEmpire.Gameplay
     public sealed class FiberEmpireBootstrap : MonoBehaviour
     {
         private readonly List<Material> mats = new List<Material>();
+        private Material runtimeTemplate;
         private CharacterController player;
         private Transform cam;
         private float yaw, pitch = 14f;
@@ -27,19 +28,15 @@ namespace FiberEmpire.Gameplay
         private RectTransform leftStick;
         private Material Mat(Color c, float metal = 0f)
         {
-            // Android may strip Standard/URP shaders when no serialized material references them.
-            // UI/Default is retained because this project uses Unity UGUI; it is a safe runtime fallback.
-            var sh = Shader.Find("Standard");
-            if (sh == null) sh = Shader.Find("Unlit/Color");
-            if (sh == null) sh = Shader.Find("Universal Render Pipeline/Lit");
-            if (sh == null) sh = Shader.Find("UI/Default");
-            if (sh == null) sh = Shader.Find("Sprites/Default");
-            if (sh == null)
+            // The material is a serialized Resources asset, so Unity keeps its shader in Android builds.
+            if (runtimeTemplate == null)
+                runtimeTemplate = Resources.Load<Material>("FiberEmpireRuntime");
+            if (runtimeTemplate == null || runtimeTemplate.shader == null)
             {
-                Debug.LogError("Fiber Empire: no compatible runtime shader found; world generation stopped.");
-                throw new System.InvalidOperationException("No compatible shader is included in this Android build.");
+                Debug.LogError("Fiber Empire: Resources/FiberEmpireRuntime.mat is missing or has no shader.");
+                throw new System.InvalidOperationException("Fiber Empire runtime material is unavailable.");
             }
-            var m = new Material(sh);
+            var m = new Material(runtimeTemplate);
             var tex = new Texture2D(96,96,TextureFormat.RGBA32,false);
             tex.wrapMode = TextureWrapMode.Repeat; tex.filterMode = FilterMode.Bilinear;
             float seed = Mathf.Abs(c.r*173f+c.g*317f+c.b*521f);
@@ -51,10 +48,8 @@ namespace FiberEmpire.Gameplay
                 tex.SetPixel(x,y,new Color(Mathf.Clamp01(c.r*shade),Mathf.Clamp01(c.g*shade),Mathf.Clamp01(c.b*shade),1));
             }
             tex.Apply(false,true);
-            if(m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap",tex);
             if(m.HasProperty("_MainTex")) m.SetTexture("_MainTex",tex);
-            if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
-            else m.color=Color.white;
+            if(m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
             if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",metal);
             if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",metal>.4f?.55f:.18f);
             mats.Add(m); return m;
