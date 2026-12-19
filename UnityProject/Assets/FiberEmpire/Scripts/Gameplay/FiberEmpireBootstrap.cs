@@ -12,7 +12,7 @@ namespace FiberEmpire.Gameplay
         private CharacterController player;
         private Transform cam;
         private float yaw, pitch = 14f;
-        private int money = 25000, subscribers = 128, jobs;
+        private int money = 25000, subscribers = 128, jobs, missionStage;
         private bool started;
         private bool showSettings;
         private string notice = "Witaj w FiberNet — odbierz pierwsze zlecenie.";
@@ -21,9 +21,23 @@ namespace FiberEmpire.Gameplay
         private Material Mat(Color c, float metal = 0f)
         {
             var sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var m = new Material(sh); m.color = c;
+            var m = new Material(sh);
+            var tex = new Texture2D(96,96,TextureFormat.RGBA32,false);
+            tex.wrapMode = TextureWrapMode.Repeat; tex.filterMode = FilterMode.Bilinear;
+            float seed = Mathf.Abs(c.r*173f+c.g*317f+c.b*521f);
+            for(int y=0;y<96;y++) for(int x=0;x<96;x++)
+            {
+                float n=Mathf.PerlinNoise((x+seed)*.075f,(y+seed)*.075f);
+                float grain=Mathf.PerlinNoise((x+seed)*.31f,(y+seed)*.31f);
+                float shade=.82f+n*.22f+grain*.05f;
+                tex.SetPixel(x,y,new Color(Mathf.Clamp01(c.r*shade),Mathf.Clamp01(c.g*shade),Mathf.Clamp01(c.b*shade),1));
+            }
+            tex.Apply(false,true);
+            if(m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap",tex);
+            if(m.HasProperty("_MainTex")) m.SetTexture("_MainTex",tex);
+            m.color=Color.white;
             if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",metal);
-            if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",0.3f);
+            if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",metal>.4f?.55f:.18f);
             mats.Add(m); return m;
         }
         private GameObject Make(PrimitiveType t,string n,Vector3 p,Vector3 s,Material m,Transform parent=null)
@@ -35,7 +49,7 @@ namespace FiberEmpire.Gameplay
         private Material grass, asphalt, plaster, roof, blue, metal, yellow, fiber, van, white, leaves, wood, glass;
         private void Start()
         {
-            Application.targetFrameRate=60; Screen.sleepTimeout=SleepTimeout.NeverSleep;
+            Application.targetFrameRate=60; Screen.sleepTimeout=SleepTimeout.NeverSleep; Screen.orientation=ScreenOrientation.LandscapeLeft;
             grass=Mat(new Color(.20f,.34f,.19f)); asphalt=Mat(new Color(.12f,.14f,.16f));
             plaster=Mat(new Color(.78f,.69f,.56f)); roof=Mat(new Color(.48f,.18f,.14f));
             blue=Mat(new Color(.13f,.29f,.43f)); metal=Mat(new Color(.08f,.11f,.14f),.65f);
@@ -50,48 +64,48 @@ namespace FiberEmpire.Gameplay
         }
         private void BuildWorld()
         {
-            RenderSettings.ambientLight=new Color(.58f,.58f,.62f);
-            RenderSettings.fog=true; RenderSettings.fogColor=new Color(.68f,.62f,.53f);
-            RenderSettings.fogMode=FogMode.Linear; RenderSettings.fogStartDistance=65; RenderSettings.fogEndDistance=190;
-            Make(PrimitiveType.Cube,"Rural terrain",new Vector3(0,-.7f,30),new Vector3(180,1.3f,190),grass);
-            Make(PrimitiveType.Cube,"Village asphalt road",new Vector3(0,-.02f,25),new Vector3(8,.12f,150),asphalt);
-            Make(PrimitiveType.Cube,"Road shoulder left",new Vector3(-4.3f,-.04f,25),new Vector3(.65f,.15f,150),plaster);
-            Make(PrimitiveType.Cube,"Road shoulder right",new Vector3(4.3f,-.04f,25),new Vector3(.65f,.15f,150),plaster);
-            for(int z=-40;z<100;z+=12) Make(PrimitiveType.Cube,"Road marking",new Vector3(0,.05f,z),new Vector3(.13f,.025f,5),yellow);
-            House(new Vector3(-13,0,9),new Vector3(10,5,9),plaster);
-            House(new Vector3(14,0,27),new Vector3(11,5.6f,10),white);
-            House(new Vector3(-16,0,48),new Vector3(12,5.3f,10),plaster);
-            House(new Vector3(15,0,69),new Vector3(10,5,9),white);
-            House(new Vector3(-13,0,88),new Vector3(10,5.5f,10),plaster);
-            for(int z=-28;z<105;z+=13){Tree(new Vector3(-7.3f,0,z+2));Tree(new Vector3(7.5f,0,z-4));}
-            for(int z=4;z<=84;z+=20) Pole(new Vector3(-5.8f,0,z));
-            Cabinet(new Vector3(5.7f,0,14)); Cabinet(new Vector3(5.7f,0,54));
-            Office(); Van(new Vector3(3.1f,0,1.5f),180); Van(new Vector3(18,0,39),90);
-            BuildFiberLines();
-            var sun=new GameObject("Late afternoon sun").AddComponent<Light>();
-            sun.type=LightType.Directional; sun.color=new Color(1,.79f,.58f); sun.intensity=1.35f;
-            sun.transform.rotation=Quaternion.Euler(38,-32,0); sun.shadows=LightShadows.Soft;
+            RenderSettings.ambientLight = new Color(.68f,.70f,.72f);
+            RenderSettings.fog = true; RenderSettings.fogColor = new Color(.70f,.66f,.59f);
+            RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 95; RenderSettings.fogEndDistance = 260;
+            Make(PrimitiveType.Cube,"Village ground",new Vector3(0,-1.2f,35),new Vector3(240,2,240),grass);
+            BuildRoad();
+            House(new Vector3(-16,0,14),new Vector3(11,5.5f,10),plaster);
+            House(new Vector3(16,0,31),new Vector3(12,5.8f,11),white);
+            House(new Vector3(-19,0,58),new Vector3(13,5.8f,11),plaster);
+            House(new Vector3(18,0,82),new Vector3(11,5.4f,10),white);
+            House(new Vector3(39,0,106),new Vector3(13,5.7f,11),plaster);
+            for(int z=-28;z<125;z+=13){Tree(new Vector3(-8.2f,0,z));Tree(new Vector3(8.4f,0,z+5));}
+            for(int z=2;z<=102;z+=20) Pole(new Vector3(-6.2f,0,z));
+            Cabinet(new Vector3(6.2f,0,17)); Cabinet(new Vector3(6.2f,0,57));
+            Office(); Van(new Vector3(3.2f,0,1.8f),180); Van(new Vector3(22,0,42),90);
+            TelecomTower(new Vector3(53,0,78)); BuildFiberLines();
+            var sun = new GameObject("Fiber Empire sunset sun").AddComponent<Light>();
+            sun.type=LightType.Directional; sun.color=new Color(1f,.76f,.55f); sun.intensity=1.45f;
+            sun.transform.rotation=Quaternion.Euler(28,-34,0); sun.shadows=LightShadows.Soft;
         }
-        private void BuildFiberLines()
+        private void BuildRoad()
         {
-            for (int z=4; z<84; z+=20)
-            {
-                var lineObject = new GameObject("Aerial fiber optic cable");
-                var line = lineObject.AddComponent<LineRenderer>();
-                line.positionCount = 9; line.useWorldSpace = true;
-                line.startWidth = 0.045f; line.endWidth = 0.035f;
-                line.material = fiber; line.numCapVertices = 3; line.numCornerVertices = 2;
-                for (int i=0; i<9; i++)
-                {
-                    float t=i/8f;
-                    line.SetPosition(i,new Vector3(-5.8f,9.55f-Mathf.Sin(t*Mathf.PI)*0.75f,z+t*20f));
-                }
-            }
+            var road = new GameObject("Main village asphalt road");
+            var mesh = new Mesh();
+            var vertices = new Vector3[42]; var uv = new Vector2[42]; var triangles = new int[120];
+            for(int i=0;i<21;i++){float z=-45+i*9f;float bend=Mathf.Sin(z*.018f)*2.1f;vertices[i*2]=new Vector3(bend-4.1f,.015f,z);vertices[i*2+1]=new Vector3(bend+4.1f,.015f,z);uv[i*2]=new Vector2(0,i);uv[i*2+1]=new Vector2(1,i);}
+            int t=0;for(int i=0;i<20;i++){int a=i*2;triangles[t++]=a;triangles[t++]=a+2;triangles[t++]=a+1;triangles[t++]=a+1;triangles[t++]=a+2;triangles[t++]=a+3;}
+            mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;mesh.RecalculateNormals();
+            road.AddComponent<MeshFilter>().sharedMesh=mesh;road.AddComponent<MeshRenderer>().sharedMaterial=asphalt;
+            for(int z=-40;z<140;z+=12) Make(PrimitiveType.Cube,"Road center marking",new Vector3(Mathf.Sin(z*.018f)*2.1f,.045f,z),new Vector3(.13f,.025f,5.2f),yellow);
+            for(int side=-1;side<=1;side+=2) for(int z=-40;z<140;z+=18) Make(PrimitiveType.Cube,"Roadside reflector",new Vector3(Mathf.Sin(z*.018f)*2.1f+side*4.55f,.25f,z),new Vector3(.12f,.5f,.12f),white);
+        }
+        private void TelecomTower(Vector3 p)
+        {
+            for(int y=0;y<6;y++){float h=y*2.15f;Make(PrimitiveType.Cylinder,"Tower leg",p+Vector3.up*(h+1.1f),new Vector3(.09f,1.12f,.09f),metal);if(y<5){Make(PrimitiveType.Cube,"Tower cross brace",p+Vector3.up*(h+2.15f),new Vector3(2.4f,.065f,.065f),metal);var diag=Make(PrimitiveType.Cube,"Tower diagonal",p+Vector3.up*(h+1.05f),new Vector3(2.2f,.055f,.055f),fiber);diag.transform.rotation=Quaternion.Euler(0,0,38);}}
+            Make(PrimitiveType.Cylinder,"Tower antenna mast",p+Vector3.up*14.2f,new Vector3(.13f,1.9f,.13f),white);
+            for(int i=0;i<3;i++)Make(PrimitiveType.Cube,"Sector antenna",p+new Vector3(0,10f+i*1.05f,0),new Vector3(.3f,1.1f,.16f),white);
         }
         private void House(Vector3 p,Vector3 s,Material wall)
         {
             Make(PrimitiveType.Cube,"Polish village house",p+Vector3.up*s.y/2,s,wall);
-            Make(PrimitiveType.Cube,"Red pitched roof",p+Vector3.up*(s.y+1),new Vector3(s.x+1,.4f,s.z+1),roof);
+            var roofL=Make(PrimitiveType.Cube,"Pitched roof left",p+Vector3.up*(s.y+.82f)+Vector3.left*(s.x*.23f),new Vector3(s.x*.58f,.34f,s.z+1),roof); roofL.transform.rotation=Quaternion.Euler(0,0,-25);
+            var roofR=Make(PrimitiveType.Cube,"Pitched roof right",p+Vector3.up*(s.y+.82f)+Vector3.right*(s.x*.23f),new Vector3(s.x*.58f,.34f,s.z+1),roof); roofR.transform.rotation=Quaternion.Euler(0,0,25);
             Make(PrimitiveType.Cube,"Front door",p+new Vector3(0,1.05f,-s.z/2-.06f),new Vector3(1,2.1f,.12f),wood);
             for(int side=-1;side<=1;side+=2)
             {
@@ -142,23 +156,36 @@ namespace FiberEmpire.Gameplay
         }
         private void BuildPlayer()
         {
-            var go=new GameObject("Technician Player");go.transform.position=new Vector3(0,0,-4);
-            player=go.AddComponent<CharacterController>();player.height=1.85f;player.radius=.36f;player.center=new Vector3(0,.93f,0);
-            Make(PrimitiveType.Capsule,"Technician blue uniform",go.transform.position+Vector3.up*.95f,new Vector3(.72f,.9f,.48f),fiber,go.transform);
-            Make(PrimitiveType.Sphere,"Technician head",go.transform.position+Vector3.up*1.78f,new Vector3(.42f,.46f,.42f),white,go.transform);
-            Make(PrimitiveType.Cylinder,"Safety helmet",go.transform.position+Vector3.up*2.02f,new Vector3(.52f,.13f,.52f),yellow,go.transform);
-            Make(PrimitiveType.Cube,"Tool belt",go.transform.position+Vector3.up*.72f,new Vector3(.76f,.15f,.5f),metal,go.transform);
+            var go=new GameObject("FiberNet field technician");go.transform.position=new Vector3(0,0,-4);
+            player=go.AddComponent<CharacterController>();player.height=1.9f;player.radius=.34f;player.center=new Vector3(0,.95f,0);
+            var root=go.transform;
+            Make(PrimitiveType.Capsule,"Technician work trousers",root.position+Vector3.up*.48f,new Vector3(.62f,.55f,.42f),van,root);
+            Make(PrimitiveType.Capsule,"Technician jacket",root.position+Vector3.up*1.12f,new Vector3(.72f,.66f,.48f),blue,root);
+            Make(PrimitiveType.Cube,"Reflective safety vest",root.position+new Vector3(0,1.18f,-.245f),new Vector3(.62f,.48f,.035f),yellow,root);
+            Make(PrimitiveType.Sphere,"Technician head",root.position+Vector3.up*1.78f,new Vector3(.40f,.44f,.38f),white,root);
+            Make(PrimitiveType.Cylinder,"Safety helmet shell",root.position+Vector3.up*2.02f,new Vector3(.52f,.14f,.52f),yellow,root);
+            Make(PrimitiveType.Cube,"Helmet brim",root.position+Vector3.up*1.98f,new Vector3(.62f,.045f,.58f),yellow,root);
+            Make(PrimitiveType.Cube,"Tool belt",root.position+Vector3.up*.78f,new Vector3(.72f,.13f,.46f),metal,root);
+            Make(PrimitiveType.Cube,"Technician tool backpack",root.position+new Vector3(0,1.12f,.29f),new Vector3(.48f,.62f,.22f),van,root);
+            for(int side=-1;side<=1;side+=2)
+            {
+                var arm=Make(PrimitiveType.Capsule,"Technician sleeve",root.position+new Vector3(side*.48f,1.14f,0),new Vector3(.22f,.48f,.22f),blue,root);arm.transform.rotation=Quaternion.Euler(0,0,side*12f);
+                Make(PrimitiveType.Sphere,"Work glove",root.position+new Vector3(side*.51f,.82f,0),new Vector3(.19f,.17f,.18f),metal,root);
+                Make(PrimitiveType.Cube,"Work boot",root.position+new Vector3(side*.19f,.12f,-.06f),new Vector3(.25f,.22f,.38f),metal,root);
+            }
         }
-        private void BuildCamera()
+                private void BuildCamera()
         {
             var c=Camera.main;if(!c)c=FindObjectOfType<Camera>();
             if(!c){var g=new GameObject("Main Camera");g.tag="MainCamera";c=g.AddComponent<Camera>();}
-            c.clearFlags=CameraClearFlags.SolidColor;c.backgroundColor=new Color(.47f,.61f,.72f);c.fieldOfView=62;cam=c.transform;
+            c.clearFlags=CameraClearFlags.Skybox;c.backgroundColor=new Color(.70f,.48f,.34f);c.fieldOfView=52;c.farClipPlane=350;cam=c.transform;
             FollowCamera();
         }
         private void FollowCamera()
         {
-            if(!cam||!player)return;var target=player.transform.position+Vector3.up*1.35f;
+            if(!cam||!player)return;
+            if(!started){cam.position=new Vector3(36f,23f,-34f);cam.rotation=Quaternion.LookRotation(new Vector3(5f,5f,38f)-cam.position);return;}
+            var target=player.transform.position+Vector3.up*1.35f;
             var rot=Quaternion.Euler(pitch,yaw,0);cam.position=target+rot*new Vector3(0,1.8f,-7.2f);
             cam.rotation=Quaternion.LookRotation(target+Vector3.up*.25f-cam.position);
         }
@@ -197,61 +224,68 @@ namespace FiberEmpire.Gameplay
             float w=Screen.width/scale,h=Screen.height/scale;
             if (!started)
             {
-                GUI.color = new Color(0.025f,0.055f,0.09f,0.88f);
-                GUI.DrawTexture(new Rect(0,0,w,h),Texture2D.whiteTexture);
+                GUI.color = new Color(0.012f,0.035f,0.06f,0.90f);
+                GUI.DrawTexture(new Rect(0,0,w*.37f,h),Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUI.Box(new Rect(w*.18f,h*.12f,w*.64f,h*.76f),"");
-                GUI.Label(new Rect(w*.23f,h*.19f,w*.54f,54),"FIBER EMPIRE",new GUIStyle(title){fontSize=42,alignment=TextAnchor.MiddleCenter});
-                GUI.Label(new Rect(w*.25f,h*.29f,w*.5f,32),"ZBUDUJ WŁASNĄ SIEĆ ŚWIATŁOWODOWĄ",new GUIStyle(small){fontSize=17,alignment=TextAnchor.MiddleCenter});
-                GUI.Label(new Rect(w*.25f,h*.39f,w*.5f,28),"Zacznij od lokalnych przyłączy FTTH.",new GUIStyle(small){fontSize=15,alignment=TextAnchor.MiddleCenter});
-                GUI.Label(new Rect(w*.25f,h*.43f,w*.5f,28),"Rozwijaj firmę, zatrudniaj monterów i buduj sieć.",new GUIStyle(small){fontSize=15,alignment=TextAnchor.MiddleCenter});
-                if (GUI.Button(new Rect(w*.34f,h*.55f,w*.32f,58),"NOWA GRA",new GUIStyle(button){fontSize=22}))
+                GUI.Label(new Rect(w*.055f,h*.18f,w*.29f,84),"FIBER EMPIRE",new GUIStyle(title){fontSize=38,alignment=TextAnchor.MiddleLeft});
+                GUI.Label(new Rect(w*.055f,h*.34f,w*.29f,54),"ZBUDUJ WŁASNĄ SIEĆ ŚWIATŁOWODOWĄ",new GUIStyle(small){fontSize=16,alignment=TextAnchor.MiddleLeft,wordWrap=true});
+                GUI.Label(new Rect(w*.055f,h*.47f,w*.29f,28),"Zacznij od lokalnych przyłączy FTTH.",new GUIStyle(small){fontSize=14,alignment=TextAnchor.MiddleLeft});
+                GUI.Label(new Rect(w*.055f,h*.52f,w*.29f,48),"Rozwijaj firmę, zatrudniaj monterów i buduj sieć.",new GUIStyle(small){fontSize=14,alignment=TextAnchor.MiddleLeft,wordWrap=true});
+                if (GUI.Button(new Rect(w*.055f,h*.66f,w*.29f,58),"ROZPOCZNIJ GRĘ",new GUIStyle(button){fontSize=22}))
                 {
                     started=true; player.enabled=true; player.transform.position=new Vector3(0,0,-4);
                     Notify("Witaj w FiberNet. Podejdź do pierwszego zlecenia.",5);
                 }
-                if (GUI.Button(new Rect(w*.34f,h*.66f,w*.32f,46),"USTAWIENIA",button)) showSettings=!showSettings;
-                if (showSettings) GUI.Box(new Rect(w*.30f,h*.74f,w*.40f,54),"Grafika: automatyczna  •  Sterowanie: dotykowe");
-                GUI.Label(new Rect(w*.25f,h*.84f,w*.5f,24),"WERSJA 0.1.0  •  FIBERNET STUDIOS",new GUIStyle(small){alignment=TextAnchor.MiddleCenter});
+                if (GUI.Button(new Rect(w*.055f,h*.78f,w*.29f,46),"USTAWIENIA",button)) showSettings=!showSettings;
+                if (showSettings) GUI.Box(new Rect(w*.055f,h*.86f,w*.29f,54),"Grafika: automatyczna  •  Sterowanie: dotykowe");
+                GUI.Label(new Rect(w*.055f,h*.95f,w*.29f,24),"WERSJA 0.1.0  •  FIBERNET STUDIOS",new GUIStyle(small){alignment=TextAnchor.MiddleCenter});
                 GUI.matrix=Matrix4x4.identity; return;
             }
             GUI.Box(new Rect(16,14,Mathf.Min(440,w-32),82),"");
             GUI.Label(new Rect(30,20,400,30),"FIBERNET  /  FIELD OPERATIONS",title);
             GUI.Label(new Rect(31,53,400,24),$"SALDO  {money:N0} PLN     ABONENCI  {subscribers}",small);
             GUI.Box(new Rect(w-210,14,194,68),"");GUI.Label(new Rect(w-195,24,180,22),"DZIEŃ 01  •  16:40",small);GUI.Label(new Rect(w-195,48,180,22),$"ZLECENIA  {jobs}/12",small);
+            GUI.Box(new Rect(w*.34f,14,Mathf.Min(360,w*.30f),68),"");
+            GUI.Label(new Rect(w*.36f,22,Mathf.Min(330,w*.26f),24),"AKTUALNE ZLECENIE",small);
+            GUI.Label(new Rect(w*.36f,48,Mathf.Min(330,w*.26f),24),MissionLabel(),title);
             GUI.Box(new Rect(16,h-112,230,96),"");GUI.Label(new Rect(30,h-105,200,20),"STEROWANIE",small);
             if(GUI.RepeatButton(new Rect(83,h-79,54,46),"▲",button))Step(0,1);
             if(GUI.RepeatButton(new Rect(25,h-29,54,46),"◀",button))Step(-1,0);
             if(GUI.RepeatButton(new Rect(83,h-29,54,46),"▼",button))Step(0,-1);
             if(GUI.RepeatButton(new Rect(141,h-29,54,46),"▶",button))Step(1,0);
-            GUI.Box(new Rect(w-218,h-112,202,96),"");GUI.Label(new Rect(w-202,h-104,180,22),"PRACA MONTERA",small);
-            if(GUI.Button(new Rect(w-202,h-76,170,48),"ROZPOCZNIJ",button))Contract();
+            GUI.Box(new Rect(w-218,h-112,202,96),"");GUI.Label(new Rect(w-202,h-104,180,22),"ETAP INSTALACJI",small);
+            if(GUI.Button(new Rect(w-202,h-76,170,48),"WYKONAJ ETAP",button))Contract();
             if(Time.time<noticeUntil){GUI.Box(new Rect(w*.25f,112,w*.5f,48),"");GUI.Label(new Rect(w*.27f,120,w*.46f,32),notice,small);}
             GUI.matrix=Matrix4x4.identity;
         }
         private void Step(float x,float z){if(!started || !player)return;var d=Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z);player.Move(d.normalized*4.2f*Time.deltaTime*2.5f);if(d.sqrMagnitude>.01f)player.transform.rotation=Quaternion.LookRotation(d);}
+        private string MissionLabel()
+        {
+            string[] stages={"Podejdź do szafy FTTH","Ułóż kabel przyłączeniowy","Wykonaj spawanie włókna","Przetestuj tor optyczny","Aktywuj ONT u abonenta"};
+            return jobs>=12?"BRAK NOWYCH ZLECEŃ":stages[Mathf.Clamp(missionStage,0,4)];
+        }
         private void Contract()
         {
             if(jobs>=12){Notify("Wszystkie dzisiejsze zlecenia wykonane.");return;}
-            if (Vector3.Distance(player.transform.position,new Vector3(5.7f,0,14f)) > 6f)
-            {
-                Notify("Podejdź do szafy FTTH przy drodze, aby wykonać aktywację.",3);
-                return;
-            }
-            jobs++; subscribers++; money+=450; SaveProgress();
-            Notify("Przyłącze FTTH aktywowane!  +450 PLN",4);
+            if(Vector3.Distance(player.transform.position,new Vector3(6.2f,0,17f))>7f){Notify("Podejdź do szafy FTTH oznaczonej przy drodze.",3);return;}
+            string[] actions={"Lokalizacja szafy potwierdzona","Kabel przyłączeniowy ułożony","Spawanie włókna zakończone","Pomiar mocy optycznej poprawny","ONT aktywowany — abonent podłączony"};
+            if(missionStage<4){Notify(actions[missionStage],3);missionStage++;SaveProgress();return;}
+            jobs++;subscribers++;money+=450;missionStage=0;SaveProgress();
+            Notify("Zlecenie FTTH zakończone! +450 PLN",4);
         }
         private void LoadProgress()
         {
             money=PlayerPrefs.GetInt("fe_money",25000);
             subscribers=PlayerPrefs.GetInt("fe_subscribers",128);
             jobs=PlayerPrefs.GetInt("fe_jobs",0);
+            missionStage=PlayerPrefs.GetInt("fe_mission_stage",0);
         }
         private void SaveProgress()
         {
             PlayerPrefs.SetInt("fe_money",money);
             PlayerPrefs.SetInt("fe_subscribers",subscribers);
             PlayerPrefs.SetInt("fe_jobs",jobs);
+            PlayerPrefs.SetInt("fe_mission_stage",missionStage);
             PlayerPrefs.Save();
         }
         private void OnDestroy(){foreach(var m in mats)if(m)Destroy(m);}
