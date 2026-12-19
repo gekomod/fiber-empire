@@ -27,7 +27,18 @@ namespace FiberEmpire.Gameplay
         private RectTransform leftStick;
         private Material Mat(Color c, float metal = 0f)
         {
-            var sh = Shader.Find("Standard") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Universal Render Pipeline/Lit");
+            // Android may strip Standard/URP shaders when no serialized material references them.
+            // UI/Default is retained because this project uses Unity UGUI; it is a safe runtime fallback.
+            var sh = Shader.Find("Standard");
+            if (sh == null) sh = Shader.Find("Unlit/Color");
+            if (sh == null) sh = Shader.Find("Universal Render Pipeline/Lit");
+            if (sh == null) sh = Shader.Find("UI/Default");
+            if (sh == null) sh = Shader.Find("Sprites/Default");
+            if (sh == null)
+            {
+                Debug.LogError("Fiber Empire: no compatible runtime shader found; world generation stopped.");
+                throw new System.InvalidOperationException("No compatible shader is included in this Android build.");
+            }
             var m = new Material(sh);
             var tex = new Texture2D(96,96,TextureFormat.RGBA32,false);
             tex.wrapMode = TextureWrapMode.Repeat; tex.filterMode = FilterMode.Bilinear;
@@ -42,7 +53,8 @@ namespace FiberEmpire.Gameplay
             tex.Apply(false,true);
             if(m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap",tex);
             if(m.HasProperty("_MainTex")) m.SetTexture("_MainTex",tex);
-            m.color=Color.white;
+            if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
+            else m.color=Color.white;
             if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",metal);
             if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",metal>.4f?.55f:.18f);
             mats.Add(m); return m;
