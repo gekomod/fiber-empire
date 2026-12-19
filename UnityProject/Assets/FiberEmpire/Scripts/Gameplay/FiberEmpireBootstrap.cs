@@ -333,7 +333,7 @@ namespace FiberEmpire.Gameplay
             player.height=1.9f; player.radius=.34f; player.center=new Vector3(0,.95f,0);
             if (workerModel != null)
             {
-                var model=SpawnImportedModel(workerModel,"Worker 3D model",go.transform.position,new Vector3(1.0f,1.9f,0.65f),go.transform);
+                var model=SpawnImportedModel(workerModel,"Worker 3D model",go.transform.position,new Vector3(0.75f,1.91f,0.36f),go.transform);
                 if (model != null)
                 {
                     // Do not reference the legacy Animation component: the Animation module
