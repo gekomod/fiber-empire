@@ -1,9 +1,13 @@
+using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using GLTFast;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 #endif
 
 namespace FiberEmpire.Gameplay
@@ -11,6 +15,7 @@ namespace FiberEmpire.Gameplay
     public sealed class FiberEmpireBootstrap : MonoBehaviour
     {
         private readonly List<Material> mats = new List<Material>();
+        private readonly List<GltfImport> gltfImports = new List<GltfImport>();
         private Material runtimeTemplate;
         private GameObject workerModel, houseOneModel, houseTwoModel, pineModel, autumnTreeModel;
         private CharacterController player;
@@ -65,7 +70,7 @@ namespace FiberEmpire.Gameplay
             var r=g.GetComponent<Renderer>(); if(r) r.sharedMaterial=m; return g;
         }
         private Material grass, asphalt, plaster, roof, blue, metal, yellow, fiber, van, white, leaves, wood, glass;
-        private void Start()
+        private async void Start()
         {
             Application.targetFrameRate=60; Screen.sleepTimeout=SleepTimeout.NeverSleep; Screen.orientation=ScreenOrientation.LandscapeLeft;
             grass=Mat(new Color(.20f,.34f,.19f)); asphalt=Mat(new Color(.12f,.14f,.16f));
@@ -76,20 +81,55 @@ namespace FiberEmpire.Gameplay
             leaves=Mat(new Color(.12f,.29f,.16f)); wood=Mat(new Color(.31f,.19f,.11f));
             glass=Mat(new Color(.07f,.15f,.20f),.25f);
             LoadProgress();
-            LoadArtModels();
+            try
+            {
+                await LoadArtModelsAsync();
+            }
+            catch(Exception ex)
+            {
+                Debug.LogError("Fiber Empire: runtime GLB import failed: " + ex);
+            }
             BuildWorld(); BuildPlayer(); BuildCamera(); BuildUnityUI();
             player.enabled = false;
             Notify("Witaj w FiberNet — rozpocznij nową grę.",5);
         }
-        private void LoadArtModels()
+
+        private async Task<GameObject> LoadArtModelAsync(string relativePath)
         {
-            // These are imported by glTFast as native Unity assets during the Editor import.
-            workerModel = Resources.Load<GameObject>("FiberEmpire/Models/characters/Worker");
-            houseOneModel = Resources.Load<GameObject>("FiberEmpire/Models/buildings/House1");
-            houseTwoModel = Resources.Load<GameObject>("FiberEmpire/Models/buildings/House2");
-            pineModel = Resources.Load<GameObject>("FiberEmpire/Models/nature/PineTree");
-            autumnTreeModel = Resources.Load<GameObject>("FiberEmpire/Models/nature/Tree_Autumn");
-            Debug.Log($"Fiber Empire art models loaded: worker={workerModel != null}, houses={houseOneModel != null && houseTwoModel != null}, trees={pineModel != null || autumnTreeModel != null}");
+            var uri = Application.streamingAssetsPath + "/Models/" + relativePath;
+            var importer = new GltfImport();
+            bool loaded = await importer.Load(uri);
+            if (!loaded)
+            {
+                importer.Dispose();
+                Debug.LogError("Fiber Empire: glTFast could not load " + uri);
+                return null;
+            }
+
+            var template = new GameObject("GLB template - " + relativePath);
+            bool instantiated = await importer.InstantiateMainSceneAsync(template.transform);
+            if (!instantiated)
+            {
+                Destroy(template);
+                importer.Dispose();
+                Debug.LogError("Fiber Empire: glTFast could not instantiate " + relativePath);
+                return null;
+            }
+
+            template.SetActive(false);
+            gltfImports.Add(importer);
+            Debug.Log("Fiber Empire: GLB loaded successfully: " + relativePath);
+            return template;
+        }
+
+        private async Task LoadArtModelsAsync()
+        {
+            workerModel = await LoadArtModelAsync("characters/Worker.glb");
+            houseOneModel = await LoadArtModelAsync("buildings/House1.glb");
+            houseTwoModel = await LoadArtModelAsync("buildings/House2.glb");
+            pineModel = await LoadArtModelAsync("nature/PineTree.glb");
+            autumnTreeModel = await LoadArtModelAsync("nature/Tree_Autumn.glb");
+            Debug.Log($"Fiber Empire runtime GLB status: worker={workerModel != null}, house1={houseOneModel != null}, house2={houseTwoModel != null}, pine={pineModel != null}, autumn={autumnTreeModel != null}");
         }
 
         private GameObject SpawnImportedModel(GameObject prefab, string objectName, Vector3 position, Vector3 targetSize, Transform parent = null)
@@ -97,6 +137,7 @@ namespace FiberEmpire.Gameplay
             if (prefab == null) return null;
             var instance = Instantiate(prefab, position, Quaternion.identity, parent);
             instance.name = objectName;
+            instance.SetActive(true);
             var renderers = instance.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length == 0) { Destroy(instance); return null; }
             var bounds = renderers[0].bounds;
@@ -179,9 +220,12 @@ namespace FiberEmpire.Gameplay
         }
         private void House(Vector3 p,Vector3 s,Material wall)
         {
-            var model = houseOneModel != null && Mathf.Abs(p.x) < 1f ? houseOneModel : (Mathf.Abs(p.x) > 10f ? houseTwoModel : houseOneModel);
+            var model = Mathf.Abs(p.x) > 10f ? houseTwoModel : houseOneModel;
             if (SpawnImportedModel(model, "Detailed village house", p, new Vector3(s.x, s.y + 2.2f, s.z)) != null) return;
-            Make(PrimitiveType.Cube,"Polish village house",p+Vector3.up*s.y/2,s,wall);
+            Debug.LogError("Fiber Empire: house GLB is unavailable; refusing to replace it with a block model.");
+            return;
+            // Deliberately no primitive fallback: a missing art asset must be visible in the log, not disguised as a finished model.
+            /* Make(PrimitiveType.Cube,"Polish village house",p+Vector3.up*s.y/2,s,wall);
             var roofL=Make(PrimitiveType.Cube,"Pitched roof left",p+Vector3.up*(s.y+.82f)+Vector3.left*(s.x*.23f),new Vector3(s.x*.58f,.34f,s.z+1),roof); roofL.transform.rotation=Quaternion.Euler(0,0,-25);
             var roofR=Make(PrimitiveType.Cube,"Pitched roof right",p+Vector3.up*(s.y+.82f)+Vector3.right*(s.x*.23f),new Vector3(s.x*.58f,.34f,s.z+1),roof); roofR.transform.rotation=Quaternion.Euler(0,0,25);
             Make(PrimitiveType.Cube,"Front door",p+new Vector3(0,1.05f,-s.z/2-.06f),new Vector3(1,2.1f,.12f),wood);
@@ -193,15 +237,13 @@ namespace FiberEmpire.Gameplay
                 Make(PrimitiveType.Cube,"Window crossbar",w+new Vector3(0,0,-.13f),new Vector3(.07f,1.2f,.04f),white);
             }
             Make(PrimitiveType.Cube,"Chimney",p+new Vector3(s.x*.25f,s.y+2,0),new Vector3(.75f,2,.75f),plaster);
-            for(int i=0;i<5;i++) Make(PrimitiveType.Cube,"Garden fence",p+new Vector3(s.x/2+1,.6f,-s.z/2+i*2),new Vector3(.12f,1.2f,.12f),wood);
+            for(int i=0;i<5;i++) Make(PrimitiveType.Cube,"Garden fence",p+new Vector3(s.x/2+1,.6f,-s.z/2+i*2),new Vector3(.12f,1.2f,.12f),wood); */
         }
         private void Tree(Vector3 p)
         {
             var treePrefab = (Mathf.Abs(p.z) % 2f < 1f && autumnTreeModel != null) ? autumnTreeModel : pineModel;
             if (SpawnImportedModel(treePrefab, "Detailed village tree", p, new Vector3(5.2f, 8.5f, 5.2f)) != null) return;
-            Make(PrimitiveType.Cylinder,"Tree trunk",p+Vector3.up*2,new Vector3(.45f,2,.45f),wood);
-            Make(PrimitiveType.Sphere,"Tree crown",p+Vector3.up*4.4f,new Vector3(3.4f,4.2f,3.4f),leaves);
-            Make(PrimitiveType.Sphere,"Tree crown upper",p+Vector3.up*5.5f,new Vector3(2.4f,3,2.4f),leaves);
+            Debug.LogError("Fiber Empire: tree GLB is unavailable; refusing to replace it with spheres.");
         }
         private void Pole(Vector3 p)
         {
@@ -237,15 +279,21 @@ namespace FiberEmpire.Gameplay
         private void BuildPlayer()
         {
             var go=new GameObject("FiberNet field technician");go.transform.position=new Vector3(0,0,-4);
+            player=go.AddComponent<CharacterController>();
+            player.height=1.9f; player.radius=.34f; player.center=new Vector3(0,.95f,0);
             if (workerModel != null)
             {
-                player=go.AddComponent<CharacterController>(); player.height=1.9f; player.radius=.34f; player.center=new Vector3(0,.95f,0);
-                var model=SpawnImportedModel(workerModel,"Worker 3D model",Vector3.zero,new Vector3(1.0f,1.9f,0.65f),go.transform);
-                if (model != null) return;
-                Destroy(player); player=null;
+                var model=SpawnImportedModel(workerModel,"Worker 3D model",go.transform.position,new Vector3(1.0f,1.9f,0.65f),go.transform);
+                if (model != null)
+                {
+                    var legacyAnimation = model.GetComponentInChildren<Animation>();
+                    if (legacyAnimation != null && legacyAnimation.clip != null) legacyAnimation.Play();
+                    return;
+                }
             }
-            player=go.AddComponent<CharacterController>();player.height=1.9f;player.radius=.34f;player.center=new Vector3(0,.95f,0);
-            var root=go.transform;
+            Debug.LogError("Fiber Empire: worker model did not load. No capsule/block substitute will be spawned.");
+            player.enabled = false;
+            /* var root=go.transform;
             Make(PrimitiveType.Capsule,"Technician work trousers",root.position+Vector3.up*.48f,new Vector3(.62f,.55f,.42f),van,root);
             Make(PrimitiveType.Capsule,"Technician jacket",root.position+Vector3.up*1.12f,new Vector3(.72f,.66f,.48f),blue,root);
             Make(PrimitiveType.Cube,"Reflective safety vest",root.position+new Vector3(0,1.18f,-.245f),new Vector3(.62f,.48f,.035f),yellow,root);
@@ -259,9 +307,9 @@ namespace FiberEmpire.Gameplay
                 var arm=Make(PrimitiveType.Capsule,"Technician sleeve",root.position+new Vector3(side*.48f,1.14f,0),new Vector3(.22f,.48f,.22f),blue,root);arm.transform.rotation=Quaternion.Euler(0,0,side*12f);
                 Make(PrimitiveType.Sphere,"Work glove",root.position+new Vector3(side*.51f,.82f,0),new Vector3(.19f,.17f,.18f),metal,root);
                 Make(PrimitiveType.Cube,"Work boot",root.position+new Vector3(side*.19f,.12f,-.06f),new Vector3(.25f,.22f,.38f),metal,root);
-            }
+            } */
         }
-                private void BuildCamera()
+        private void BuildCamera()
         {
             // Reconfigure every scene camera: some Android builds retained the serialized
             // placeholder camera settings instead of the runtime camera selected by Camera.main.
@@ -318,11 +366,21 @@ namespace FiberEmpire.Gameplay
                 v = movementJoystick.Value.y;
             }
             var screen = Touchscreen.current;
-            if (screen != null && screen.primaryTouch.press.isPressed)
+            if (screen != null)
             {
-                var touchPosition = screen.primaryTouch.position.ReadValue();
-                var delta = screen.primaryTouch.delta.ReadValue();
-                if (touchPosition.x > Screen.width * 0.42f) yaw += delta.x * 0.16f;
+                // Each finger is handled independently: the left finger can hold the joystick
+                // while another finger rotates the camera on the right half of the display.
+                foreach (var touch in screen.touches)
+                {
+                    if (!touch.press.isPressed) continue;
+                    var touchPosition = touch.position.ReadValue();
+                    if (touchPosition.x > Screen.width * 0.42f)
+                    {
+                        var delta = touch.delta.ReadValue();
+                        yaw += delta.x * 0.18f;
+                        pitch = Mathf.Clamp(pitch - delta.y * 0.10f, 7f, 32f);
+                    }
+                }
             }
             var keyboard = Keyboard.current;
             if (keyboard != null)
@@ -347,7 +405,15 @@ namespace FiberEmpire.Gameplay
             uiCanvas=canvasGo.GetComponent<Canvas>();uiCanvas.renderMode=RenderMode.ScreenSpaceOverlay;uiCanvas.sortingOrder=100;
             var scaler=canvasGo.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
             uiFont=Resources.GetBuiltinResource<Font>("Arial.ttf");
-            if(FindObjectOfType<EventSystem>()==null){var es=new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));}
+            if(FindObjectOfType<EventSystem>()==null)
+            {
+                var eventSystemObject = new GameObject("EventSystem", typeof(EventSystem));
+#if ENABLE_INPUT_SYSTEM
+                eventSystemObject.AddComponent<InputSystemUIInputModule>();
+#else
+                eventSystemObject.AddComponent<StandaloneInputModule>();
+#endif
+            }
             menuRoot=Panel("Main Menu Overlay",canvasGo.transform,new Color(.015f,.035f,.06f,.88f),new Vector2(0,0),new Vector2(.39f,1),Vector2.zero,Vector2.zero);
             Label(menuRoot.transform,"FIBER EMPIRE",54,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.69f),new Vector2(.88f,.82f));
             Label(menuRoot.transform,"FIBERNET  /  FIELD OPERATIONS",20,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.83f),new Vector2(.9f,.89f));
@@ -365,13 +431,16 @@ namespace FiberEmpire.Gameplay
             var mission=Panel("Current contract",gameHud.transform,new Color(.025f,.055f,.09f,.92f),new Vector2(.39f,.87f),new Vector2(.68f,.985f),Vector2.zero,Vector2.zero);
             Label(mission.transform,"AKTUALNE ZLECENIE",15,FontStyle.Normal,TextAnchor.MiddleCenter,new Vector2(.05f,.52f),new Vector2(.95f,.9f));
             missionText=Label(mission.transform,MissionLabel(),25,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(.04f,.08f),new Vector2(.96f,.56f));
-            var controls=Panel("Movement joystick area",gameHud.transform,new Color(0,0,0,0),new Vector2(.025f,.035f),new Vector2(.22f,.34f),Vector2.zero,Vector2.zero);
-            var baseGo=Panel("Virtual joystick base",controls.transform,new Color(.015f,.035f,.055f,.58f),Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+            var controls=Panel("Movement joystick area",gameHud.transform,new Color(0,0,0,0),new Vector2(.035f,.035f),new Vector2(.245f,.385f),Vector2.zero,Vector2.zero);
+            var baseGo=Panel("Virtual joystick base",controls.transform,new Color(.025f,.055f,.08f,.62f),Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
             var baseImage=baseGo.GetComponent<Image>();
-            baseImage.sprite=Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");
-            baseImage.type=Image.Type.Sliced;
-            var knob=Panel("Virtual joystick thumb",baseGo.transform,new Color(.18f,.55f,.78f,.92f),new Vector2(.31f,.31f),new Vector2(.69f,.69f),Vector2.zero,Vector2.zero);
-            knob.GetComponent<Image>().sprite=Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
+            baseImage.sprite=CreateCircleSprite(128);
+            baseImage.type=Image.Type.Simple;
+            baseImage.raycastTarget=true;
+            var knob=Panel("Virtual joystick thumb",baseGo.transform,new Color(.16f,.57f,.82f,.96f),new Vector2(.34f,.34f),new Vector2(.66f,.66f),Vector2.zero,Vector2.zero);
+            var knobImage=knob.GetComponent<Image>();
+            knobImage.sprite=CreateCircleSprite(128);
+            knobImage.raycastTarget=false;
             movementJoystick=baseGo.AddComponent<VirtualJoystick>();
             movementJoystick.Initialize(baseGo.GetComponent<RectTransform>(),knob.GetComponent<RectTransform>());
             var task=Panel("Installation action",gameHud.transform,new Color(.025f,.055f,.09f,.9f),new Vector2(.84f,.025f),new Vector2(.988f,.19f),Vector2.zero,Vector2.zero);
@@ -380,6 +449,25 @@ namespace FiberEmpire.Gameplay
             noticeText=Label(gameHud.transform,"",18,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(.25f,.76f),new Vector2(.75f,.84f));
             gameHud.SetActive(false);
         }
+        private Sprite CreateCircleSprite(int size)
+        {
+            var texture = new Texture2D(size,size,TextureFormat.RGBA32,false);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            var pixels = new Color[size*size];
+            float center = (size-1)*.5f;
+            float radius = size*.47f;
+            for(int y=0;y<size;y++) for(int x=0;x<size;x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x,y),new Vector2(center,center));
+                float alpha = Mathf.Clamp01(radius + 1f - distance);
+                pixels[y*size+x] = new Color(1f,1f,1f,alpha);
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false,true);
+            return Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),size);
+        }
+
         private GameObject Panel(string name,Transform parent,Color color,Vector2 anchorMin,Vector2 anchorMax,Vector2 offsetMin,Vector2 offsetMax)
         {
             var go=new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));go.transform.SetParent(parent,false);
@@ -439,7 +527,11 @@ namespace FiberEmpire.Gameplay
             PlayerPrefs.SetInt("fe_mission_stage",missionStage);
             PlayerPrefs.Save();
         }
-        private void OnDestroy(){foreach(var m in mats)if(m)Destroy(m);}
+        private void OnDestroy()
+        {
+            foreach(var m in mats) if(m) Destroy(m);
+            foreach(var importer in gltfImports) if(importer != null) importer.Dispose();
+        }
     }
 
     public sealed class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
