@@ -286,8 +286,9 @@ namespace FiberEmpire.Gameplay
                 var model=SpawnImportedModel(workerModel,"Worker 3D model",go.transform.position,new Vector3(1.0f,1.9f,0.65f),go.transform);
                 if (model != null)
                 {
-                    var legacyAnimation = model.GetComponentInChildren<Animation>();
-                    if (legacyAnimation != null && legacyAnimation.clip != null) legacyAnimation.Play();
+                    // Do not reference the legacy Animation component: the Animation module
+                    // is not included in this project's Unity module set. GLB rendering
+                    // remains independent from optional legacy animation playback.
                     return;
                 }
             }
