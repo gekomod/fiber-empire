@@ -5,7 +5,6 @@ on:
     workflows: ["Unity Android Build"]
     types: [completed]
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   actions: read
@@ -18,7 +17,7 @@ concurrency:
 jobs:
   publish:
     name: Publish Unity Android APK
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -30,31 +29,36 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ github.event.workflow_run.id }}
 
-      - name: Verify Unity APK
+      - name: Verify and rename Unity APK
+        shell: bash
         run: |
+          set -euo pipefail
           APK="$(find release -type f -name '*.apk' -print -quit)"
           if [ -z "$APK" ]; then
             echo "::error::Unity workflow did not provide an APK artifact."
             find release -maxdepth 3 -type f -print || true
             exit 1
           fi
-          cp "$APK" release/FiberEmpire-Unity.apk
-          test -s release/FiberEmpire-Unity.apk
-          ls -lh release/FiberEmpire-Unity.apk
+          TARGET="release/fiberempier-apk-unity.apk"
+          if [ "$APK" != "$TARGET" ]; then
+            cp "$APK" "$TARGET"
+          fi
+          test -s "$TARGET"
+          echo "Publishing: $TARGET"
+          ls -lh "$TARGET"
 
       - name: Upload Unity release artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Fiber-Empire-Unity-Release
-          path: release/FiberEmpire-Unity.apk
+          name: fiberempier-apk-unity
+          path: release/fiberempier-apk-unity.apk
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: github.event_name != 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: unity-android-${{ github.event.workflow_run.run_number }}
-          name: Fiber Empire Unity Android build ${{ github.event.workflow_run.run_number }}
-          files: release/FiberEmpire-Unity.apk
+          tag_name: fiberempier-apk-unity-${{ github.event.workflow_run.run_number }}
+          name: fiberempier-apk-unity.app (build ${{ github.event.workflow_run.run_number }})
+          files: release/fiberempier-apk-unity.apk
           generate_release_notes: true
