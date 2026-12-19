@@ -20,7 +20,7 @@ namespace FiberEmpire.Gameplay
         private GUIStyle title, small, button;
         private Material Mat(Color c, float metal = 0f)
         {
-            var sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Standard") ?? Shader.Find("Unlit/Color");
+            var sh = Shader.Find("Standard") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Universal Render Pipeline/Lit");
             var m = new Material(sh);
             var tex = new Texture2D(96,96,TextureFormat.RGBA32,false);
             tex.wrapMode = TextureWrapMode.Repeat; tex.filterMode = FilterMode.Bilinear;
@@ -65,9 +65,12 @@ namespace FiberEmpire.Gameplay
         private void BuildWorld()
         {
             RenderSettings.ambientLight = new Color(.68f,.70f,.72f);
-            RenderSettings.fog = true; RenderSettings.fogColor = new Color(.70f,.66f,.59f);
+            RenderSettings.fog = false; RenderSettings.fogColor = new Color(.70f,.66f,.59f);
             RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 95; RenderSettings.fogEndDistance = 260;
             var ground=Make(PrimitiveType.Cube,"Village ground",new Vector3(0,-1.2f,35),new Vector3(240,2,240),grass);
+            House(new Vector3(-9,0,3),new Vector3(8,4.5f,7),plaster);
+            House(new Vector3(10,0,12),new Vector3(9,4.8f,8),white);
+            Van(new Vector3(-1,0,-1),180);
             ground.layer=0;
             var terrainPatch=Make(PrimitiveType.Cube,"Visible grass verge",new Vector3(0,-.12f,34),new Vector3(180,.18f,190),grass);
             terrainPatch.layer=0;
@@ -83,7 +86,7 @@ namespace FiberEmpire.Gameplay
             Office(); Van(new Vector3(3.2f,0,1.8f),180); Van(new Vector3(22,0,42),90);
             TelecomTower(new Vector3(53,0,78)); BuildFiberLines();
             var sun = new GameObject("Fiber Empire sunset sun").AddComponent<Light>();
-            sun.type=LightType.Directional; sun.color=new Color(1f,.76f,.55f); sun.intensity=1.45f;
+            sun.type=LightType.Directional; sun.color=new Color(1f,.76f,.55f); sun.intensity=1.8f; sun.enabled=true;
             sun.transform.rotation=Quaternion.Euler(28,-34,0); sun.shadows=LightShadows.Soft;
         }
         private void BuildRoad()
@@ -223,7 +226,7 @@ namespace FiberEmpire.Gameplay
                 var g=new GameObject("Fiber Empire Runtime Camera");
                 g.tag="MainCamera"; c=g.AddComponent<Camera>();
                 c.cullingMask=~0; c.nearClipPlane=.05f; c.farClipPlane=500f;
-                c.fieldOfView=58f; c.clearFlags=CameraClearFlags.SolidColor;
+                c.fieldOfView=68f; c.clearFlags=CameraClearFlags.SolidColor;
                 c.backgroundColor=new Color(.48f,.62f,.72f,1f);
             }
             cam=c.transform;
@@ -234,8 +237,8 @@ namespace FiberEmpire.Gameplay
             if(!cam||!player)return;
             if(!started)
             {
-                cam.position=new Vector3(29f,20f,-25f);
-                cam.rotation=Quaternion.LookRotation(new Vector3(0f,2f,35f)-cam.position);
+                cam.position=new Vector3(18f,13f,-16f);
+                cam.rotation=Quaternion.LookRotation(new Vector3(2f,2.2f,30f)-cam.position);
                 return;
             }
             var target=player.transform.position+Vector3.up*1.35f;
