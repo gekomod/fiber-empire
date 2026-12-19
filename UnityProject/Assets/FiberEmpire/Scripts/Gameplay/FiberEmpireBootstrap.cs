@@ -465,15 +465,14 @@ namespace FiberEmpire.Gameplay
                 eventSystemObject.AddComponent<StandaloneInputModule>();
 #endif
             }
-            menuRoot=Panel("Main Menu Overlay",canvasGo.transform,new Color(.015f,.035f,.06f,.88f),new Vector2(0,0),new Vector2(.39f,1),Vector2.zero,Vector2.zero);
-            Label(menuRoot.transform,"FIBER EMPIRE",54,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.69f),new Vector2(.88f,.82f));
-            Label(menuRoot.transform,"FIBERNET  /  FIELD OPERATIONS",20,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.83f),new Vector2(.9f,.89f));
-            Label(menuRoot.transform,"BUDUJ SIEĆ. ŁĄCZ LUDZI. ROZWIJAJ FIRMĘ.",19,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.09f,.61f),new Vector2(.9f,.68f));
-            Label(menuRoot.transform,"Polska wieś • infrastruktura FTTH • własna firma telekomunikacyjna",16,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(.09f,.51f),new Vector2(.9f,.60f));
-            MakeMenuButton(menuRoot.transform,"NOWA GRA",new Vector2(.09f,.37f),new Vector2(.91f,.46f),()=>{started=true;player.enabled=true;player.transform.position=new Vector3(0,0,-4);menuRoot.SetActive(false);gameHud.SetActive(true);Notify("Witaj w FiberNet. Podejdź do pierwszego zlecenia.",5);});
-            MakeMenuButton(menuRoot.transform,"KONTYNUUJ",new Vector2(.09f,.26f),new Vector2(.91f,.35f),()=>{started=true;player.enabled=true;menuRoot.SetActive(false);gameHud.SetActive(true);});
-            MakeMenuButton(menuRoot.transform,"USTAWIENIA",new Vector2(.09f,.15f),new Vector2(.91f,.24f),()=>Notify("Ustawienia grafiki i sterowania — w przygotowaniu.",3));
-            Label(menuRoot.transform,"FIBERNET STUDIOS  •  WERSJA 0.2",14,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.09f,.04f),new Vector2(.91f,.10f));
+            menuRoot=Panel("Main Menu Overlay",canvasGo.transform,new Color(.015f,.035f,.06f,.58f),new Vector2(.035f,.055f),new Vector2(.405f,.945f),Vector2.zero,Vector2.zero);
+            Label(menuRoot.transform,"FIBERNET  /  PRESENTS",17,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.84f),new Vector2(.9f,.92f));
+            Label(menuRoot.transform,"FIBER\nEMPIRE",68,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.08f,.61f),new Vector2(.94f,.84f));
+            Label(menuRoot.transform,"ZBUDUJ SIEĆ, KTÓRA ŁĄCZY LUDZI.",18,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.53f),new Vector2(.92f,.61f));
+            Label(menuRoot.transform,"Wejdź do świata telekomunikacji. Rozwijaj firmę,\nrealizuj zlecenia i buduj własną sieć światłowodową.",15,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(.09f,.40f),new Vector2(.92f,.51f));
+            MakeMenuButton(menuRoot.transform,"ROZPOCZNIJ GRĘ",new Vector2(.09f,.275f),new Vector2(.91f,.365f),()=>{started=true;player.enabled=true;player.transform.position=new Vector3(0,0,-4);menuRoot.SetActive(false);gameHud.SetActive(true);Notify("Witaj w FiberNet. Podejdź do pierwszego zlecenia.",5);});
+            MakeMenuButton(menuRoot.transform,"KONTYNUUJ",new Vector2(.09f,.165f),new Vector2(.91f,.255f),()=>{started=true;player.enabled=true;menuRoot.SetActive(false);gameHud.SetActive(true);});
+            Label(menuRoot.transform,"FIBERNET STUDIOS     •     2026",13,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.09f,.045f),new Vector2(.91f,.105f));
             gameHud=Panel("Gameplay HUD",canvasGo.transform,new Color(0,0,0,0),Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
             var topLeft=Panel("Operations panel",gameHud.transform,new Color(.025f,.055f,.09f,.9f),new Vector2(.012f,.87f),new Vector2(.34f,.985f),Vector2.zero,Vector2.zero);
             Label(topLeft.transform,"FIBERNET  /  FIELD OPERATIONS",24,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.04f,.52f),new Vector2(.96f,.9f));
