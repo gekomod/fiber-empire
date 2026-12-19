@@ -6,6 +6,7 @@ on:
     paths:
       - 'UnityProject/**'
       - '.github/workflows/unity-android.yml'
+      - '.github/workflows/android-build.yml'
   workflow_dispatch:
 
 permissions:
