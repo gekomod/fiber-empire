@@ -17,7 +17,7 @@ namespace FiberEmpire.Gameplay
         private readonly List<Material> mats = new List<Material>();
         private readonly List<GltfImport> gltfImports = new List<GltfImport>();
         private Material runtimeTemplate;
-        private GameObject workerModel, houseOneModel, houseTwoModel, pineModel, autumnTreeModel;
+        private GameObject workerModel, houseOneModel, houseTwoModel, pineModel, autumnTreeModel, streetlightModel, serviceTruckModel, ftthCabinetModel, telecomTowerModel;
         private CharacterController player;
         private Transform cam;
         private float yaw, pitch = 14f;
@@ -129,7 +129,11 @@ namespace FiberEmpire.Gameplay
             houseTwoModel = await LoadArtModelAsync("buildings/House2.glb");
             pineModel = await LoadArtModelAsync("nature/PineTree.glb");
             autumnTreeModel = await LoadArtModelAsync("nature/Tree_Autumn.glb");
-            Debug.Log($"Fiber Empire runtime GLB status: worker={workerModel != null}, house1={houseOneModel != null}, house2={houseTwoModel != null}, pine={pineModel != null}, autumn={autumnTreeModel != null}");
+            streetlightModel = await LoadArtModelAsync("props/Streetlight.glb");
+            serviceTruckModel = await LoadArtModelAsync("vehicles/ServiceTruck.glb");
+            ftthCabinetModel = await LoadArtModelAsync("props/FTTHCabinet.glb");
+            telecomTowerModel = await LoadArtModelAsync("infrastructure/TelecomTower.glb");
+            Debug.Log($"Fiber Empire runtime GLB status: worker={workerModel != null}, house1={houseOneModel != null}, house2={houseTwoModel != null}, pine={pineModel != null}, autumn={autumnTreeModel != null}, truck={serviceTruckModel != null}, cabinet={ftthCabinetModel != null}, tower={telecomTowerModel != null}, pole={streetlightModel != null}");
         }
 
         private GameObject SpawnImportedModel(GameObject prefab, string objectName, Vector3 position, Vector3 targetSize, Transform parent = null)
@@ -247,34 +251,42 @@ namespace FiberEmpire.Gameplay
         }
         private void Pole(Vector3 p)
         {
-            Make(PrimitiveType.Cylinder,"Concrete telecom pole",p+Vector3.up*5.2f,new Vector3(.26f,5.2f,.26f),white);
-            Make(PrimitiveType.Cylinder,"Pole crossarm",p+Vector3.up*9.7f,new Vector3(.12f,2.1f,.12f),wood).transform.rotation=Quaternion.Euler(0,0,90);
-            for(int x=-1;x<=1;x++) Make(PrimitiveType.Cylinder,"Insulator",p+new Vector3(x*.8f,10,0),new Vector3(.12f,.34f,.12f),metal);
+            if (SpawnImportedModel(streetlightModel, "Detailed roadside telecom pole", p,
+                new Vector3(1.05f, 10.2f, 1.05f)) == null)
+                Debug.LogError("Fiber Empire: Streetlight GLB missing; pole omitted instead of spawning primitives.");
         }
         private void Cabinet(Vector3 p)
         {
-            Make(PrimitiveType.Cube,"FTTH distribution cabinet",p+Vector3.up*1.1f,new Vector3(1.35f,2.2f,.75f),blue);
-            Make(PrimitiveType.Cube,"Cabinet door",p+new Vector3(0,1.1f,-.4f),new Vector3(1.18f,2,.06f),white);
-            Make(PrimitiveType.Cube,"FiberNet badge",p+new Vector3(0,1.7f,-.44f),new Vector3(.9f,.3f,.04f),fiber);
-            Make(PrimitiveType.Sphere,"Cabinet status LED",p+new Vector3(.42f,.5f,-.46f),Vector3.one*.1f,yellow);
+            if (SpawnImportedModel(ftthCabinetModel, "Real FTTH street distribution cabinet", p,
+                new Vector3(1.3f, 1.34f, .5f)) == null)
+                Debug.LogError("Fiber Empire: FTTH cabinet GLB missing; cabinet omitted instead of spawning primitives.");
         }
         private void Office()
         {
-            var p=new Vector3(32,0,17);
-            Make(PrimitiveType.Cube,"FiberNet operations center",p+Vector3.up*3,new Vector3(17,6,13),blue);
-            Make(PrimitiveType.Cube,"Office glass facade",p+new Vector3(0,3,-6.58f),new Vector3(13,3.4f,.12f),glass);
-            Make(PrimitiveType.Cube,"FiberNet sign",p+new Vector3(0,5.2f,-6.7f),new Vector3(8,.9f,.16f),fiber);
-            Make(PrimitiveType.Cube,"Office entrance",p+new Vector3(0,1.3f,-6.72f),new Vector3(1.8f,2.6f,.15f),white);
+            // Use the detailed imported building mesh as the operations-centre shell;
+            // never substitute a primitive block for a missing building asset.
+            var p = new Vector3(32, 0, 17);
+            if (SpawnImportedModel(houseTwoModel, "FiberNet operations centre", p,
+                new Vector3(17f, 8f, 13f)) == null)
+                Debug.LogError("Fiber Empire: operations-centre building asset missing.");
         }
         private void Van(Vector3 p,float rot)
         {
-            var root=new GameObject("FiberNet service van").transform;root.position=p;root.rotation=Quaternion.Euler(0,rot,0);
-            Make(PrimitiveType.Cube,"Van body",p+Vector3.up*.95f,new Vector3(2.2f,1.35f,4.5f),van,root);
-            Make(PrimitiveType.Cube,"Van cabin",p+new Vector3(0,1.95f,.55f),new Vector3(2.1f,1.15f,2.1f),white,root);
-            Make(PrimitiveType.Cube,"Van windshield",p+new Vector3(0,2,-.53f),new Vector3(1.8f,.8f,.06f),glass,root);
-            Make(PrimitiveType.Cube,"Blue van stripe",p+new Vector3(0,1.12f,0),new Vector3(2.23f,.24f,4.3f),fiber,root);
-            for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)
-                Make(PrimitiveType.Cylinder,"Van wheel",p+new Vector3(x*1.12f,.58f,z*1.45f),new Vector3(.58f,.58f,.25f),metal,root).transform.rotation=Quaternion.Euler(0,0,90);
+            var root = new GameObject("FiberNet service vehicle").transform;
+            root.position = p;
+            root.rotation = Quaternion.Euler(0, rot, 0);
+            if (SpawnImportedModel(serviceTruckModel, "FiberNet detailed utility service truck",
+                p, new Vector3(2.2f, 2.2f, 4.8f), root) == null)
+            {
+                Destroy(root.gameObject);
+                Debug.LogError("Fiber Empire: service truck GLB missing; vehicle omitted instead of spawning primitive geometry.");
+            }
+        }
+        private void TelecomTower(Vector3 p)
+        {
+            if (SpawnImportedModel(telecomTowerModel, "Realistic lattice telecom tower", p,
+                new Vector3(7.4f, 24f, 7.5f)) == null)
+                Debug.LogError("Fiber Empire: telecom tower GLB missing; tower omitted instead of spawning primitives.");
         }
         private void BuildPlayer()
         {
