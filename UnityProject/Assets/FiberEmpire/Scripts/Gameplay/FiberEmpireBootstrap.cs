@@ -10,6 +10,8 @@ namespace FiberEmpire.Gameplay
         private Transform cam;
         private float yaw, pitch = 14f;
         private int money = 25000, subscribers = 128, jobs;
+        private bool started;
+        private bool showSettings;
         private string notice = "Witaj w FiberNet — odbierz pierwsze zlecenie.";
         private float noticeUntil;
         private GUIStyle title, small, button;
@@ -38,7 +40,9 @@ namespace FiberEmpire.Gameplay
             van=Mat(new Color(.13f,.18f,.22f)); white=Mat(new Color(.84f,.87f,.84f));
             leaves=Mat(new Color(.12f,.29f,.16f)); wood=Mat(new Color(.31f,.19f,.11f));
             glass=Mat(new Color(.07f,.15f,.20f),.25f);
-            BuildWorld(); BuildPlayer(); BuildCamera(); Notify(notice,5);
+            BuildWorld(); BuildPlayer(); BuildCamera();
+            player.enabled = false;
+            Notify("Witaj w FiberNet — rozpocznij nową grę.",5);
         }
         private void BuildWorld()
         {
@@ -139,7 +143,13 @@ namespace FiberEmpire.Gameplay
         }
         private void Update()
         {
-            if(!player)return;
+            if(!player || !started)return;
+            if (Input.touchCount > 0)
+            {
+                var touch = Input.GetTouch(0);
+                if (touch.phase == TouchPhase.Moved && touch.position.x > Screen.width * 0.35f)
+                    yaw += touch.deltaPosition.x * 0.18f;
+            }
             float h=0f,v=0f;
             // Keyboard/gamepad input is optional; the on-screen controls work on Android.
             try { h=Input.GetAxisRaw("Horizontal"); v=Input.GetAxisRaw("Vertical"); }
@@ -155,6 +165,26 @@ namespace FiberEmpire.Gameplay
             if(title==null){title=new GUIStyle(GUI.skin.label){fontSize=22,fontStyle=FontStyle.Bold,normal={textColor=Color.white}};small=new GUIStyle(GUI.skin.label){fontSize=14,normal={textColor=Color.white}};button=new GUIStyle(GUI.skin.button){fontSize=18,fontStyle=FontStyle.Bold};}
             float scale=Mathf.Clamp(Screen.width/900f,.72f,1.25f);GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(scale,scale,1));
             float w=Screen.width/scale,h=Screen.height/scale;
+            if (!started)
+            {
+                GUI.color = new Color(0.025f,0.055f,0.09f,0.88f);
+                GUI.DrawTexture(new Rect(0,0,w,h),Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Box(new Rect(w*.18f,h*.12f,w*.64f,h*.76f),"");
+                GUI.Label(new Rect(w*.23f,h*.19f,w*.54f,54),"FIBER EMPIRE",new GUIStyle(title){fontSize=42,alignment=TextAnchor.MiddleCenter});
+                GUI.Label(new Rect(w*.25f,h*.29f,w*.5f,32),"ZBUDUJ WŁASNĄ SIEĆ ŚWIATŁOWODOWĄ",new GUIStyle(small){fontSize=17,alignment=TextAnchor.MiddleCenter});
+                GUI.Label(new Rect(w*.25f,h*.39f,w*.5f,28),"Zacznij od lokalnych przyłączy FTTH.",new GUIStyle(small){fontSize=15,alignment=TextAnchor.MiddleCenter});
+                GUI.Label(new Rect(w*.25f,h*.43f,w*.5f,28),"Rozwijaj firmę, zatrudniaj monterów i buduj sieć.",new GUIStyle(small){fontSize=15,alignment=TextAnchor.MiddleCenter});
+                if (GUI.Button(new Rect(w*.34f,h*.55f,w*.32f,58),"NOWA GRA",new GUIStyle(button){fontSize=22}))
+                {
+                    started=true; player.enabled=true; player.transform.position=new Vector3(0,0,-4);
+                    Notify("Witaj w FiberNet. Podejdź do pierwszego zlecenia.",5);
+                }
+                if (GUI.Button(new Rect(w*.34f,h*.66f,w*.32f,46),"USTAWIENIA",button)) showSettings=!showSettings;
+                if (showSettings) GUI.Box(new Rect(w*.30f,h*.74f,w*.40f,54),"Grafika: automatyczna  •  Sterowanie: dotykowe");
+                GUI.Label(new Rect(w*.25f,h*.84f,w*.5f,24),"WERSJA 0.1.0  •  FIBERNET STUDIOS",new GUIStyle(small){alignment=TextAnchor.MiddleCenter});
+                GUI.matrix=Matrix4x4.identity; return;
+            }
             GUI.Box(new Rect(16,14,Mathf.Min(440,w-32),82),"");
             GUI.Label(new Rect(30,20,400,30),"FIBERNET  /  FIELD OPERATIONS",title);
             GUI.Label(new Rect(31,53,400,24),$"SALDO  {money:N0} PLN     ABONENCI  {subscribers}",small);
@@ -169,7 +199,7 @@ namespace FiberEmpire.Gameplay
             if(Time.time<noticeUntil){GUI.Box(new Rect(w*.25f,112,w*.5f,48),"");GUI.Label(new Rect(w*.27f,120,w*.46f,32),notice,small);}
             GUI.matrix=Matrix4x4.identity;
         }
-        private void Step(float x,float z){var d=Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z);player.Move(d.normalized*4.2f*Time.deltaTime*2.5f);if(d.sqrMagnitude>.01f)player.transform.rotation=Quaternion.LookRotation(d);}
+        private void Step(float x,float z){if(!started || !player)return;var d=Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z);player.Move(d.normalized*4.2f*Time.deltaTime*2.5f);if(d.sqrMagnitude>.01f)player.transform.rotation=Quaternion.LookRotation(d);}
         private void Contract(){if(jobs>=12){Notify("Wszystkie dzisiejsze zlecenia wykonane.");return;}jobs++;subscribers++;money+=450;Notify("Przyłącze FTTH aktywowane!  +450 PLN",4);}
         private void OnDestroy(){foreach(var m in mats)if(m)Destroy(m);}
     }
