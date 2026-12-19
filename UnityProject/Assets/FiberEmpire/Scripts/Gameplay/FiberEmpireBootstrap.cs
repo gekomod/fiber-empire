@@ -12,6 +12,7 @@ namespace FiberEmpire.Gameplay
     {
         private readonly List<Material> mats = new List<Material>();
         private Material runtimeTemplate;
+        private GameObject workerModel, houseOneModel, houseTwoModel, pineModel, autumnTreeModel;
         private CharacterController player;
         private Transform cam;
         private float yaw, pitch = 14f;
@@ -72,10 +73,42 @@ namespace FiberEmpire.Gameplay
             leaves=Mat(new Color(.12f,.29f,.16f)); wood=Mat(new Color(.31f,.19f,.11f));
             glass=Mat(new Color(.07f,.15f,.20f),.25f);
             LoadProgress();
+            LoadArtModels();
             BuildWorld(); BuildPlayer(); BuildCamera(); BuildUnityUI();
             player.enabled = false;
             Notify("Witaj w FiberNet — rozpocznij nową grę.",5);
         }
+        private void LoadArtModels()
+        {
+            // These are imported by glTFast as native Unity assets during the Editor import.
+            workerModel = Resources.Load<GameObject>("FiberEmpire/Models/characters/Worker");
+            houseOneModel = Resources.Load<GameObject>("FiberEmpire/Models/buildings/House1");
+            houseTwoModel = Resources.Load<GameObject>("FiberEmpire/Models/buildings/House2");
+            pineModel = Resources.Load<GameObject>("FiberEmpire/Models/nature/PineTree");
+            autumnTreeModel = Resources.Load<GameObject>("FiberEmpire/Models/nature/Tree_Autumn");
+            Debug.Log($"Fiber Empire art models loaded: worker={workerModel != null}, houses={houseOneModel != null && houseTwoModel != null}, trees={pineModel != null || autumnTreeModel != null}");
+        }
+
+        private GameObject SpawnImportedModel(GameObject prefab, string objectName, Vector3 position, Vector3 targetSize, Transform parent = null)
+        {
+            if (prefab == null) return null;
+            var instance = Instantiate(prefab, position, Quaternion.identity, parent);
+            instance.name = objectName;
+            var renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) { Destroy(instance); return null; }
+            var bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            var size = bounds.size;
+            if (size.x < .001f || size.y < .001f || size.z < .001f) { Destroy(instance); return null; }
+            instance.transform.localScale = Vector3.Scale(instance.transform.localScale,
+                new Vector3(targetSize.x / size.x, targetSize.y / size.y, targetSize.z / size.z));
+            renderers = instance.GetComponentsInChildren<Renderer>(true);
+            bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            instance.transform.position += new Vector3(position.x - bounds.center.x, position.y - bounds.min.y, position.z - bounds.center.z);
+            return instance;
+        }
+
         private void BuildWorld()
         {
             RenderSettings.ambientLight = new Color(.68f,.70f,.72f);
@@ -143,6 +176,8 @@ namespace FiberEmpire.Gameplay
         }
         private void House(Vector3 p,Vector3 s,Material wall)
         {
+            var model = houseOneModel != null && Mathf.Abs(p.x) < 1f ? houseOneModel : (Mathf.Abs(p.x) > 10f ? houseTwoModel : houseOneModel);
+            if (SpawnImportedModel(model, "Detailed village house", p, new Vector3(s.x, s.y + 2.2f, s.z)) != null) return;
             Make(PrimitiveType.Cube,"Polish village house",p+Vector3.up*s.y/2,s,wall);
             var roofL=Make(PrimitiveType.Cube,"Pitched roof left",p+Vector3.up*(s.y+.82f)+Vector3.left*(s.x*.23f),new Vector3(s.x*.58f,.34f,s.z+1),roof); roofL.transform.rotation=Quaternion.Euler(0,0,-25);
             var roofR=Make(PrimitiveType.Cube,"Pitched roof right",p+Vector3.up*(s.y+.82f)+Vector3.right*(s.x*.23f),new Vector3(s.x*.58f,.34f,s.z+1),roof); roofR.transform.rotation=Quaternion.Euler(0,0,25);
@@ -159,6 +194,8 @@ namespace FiberEmpire.Gameplay
         }
         private void Tree(Vector3 p)
         {
+            var treePrefab = (Mathf.Abs(p.z) % 2f < 1f && autumnTreeModel != null) ? autumnTreeModel : pineModel;
+            if (SpawnImportedModel(treePrefab, "Detailed village tree", p, new Vector3(5.2f, 8.5f, 5.2f)) != null) return;
             Make(PrimitiveType.Cylinder,"Tree trunk",p+Vector3.up*2,new Vector3(.45f,2,.45f),wood);
             Make(PrimitiveType.Sphere,"Tree crown",p+Vector3.up*4.4f,new Vector3(3.4f,4.2f,3.4f),leaves);
             Make(PrimitiveType.Sphere,"Tree crown upper",p+Vector3.up*5.5f,new Vector3(2.4f,3,2.4f),leaves);
@@ -197,6 +234,13 @@ namespace FiberEmpire.Gameplay
         private void BuildPlayer()
         {
             var go=new GameObject("FiberNet field technician");go.transform.position=new Vector3(0,0,-4);
+            if (workerModel != null)
+            {
+                player=go.AddComponent<CharacterController>(); player.height=1.9f; player.radius=.34f; player.center=new Vector3(0,.95f,0);
+                var model=SpawnImportedModel(workerModel,"Worker 3D model",Vector3.zero,new Vector3(1.0f,1.9f,0.65f),go.transform);
+                if (model != null) return;
+                Destroy(player); player=null;
+            }
             player=go.AddComponent<CharacterController>();player.height=1.9f;player.radius=.34f;player.center=new Vector3(0,.95f,0);
             var root=go.transform;
             Make(PrimitiveType.Capsule,"Technician work trousers",root.position+Vector3.up*.48f,new Vector3(.62f,.55f,.42f),van,root);
