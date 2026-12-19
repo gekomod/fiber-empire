@@ -139,7 +139,11 @@ namespace FiberEmpire.Gameplay
         }
         private void Update()
         {
-            if(!player)return;float h=Input.GetAxisRaw("Horizontal"),v=Input.GetAxisRaw("Vertical");
+            if(!player)return;
+            float h=0f,v=0f;
+            // Keyboard/gamepad input is optional; the on-screen controls work on Android.
+            try { h=Input.GetAxisRaw("Horizontal"); v=Input.GetAxisRaw("Vertical"); }
+            catch (System.InvalidOperationException) { }
             var move=Quaternion.Euler(0,yaw,0)*new Vector3(h,0,v);if(move.sqrMagnitude>1)move.Normalize();
             player.Move((move*4.2f+Vector3.down*2f)*Time.deltaTime);
             if(move.sqrMagnitude>.02f)player.transform.rotation=Quaternion.Slerp(player.transform.rotation,Quaternion.LookRotation(move),Time.deltaTime*10);
