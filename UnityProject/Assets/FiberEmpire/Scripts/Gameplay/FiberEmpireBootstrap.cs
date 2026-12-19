@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -17,7 +19,12 @@ namespace FiberEmpire.Gameplay
         private bool showSettings;
         private string notice = "Witaj w FiberNet — odbierz pierwsze zlecenie.";
         private float noticeUntil;
-        private GUIStyle title, small, button;
+        private Canvas uiCanvas;
+        private Font uiFont;
+        private GameObject menuRoot, gameHud;
+        private Text missionText, balanceText, subscriberText, noticeText;
+        private Button actionButton;
+        private RectTransform leftStick;
         private Material Mat(Color c, float metal = 0f)
         {
             var sh = Shader.Find("Standard") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Universal Render Pipeline/Lit");
@@ -58,7 +65,7 @@ namespace FiberEmpire.Gameplay
             leaves=Mat(new Color(.12f,.29f,.16f)); wood=Mat(new Color(.31f,.19f,.11f));
             glass=Mat(new Color(.07f,.15f,.20f),.25f);
             LoadProgress();
-            BuildWorld(); BuildPlayer(); BuildCamera();
+            BuildWorld(); BuildPlayer(); BuildCamera(); BuildUnityUI();
             player.enabled = false;
             Notify("Witaj w FiberNet — rozpocznij nową grę.",5);
         }
@@ -272,48 +279,72 @@ namespace FiberEmpire.Gameplay
             player.Move((move*4.2f+Vector3.down*2f)*Time.deltaTime);
             if(move.sqrMagnitude>.02f)player.transform.rotation=Quaternion.Slerp(player.transform.rotation,Quaternion.LookRotation(move),Time.deltaTime*10);
             FollowCamera();
+            RefreshUnityUI();
         }
         private void Notify(string text,float seconds=3){notice=text;noticeUntil=Time.time+seconds;}
-        private void OnGUI()
+        private void BuildUnityUI()
         {
-            if(title==null){title=new GUIStyle(GUI.skin.label){fontSize=22,fontStyle=FontStyle.Bold,normal={textColor=Color.white}};small=new GUIStyle(GUI.skin.label){fontSize=14,normal={textColor=Color.white}};button=new GUIStyle(GUI.skin.button){fontSize=18,fontStyle=FontStyle.Bold};}
-            float scale=Mathf.Clamp(Screen.width/900f,.72f,1.25f);GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(scale,scale,1));
-            float w=Screen.width/scale,h=Screen.height/scale;
-            if (!started)
-            {
-                GUI.color = new Color(0.012f,0.035f,0.06f,0.90f);
-                GUI.DrawTexture(new Rect(0,0,w*.37f,h),Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(w*.055f,h*.18f,w*.29f,84),"FIBER EMPIRE",new GUIStyle(title){fontSize=38,alignment=TextAnchor.MiddleLeft});
-                GUI.Label(new Rect(w*.055f,h*.34f,w*.29f,54),"ZBUDUJ WŁASNĄ SIEĆ ŚWIATŁOWODOWĄ",new GUIStyle(small){fontSize=16,alignment=TextAnchor.MiddleLeft,wordWrap=true});
-                GUI.Label(new Rect(w*.055f,h*.47f,w*.29f,28),"Zacznij od lokalnych przyłączy FTTH.",new GUIStyle(small){fontSize=14,alignment=TextAnchor.MiddleLeft});
-                GUI.Label(new Rect(w*.055f,h*.52f,w*.29f,48),"Rozwijaj firmę, zatrudniaj monterów i buduj sieć.",new GUIStyle(small){fontSize=14,alignment=TextAnchor.MiddleLeft,wordWrap=true});
-                if (GUI.Button(new Rect(w*.055f,h*.66f,w*.29f,58),"ROZPOCZNIJ GRĘ",new GUIStyle(button){fontSize=22}))
-                {
-                    started=true; player.enabled=true; player.transform.position=new Vector3(0,0,-4);
-                    Notify("Witaj w FiberNet. Podejdź do pierwszego zlecenia.",5);
-                }
-                if (GUI.Button(new Rect(w*.055f,h*.78f,w*.29f,46),"USTAWIENIA",button)) showSettings=!showSettings;
-                if (showSettings) GUI.Box(new Rect(w*.055f,h*.86f,w*.29f,54),"Grafika: automatyczna  •  Sterowanie: dotykowe");
-                GUI.Label(new Rect(w*.055f,h*.95f,w*.29f,24),"WERSJA 0.1.0  •  FIBERNET STUDIOS",new GUIStyle(small){alignment=TextAnchor.MiddleCenter});
-                GUI.matrix=Matrix4x4.identity; return;
-            }
-            GUI.Box(new Rect(16,14,Mathf.Min(440,w-32),82),"");
-            GUI.Label(new Rect(30,20,400,30),"FIBERNET  /  FIELD OPERATIONS",title);
-            GUI.Label(new Rect(31,53,400,24),$"SALDO  {money:N0} PLN     ABONENCI  {subscribers}",small);
-            GUI.Box(new Rect(w-210,14,194,68),"");GUI.Label(new Rect(w-195,24,180,22),"DZIEŃ 01  •  16:40",small);GUI.Label(new Rect(w-195,48,180,22),$"ZLECENIA  {jobs}/12",small);
-            GUI.Box(new Rect(w*.34f,14,Mathf.Min(360,w*.30f),68),"");
-            GUI.Label(new Rect(w*.36f,22,Mathf.Min(330,w*.26f),24),"AKTUALNE ZLECENIE",small);
-            GUI.Label(new Rect(w*.36f,48,Mathf.Min(330,w*.26f),24),MissionLabel(),title);
-            GUI.Box(new Rect(16,h-112,230,96),"");GUI.Label(new Rect(30,h-105,200,20),"STEROWANIE",small);
-            if(GUI.RepeatButton(new Rect(83,h-79,54,46),"▲",button))Step(0,1);
-            if(GUI.RepeatButton(new Rect(25,h-29,54,46),"◀",button))Step(-1,0);
-            if(GUI.RepeatButton(new Rect(83,h-29,54,46),"▼",button))Step(0,-1);
-            if(GUI.RepeatButton(new Rect(141,h-29,54,46),"▶",button))Step(1,0);
-            GUI.Box(new Rect(w-218,h-112,202,96),"");GUI.Label(new Rect(w-202,h-104,180,22),"ETAP INSTALACJI",small);
-            if(GUI.Button(new Rect(w-202,h-76,170,48),"WYKONAJ ETAP",button))Contract();
-            if(Time.time<noticeUntil){GUI.Box(new Rect(w*.25f,112,w*.5f,48),"");GUI.Label(new Rect(w*.27f,120,w*.46f,32),notice,small);}
-            GUI.matrix=Matrix4x4.identity;
+            var canvasGo=new GameObject("Fiber Empire Unity UI",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            uiCanvas=canvasGo.GetComponent<Canvas>();uiCanvas.renderMode=RenderMode.ScreenSpaceOverlay;uiCanvas.sortingOrder=100;
+            var scaler=canvasGo.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
+            uiFont=Resources.GetBuiltinResource<Font>("Arial.ttf");
+            if(FindObjectOfType<EventSystem>()==null){var es=new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));}
+            menuRoot=Panel("Main Menu Overlay",canvasGo.transform,new Color(.015f,.035f,.06f,.88f),new Vector2(0,0),new Vector2(.39f,1),Vector2.zero,Vector2.zero);
+            Label(menuRoot.transform,"FIBER EMPIRE",54,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.69f),new Vector2(.88f,.82f));
+            Label(menuRoot.transform,"FIBERNET  /  FIELD OPERATIONS",20,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.83f),new Vector2(.9f,.89f));
+            Label(menuRoot.transform,"BUDUJ SIEĆ. ŁĄCZ LUDZI. ROZWIJAJ FIRMĘ.",19,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.09f,.61f),new Vector2(.9f,.68f));
+            Label(menuRoot.transform,"Polska wieś • infrastruktura FTTH • własna firma telekomunikacyjna",16,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(.09f,.51f),new Vector2(.9f,.60f));
+            MakeMenuButton(menuRoot.transform,"NOWA GRA",new Vector2(.09f,.37f),new Vector2(.91f,.46f),()=>{started=true;player.enabled=true;player.transform.position=new Vector3(0,0,-4);menuRoot.SetActive(false);gameHud.SetActive(true);Notify("Witaj w FiberNet. Podejdź do pierwszego zlecenia.",5);});
+            MakeMenuButton(menuRoot.transform,"KONTYNUUJ",new Vector2(.09f,.26f),new Vector2(.91f,.35f),()=>{started=true;player.enabled=true;menuRoot.SetActive(false);gameHud.SetActive(true);});
+            MakeMenuButton(menuRoot.transform,"USTAWIENIA",new Vector2(.09f,.15f),new Vector2(.91f,.24f),()=>Notify("Ustawienia grafiki i sterowania — w przygotowaniu.",3));
+            Label(menuRoot.transform,"FIBERNET STUDIOS  •  WERSJA 0.2",14,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.09f,.04f),new Vector2(.91f,.10f));
+            gameHud=Panel("Gameplay HUD",canvasGo.transform,new Color(0,0,0,0),Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+            var topLeft=Panel("Operations panel",gameHud.transform,new Color(.025f,.055f,.09f,.9f),new Vector2(.012f,.87f),new Vector2(.34f,.985f),Vector2.zero,Vector2.zero);
+            Label(topLeft.transform,"FIBERNET  /  FIELD OPERATIONS",24,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.04f,.52f),new Vector2(.96f,.9f));
+            balanceText=Label(topLeft.transform,"SALDO  25 000 PLN",17,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.04f,.12f),new Vector2(.48f,.5f));
+            subscriberText=Label(topLeft.transform,"ABONENCI  128",17,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.5f,.12f),new Vector2(.96f,.5f));
+            var mission=Panel("Current contract",gameHud.transform,new Color(.025f,.055f,.09f,.92f),new Vector2(.39f,.87f),new Vector2(.68f,.985f),Vector2.zero,Vector2.zero);
+            Label(mission.transform,"AKTUALNE ZLECENIE",15,FontStyle.Normal,TextAnchor.MiddleCenter,new Vector2(.05f,.52f),new Vector2(.95f,.9f));
+            missionText=Label(mission.transform,MissionLabel(),25,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(.04f,.08f),new Vector2(.96f,.56f));
+            var controls=Panel("Movement controls",gameHud.transform,new Color(.025f,.055f,.09f,.88f),new Vector2(.012f,.025f),new Vector2(.16f,.19f),Vector2.zero,Vector2.zero);
+            MakeMenuButton(controls.transform,"▲",new Vector2(.34f,.52f),new Vector2(.66f,.94f),()=>Step(0,1));
+            MakeMenuButton(controls.transform,"◀",new Vector2(.02f,.05f),new Vector2(.34f,.48f),()=>Step(-1,0));
+            MakeMenuButton(controls.transform,"▼",new Vector2(.34f,.05f),new Vector2(.66f,.48f),()=>Step(0,-1));
+            MakeMenuButton(controls.transform,"▶",new Vector2(.66f,.05f),new Vector2(.98f,.48f),()=>Step(1,0));
+            var task=Panel("Installation action",gameHud.transform,new Color(.025f,.055f,.09f,.9f),new Vector2(.84f,.025f),new Vector2(.988f,.19f),Vector2.zero,Vector2.zero);
+            Label(task.transform,"ETAP INSTALACJI",15,FontStyle.Normal,TextAnchor.MiddleCenter,new Vector2(.04f,.55f),new Vector2(.96f,.92f));
+            actionButton=MakeMenuButton(task.transform,"WYKONAJ ETAP",new Vector2(.05f,.08f),new Vector2(.95f,.55f),Contract);
+            noticeText=Label(gameHud.transform,"",18,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(.25f,.76f),new Vector2(.75f,.84f));
+            gameHud.SetActive(false);
+        }
+        private GameObject Panel(string name,Transform parent,Color color,Vector2 anchorMin,Vector2 anchorMax,Vector2 offsetMin,Vector2 offsetMax)
+        {
+            var go=new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));go.transform.SetParent(parent,false);
+            var rt=go.GetComponent<RectTransform>();rt.anchorMin=anchorMin;rt.anchorMax=anchorMax;rt.offsetMin=offsetMin;rt.offsetMax=offsetMax;
+            go.GetComponent<Image>().color=color;return go;
+        }
+        private Text Label(Transform parent,string value,int size,FontStyle style,TextAnchor alignment,Vector2 min,Vector2 max)
+        {
+            var go=new GameObject("Text - "+value,typeof(RectTransform),typeof(CanvasRenderer),typeof(Text));go.transform.SetParent(parent,false);
+            var rt=go.GetComponent<RectTransform>();rt.anchorMin=min;rt.anchorMax=max;rt.offsetMin=Vector2.zero;rt.offsetMax=Vector2.zero;
+            var t=go.GetComponent<Text>();t.font=uiFont;t.text=value;t.fontSize=size;t.fontStyle=style;t.alignment=alignment;t.color=Color.white;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Overflow;return t;
+        }
+        private Button MakeMenuButton(Transform parent,string caption,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action)
+        {
+            var go=new GameObject("Button - "+caption,typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(Button));go.transform.SetParent(parent,false);
+            var rt=go.GetComponent<RectTransform>();rt.anchorMin=min;rt.anchorMax=max;rt.offsetMin=Vector2.zero;rt.offsetMax=Vector2.zero;
+            var image=go.GetComponent<Image>();image.color=new Color(.035f,.12f,.19f,.96f);
+            var button=go.GetComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(action);
+            var colors=button.colors;colors.normalColor=new Color(.035f,.12f,.19f);colors.highlightedColor=new Color(.08f,.28f,.4f);colors.pressedColor=new Color(.02f,.4f,.62f);button.colors=colors;
+            Label(go.transform,caption,20,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(.03f,.05f),new Vector2(.97f,.95f));return button;
+        }
+        private void RefreshUnityUI()
+        {
+            if(!gameHud||!started)return;
+            if(balanceText)balanceText.text=$"SALDO  {money:N0} PLN";
+            if(subscriberText)subscriberText.text=$"ABONENCI  {subscribers}";
+            if(missionText)missionText.text=MissionLabel();
+            if(noticeText)noticeText.text=Time.time<noticeUntil?notice:"";
         }
         private void Step(float x,float z){if(!started || !player)return;var d=Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z);player.Move(d.normalized*4.2f*Time.deltaTime*2.5f);if(d.sqrMagnitude>.01f)player.transform.rotation=Quaternion.LookRotation(d);}
         private string MissionLabel()
