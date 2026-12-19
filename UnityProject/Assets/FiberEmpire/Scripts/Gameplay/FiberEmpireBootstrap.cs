@@ -20,7 +20,7 @@ namespace FiberEmpire.Gameplay
         private GUIStyle title, small, button;
         private Material Mat(Color c, float metal = 0f)
         {
-            var sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Standard") ?? Shader.Find("Unlit/Color");
             var m = new Material(sh);
             var tex = new Texture2D(96,96,TextureFormat.RGBA32,false);
             tex.wrapMode = TextureWrapMode.Repeat; tex.filterMode = FilterMode.Bilinear;
@@ -67,7 +67,10 @@ namespace FiberEmpire.Gameplay
             RenderSettings.ambientLight = new Color(.68f,.70f,.72f);
             RenderSettings.fog = true; RenderSettings.fogColor = new Color(.70f,.66f,.59f);
             RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 95; RenderSettings.fogEndDistance = 260;
-            Make(PrimitiveType.Cube,"Village ground",new Vector3(0,-1.2f,35),new Vector3(240,2,240),grass);
+            var ground=Make(PrimitiveType.Cube,"Village ground",new Vector3(0,-1.2f,35),new Vector3(240,2,240),grass);
+            ground.layer=0;
+            var terrainPatch=Make(PrimitiveType.Cube,"Visible grass verge",new Vector3(0,-.12f,34),new Vector3(180,.18f,190),grass);
+            terrainPatch.layer=0;
             BuildRoad();
             House(new Vector3(-16,0,14),new Vector3(11,5.5f,10),plaster);
             House(new Vector3(16,0,31),new Vector3(12,5.8f,11),white);
@@ -196,17 +199,48 @@ namespace FiberEmpire.Gameplay
         }
                 private void BuildCamera()
         {
-            var c=Camera.main;if(!c)c=FindObjectOfType<Camera>();
-            if(!c){var g=new GameObject("Main Camera");g.tag="MainCamera";c=g.AddComponent<Camera>();}
-            c.clearFlags=CameraClearFlags.Skybox;c.backgroundColor=new Color(.70f,.48f,.34f);c.fieldOfView=52;c.farClipPlane=350;cam=c.transform;
+            // Reconfigure every scene camera: some Android builds retained the serialized
+            // placeholder camera settings instead of the runtime camera selected by Camera.main.
+            var cameras=FindObjectsOfType<Camera>();
+            Camera c=null;
+            foreach(var candidate in cameras)
+            {
+                if(!candidate) continue;
+                candidate.enabled=true;
+                candidate.gameObject.SetActive(true);
+                candidate.cullingMask=~0;
+                candidate.targetTexture=null;
+                candidate.rect=new Rect(0,0,1,1);
+                candidate.nearClipPlane=.05f;
+                candidate.farClipPlane=500f;
+                candidate.fieldOfView=58f;
+                candidate.clearFlags=CameraClearFlags.SolidColor;
+                candidate.backgroundColor=new Color(.48f,.62f,.72f,1f);
+                if(candidate.CompareTag("MainCamera")) c=candidate;
+            }
+            if(!c)
+            {
+                var g=new GameObject("Fiber Empire Runtime Camera");
+                g.tag="MainCamera"; c=g.AddComponent<Camera>();
+                c.cullingMask=~0; c.nearClipPlane=.05f; c.farClipPlane=500f;
+                c.fieldOfView=58f; c.clearFlags=CameraClearFlags.SolidColor;
+                c.backgroundColor=new Color(.48f,.62f,.72f,1f);
+            }
+            cam=c.transform;
             FollowCamera();
         }
         private void FollowCamera()
         {
             if(!cam||!player)return;
-            if(!started){cam.position=new Vector3(36f,23f,-34f);cam.rotation=Quaternion.LookRotation(new Vector3(5f,5f,38f)-cam.position);return;}
+            if(!started)
+            {
+                cam.position=new Vector3(29f,20f,-25f);
+                cam.rotation=Quaternion.LookRotation(new Vector3(0f,2f,35f)-cam.position);
+                return;
+            }
             var target=player.transform.position+Vector3.up*1.35f;
-            var rot=Quaternion.Euler(pitch,yaw,0);cam.position=target+rot*new Vector3(0,1.8f,-7.2f);
+            var rot=Quaternion.Euler(pitch,yaw,0);
+            cam.position=target+rot*new Vector3(0,2.1f,-8.5f);
             cam.rotation=Quaternion.LookRotation(target+Vector3.up*.25f-cam.position);
         }
         private void Update()
