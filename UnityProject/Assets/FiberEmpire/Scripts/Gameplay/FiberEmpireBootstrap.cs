@@ -233,6 +233,11 @@ namespace FiberEmpire.Gameplay
         private void Contract()
         {
             if(jobs>=12){Notify("Wszystkie dzisiejsze zlecenia wykonane.");return;}
+            if (Vector3.Distance(player.transform.position,new Vector3(5.7f,0,14f)) > 6f)
+            {
+                Notify("Podejdź do szafy FTTH przy drodze, aby wykonać aktywację.",3);
+                return;
+            }
             jobs++; subscribers++; money+=450; SaveProgress();
             Notify("Przyłącze FTTH aktywowane!  +450 PLN",4);
         }
