@@ -60,19 +60,20 @@ jobs:
       - name: Download licensed 3D environment assets
         run: |
           set -euo pipefail
-          mkdir -p UnityProject/Assets/StreamingAssets/Models/vehicles
-          mkdir -p UnityProject/Assets/StreamingAssets/Models/props
-          mkdir -p UnityProject/Assets/StreamingAssets/Models/infrastructure
+          mkdir -p UnityProject/Assets/StreamingAssets/Models/{vehicles,props,infrastructure,characters,buildings,nature}
           cp UnityProject/Assets/FiberEmpire/Art/Models/props/Streetlight.glb UnityProject/Assets/StreamingAssets/Models/props/Streetlight.glb
-          curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/c84328c69e23540cc8821f44fba8da12a90570484d992736dbd5d259fdf574e6' -o UnityProject/Assets/StreamingAssets/Models/characters/Worker.glb
+          # CC0 models selected to match the approved stylized rural-game art direction.
+          curl -fL --retry 3 'https://mesh.kernelcad.com/catalog-downloads/fcc1dcbd50c2cec7fd90eed1d55ee1e6583266d5e139abf28e0023f49a26ae1a/characters/worker-npc/worker-npc.glb' -o UnityProject/Assets/StreamingAssets/Models/characters/Worker.glb
+          curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/8f220c6204c4cf2bd7166e54f43c069e22539900e5afc2b1f041ec8a27678107' -o UnityProject/Assets/StreamingAssets/Models/buildings/House1.glb
+          curl -fL --retry 3 'https://mint.gg/examples/library-imports/low-poly-game-pine-tree.glb' -o UnityProject/Assets/StreamingAssets/Models/nature/PineTree.glb
           test -s UnityProject/Assets/StreamingAssets/Models/characters/Worker.glb
           test "$(head -c 4 UnityProject/Assets/StreamingAssets/Models/characters/Worker.glb)" = "glTF"
           curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/8b75dc4e6ebf3e7ace1ef0e9080c6bdcde95acda4de5c10605bcc14c10809d8c' -o UnityProject/Assets/StreamingAssets/Models/vehicles/ServiceTruck.glb
-          for f in UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/Streetlight}.glb; do
+          for f in UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/Streetlight,characters/Worker,buildings/House1,nature/PineTree}.glb; do
             test -s "$f"
             test "$(head -c 4 "$f")" = "glTF"
           done
-          ls -lh UnityProject/Assets/StreamingAssets/Models/vehicles/ServiceTruck.glb UnityProject/Assets/StreamingAssets/Models/props/Streetlight.glb
+          ls -lh UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/Streetlight,characters/Worker,buildings/House1,nature/PineTree}.glb
 
       - name: Build Android APK
         if: steps.license.outputs.ready == 'true'
