@@ -150,8 +150,9 @@ namespace FiberEmpire.Gameplay
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
             var size = bounds.size;
             if (size.x < .001f || size.y < .001f || size.z < .001f) { Destroy(instance); return null; }
-            instance.transform.localScale = Vector3.Scale(instance.transform.localScale,
-                new Vector3(targetSize.x / size.x, targetSize.y / size.y, targetSize.z / size.z));
+            // Preserve the authored proportions of every imported mesh. Never stretch a model independently on X/Y/Z.
+            float uniformScale = Mathf.Min(targetSize.x / size.x, targetSize.y / size.y, targetSize.z / size.z);
+            instance.transform.localScale *= uniformScale;
             renderers = instance.GetComponentsInChildren<Renderer>(true);
             bounds = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
