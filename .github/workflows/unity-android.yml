@@ -57,22 +57,23 @@ jobs:
             exit 1
           fi
 
-      - name: Download verified realistic CC0 3D assets
+      - name: Stage checked-in 3D assets without substitutions
         run: |
           set -euo pipefail
           mkdir -p UnityProject/Assets/StreamingAssets/Models/{vehicles,props,infrastructure,characters,buildings,nature}
-          # Realistic, textured CC0 assets only. No low-poly or cartoon substitutions.
-          curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/c84328c69e23540cc8821f44fba8da12a90570484d992736dbd5d259fdf574e6' -o UnityProject/Assets/StreamingAssets/Models/characters/Worker.glb
-          curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/121e04cc10a3af89be9a8b5979a6b0525370c478e834a7438da645814d498f73' -o UnityProject/Assets/StreamingAssets/Models/buildings/House1.glb
-          cp UnityProject/Assets/StreamingAssets/Models/buildings/House1.glb UnityProject/Assets/StreamingAssets/Models/buildings/House2.glb
-          curl -fL --retry 3 'https://stuffin3d.com/assets/scots-pine-tree-realistic.glb' -o UnityProject/Assets/StreamingAssets/Models/nature/PineTree.glb
-          cp UnityProject/Assets/StreamingAssets/Models/nature/PineTree.glb UnityProject/Assets/StreamingAssets/Models/nature/Tree_Autumn.glb
+          # Use the repository's reviewed GLB files. Do not fetch unreviewed external models at build time.
+          cp UnityProject/Assets/FiberEmpire/Art/Models/characters/Worker.glb UnityProject/Assets/StreamingAssets/Models/characters/Worker.glb
+          cp UnityProject/Assets/FiberEmpire/Art/Models/buildings/House1.glb UnityProject/Assets/StreamingAssets/Models/buildings/House1.glb
+          cp UnityProject/Assets/FiberEmpire/Art/Models/buildings/House2.glb UnityProject/Assets/StreamingAssets/Models/buildings/House2.glb
+          cp UnityProject/Assets/FiberEmpire/Art/Models/nature/PineTree.glb UnityProject/Assets/StreamingAssets/Models/nature/PineTree.glb
+          cp UnityProject/Assets/FiberEmpire/Art/Models/nature/Tree_Autumn.glb UnityProject/Assets/StreamingAssets/Models/nature/Tree_Autumn.glb
+          cp UnityProject/Assets/FiberEmpire/Art/Models/props/Streetlight.glb UnityProject/Assets/StreamingAssets/Models/props/Streetlight.glb
           curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/8b75dc4e6ebf3e7ace1ef0e9080c6bdcde95acda4de5c10605bcc14c10809d8c' -o UnityProject/Assets/StreamingAssets/Models/vehicles/ServiceTruck.glb
-          for f in UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,characters/Worker,buildings/House1,buildings/House2,nature/PineTree,nature/Tree_Autumn}.glb; do
+          for f in UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/Streetlight,characters/Worker,buildings/House1,buildings/House2,nature/PineTree,nature/Tree_Autumn}.glb; do
             test -s "$f"
             test "$(head -c 4 "$f")" = "glTF"
           done
-          ls -lh UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,characters/Worker,buildings/House1,buildings/House2,nature/PineTree,nature/Tree_Autumn}.glb
+          ls -lh UnityProject/Assets/StreamingAssets/Models/{vehicles/ServiceTruck,props/Streetlight,characters/Worker,buildings/House1,buildings/House2,nature/PineTree,nature/Tree_Autumn}.glb
 
       - name: Build Android APK
         if: steps.license.outputs.ready == 'true'
