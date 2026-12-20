@@ -35,7 +35,7 @@ namespace FiberEmpire.Gameplay
         private VirtualJoystick movementJoystick;
         private bool cameraDragging;
         private Vector2 lastCameraPointer;
-        private Material Mat(Color c, float metal = 0f)
+        private Material Mat(Color c, float metal = 0f, string shaderName = null)
         {
             // The material is a serialized Resources asset, so Unity keeps its shader in Android builds.
             if (runtimeTemplate == null)
@@ -45,7 +45,8 @@ namespace FiberEmpire.Gameplay
                 Debug.LogError("Fiber Empire: Resources/FiberEmpireRuntime.mat is missing or has no shader.");
                 throw new System.InvalidOperationException("Fiber Empire runtime material is unavailable.");
             }
-            var m = new Material(runtimeTemplate);
+            var selectedShader = string.IsNullOrEmpty(shaderName) ? null : Shader.Find(shaderName);
+            var m = selectedShader != null ? new Material(selectedShader) : new Material(runtimeTemplate);
             var tex = new Texture2D(96,96,TextureFormat.RGBA32,false);
             tex.wrapMode = TextureWrapMode.Repeat; tex.filterMode = FilterMode.Bilinear;
             float seed = Mathf.Abs(c.r*173f+c.g*317f+c.b*521f);
@@ -61,6 +62,7 @@ namespace FiberEmpire.Gameplay
             if(m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
             if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",metal);
             if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",metal>.4f?.55f:.18f);
+            if(m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * 1.8f);
             mats.Add(m); return m;
         }
         private GameObject Make(PrimitiveType t,string n,Vector3 p,Vector3 s,Material m,Transform parent=null)
@@ -73,13 +75,13 @@ namespace FiberEmpire.Gameplay
         private async void Start()
         {
             Application.targetFrameRate=60; Screen.sleepTimeout=SleepTimeout.NeverSleep; Screen.orientation=ScreenOrientation.LandscapeLeft;
-            grass=Mat(new Color(.20f,.34f,.19f)); asphalt=Mat(new Color(.12f,.14f,.16f));
+            grass=Mat(new Color(.20f,.34f,.19f),0f,"FiberEmpire/Terrain"); asphalt=Mat(new Color(.12f,.14f,.16f),0f,"FiberEmpire/Asphalt");
             plaster=Mat(new Color(.78f,.69f,.56f)); roof=Mat(new Color(.48f,.18f,.14f));
             blue=Mat(new Color(.13f,.29f,.43f)); metal=Mat(new Color(.08f,.11f,.14f),.65f);
-            yellow=Mat(new Color(.96f,.69f,.25f)); fiber=Mat(new Color(.10f,.43f,.78f),.3f);
+            yellow=Mat(new Color(.96f,.69f,.25f)); fiber=Mat(new Color(.10f,.43f,.78f),.3f,"FiberEmpire/OpticalCable");
             van=Mat(new Color(.13f,.18f,.22f)); white=Mat(new Color(.84f,.87f,.84f));
             leaves=Mat(new Color(.12f,.29f,.16f)); wood=Mat(new Color(.31f,.19f,.11f));
-            glass=Mat(new Color(.07f,.15f,.20f),.25f);
+            glass=Mat(new Color(.07f,.15f,.20f,.35f),.25f,"FiberEmpire/Glass");
             LoadProgress();
             try
             {
