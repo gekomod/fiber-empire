@@ -234,12 +234,6 @@ namespace FiberEmpire.Gameplay
             for(int z=-40;z<140;z+=12) Make(PrimitiveType.Cube,"Road center marking",new Vector3(Mathf.Sin(z*.018f)*2.1f,.045f,z),new Vector3(.13f,.025f,5.2f),yellow);
             for(int side=-1;side<=1;side+=2) for(int z=-40;z<140;z+=18) Make(PrimitiveType.Cube,"Roadside reflector",new Vector3(Mathf.Sin(z*.018f)*2.1f+side*4.55f,.25f,z),new Vector3(.12f,.5f,.12f),white);
         }
-        private void TelecomTower(Vector3 p)
-        {
-            for(int y=0;y<6;y++){float h=y*2.15f;Make(PrimitiveType.Cylinder,"Tower leg",p+Vector3.up*(h+1.1f),new Vector3(.09f,1.12f,.09f),metal);if(y<5){Make(PrimitiveType.Cube,"Tower cross brace",p+Vector3.up*(h+2.15f),new Vector3(2.4f,.065f,.065f),metal);var diag=Make(PrimitiveType.Cube,"Tower diagonal",p+Vector3.up*(h+1.05f),new Vector3(2.2f,.055f,.055f),fiber);diag.transform.rotation=Quaternion.Euler(0,0,38);}}
-            Make(PrimitiveType.Cylinder,"Tower antenna mast",p+Vector3.up*14.2f,new Vector3(.13f,1.9f,.13f),white);
-            for(int i=0;i<3;i++)Make(PrimitiveType.Cube,"Sector antenna",p+new Vector3(0,10f+i*1.05f,0),new Vector3(.3f,1.1f,.16f),white);
-        }
         private void BuildFiberLines()
         {
             // Sagging aerial fiber spans along the roadside poles.
