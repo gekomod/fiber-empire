@@ -92,7 +92,6 @@ namespace FiberEmpire.Gameplay
                 Debug.LogError("Fiber Empire: runtime GLB import failed: " + ex);
             }
             BuildWorld(); BuildPlayer(); BuildCamera(); BuildUnityUI();
-            player.enabled = false;
             Notify("Witaj w FiberNet — rozpocznij nową grę.",5);
         }
 
@@ -369,7 +368,7 @@ namespace FiberEmpire.Gameplay
             player.height=1.9f; player.radius=.34f; player.center=new Vector3(0,.95f,0);
             if (workerModel != null)
             {
-                var model=SpawnImportedModel(workerModel,"Worker 3D model",go.transform.position,new Vector3(0.75f,1.91f,0.36f),go.transform);
+                var model=SpawnImportedModel(workerModel,"Worker 3D model",go.transform.position,new Vector3(0.95f,1.95f,0.72f),go.transform);
                 if (model != null)
                 {
                     // Do not reference the legacy Animation component: the Animation module
@@ -379,7 +378,8 @@ namespace FiberEmpire.Gameplay
                 }
             }
             Debug.LogError("Fiber Empire: worker model did not load. No capsule/block substitute will be spawned.");
-            player.enabled = false;
+            // Keep the controller operational even if the visual asset fails to load.
+            player.enabled = true;
             /* var root=go.transform;
             Make(PrimitiveType.Capsule,"Technician work trousers",root.position+Vector3.up*.48f,new Vector3(.62f,.55f,.42f),van,root);
             Make(PrimitiveType.Capsule,"Technician jacket",root.position+Vector3.up*1.12f,new Vector3(.72f,.66f,.48f),blue,root);
@@ -455,13 +455,20 @@ namespace FiberEmpire.Gameplay
             var screen = Touchscreen.current;
             if (screen != null)
             {
-                // Each finger is handled independently: the left finger can hold the joystick
-                // while another finger rotates the camera on the right half of the display.
+                // Fallback touch controls work even when the UI input module does not dispatch drag events.
                 foreach (var touch in screen.touches)
                 {
                     if (!touch.press.isPressed) continue;
                     var touchPosition = touch.position.ReadValue();
-                    if (touchPosition.x > Screen.width * 0.42f)
+                    if (touchPosition.x < Screen.width * 0.42f)
+                    {
+                        var center = new Vector2(Screen.width * 0.14f, Screen.height * 0.19f);
+                        var radius = Mathf.Min(Screen.width, Screen.height) * 0.115f;
+                        var axis = Vector2.ClampMagnitude((touchPosition - center) / Mathf.Max(1f, radius), 1f);
+                        h = axis.x;
+                        v = axis.y;
+                    }
+                    else
                     {
                         var delta = touch.delta.ReadValue();
                         yaw += delta.x * 0.18f;
@@ -479,9 +486,13 @@ namespace FiberEmpire.Gameplay
             try { h=Input.GetAxisRaw("Horizontal"); v=Input.GetAxisRaw("Vertical"); }
             catch (System.InvalidOperationException) { }
 #endif
-            var move=Quaternion.Euler(0,yaw,0)*new Vector3(h,0,v);if(move.sqrMagnitude>1)move.Normalize();
-            player.Move((move*4.2f+Vector3.down*2f)*Time.deltaTime);
-            if(move.sqrMagnitude>.02f)player.transform.rotation=Quaternion.Slerp(player.transform.rotation,Quaternion.LookRotation(move),Time.deltaTime*10);
+            var move=Quaternion.Euler(0,yaw,0)*new Vector3(h,0,v);
+            if(move.sqrMagnitude>1) move.Normalize();
+            if(player.enabled)
+            {
+                player.Move((move*4.2f+Vector3.down*2f)*Time.deltaTime);
+                if(move.sqrMagnitude>.02f) player.transform.rotation=Quaternion.Slerp(player.transform.rotation,Quaternion.LookRotation(move),Time.deltaTime*10);
+            }
             FollowCamera();
             RefreshUnityUI();
         }
