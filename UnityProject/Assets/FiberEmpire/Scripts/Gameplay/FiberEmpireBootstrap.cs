@@ -157,13 +157,52 @@ namespace FiberEmpire.Gameplay
             bounds = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
             instance.transform.position += new Vector3(position.x - bounds.center.x, position.y - bounds.min.y, position.z - bounds.center.z);
+
+            // Imported foliage and architecture must not inherit the extreme black,
+            // razor-edged shadow artifacts visible on mobile in the previous build.
+            bool foliage = objectName.IndexOf("tree", StringComparison.OrdinalIgnoreCase) >= 0;
+            foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.shadowCastingMode = foliage
+                    ? UnityEngine.Rendering.ShadowCastingMode.Off
+                    : UnityEngine.Rendering.ShadowCastingMode.On;
+                renderer.receiveShadows = false;
+                renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+                renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.BlendProbes;
+                foreach (var material in renderer.materials)
+                {
+                    if (material == null) continue;
+                    // Preserve authored albedo maps; remove accidental dark/brown vertex tint.
+                    if (material.HasProperty("_Color"))
+                    {
+                        var tint = material.color;
+                        tint.r = Mathf.Max(tint.r, .82f);
+                        tint.g = Mathf.Max(tint.g, .82f);
+                        tint.b = Mathf.Max(tint.b, .82f);
+                        material.color = tint;
+                    }
+                    if (material.HasProperty("_BaseColor"))
+                    {
+                        var tint = material.GetColor("_BaseColor");
+                        tint.r = Mathf.Max(tint.r, .82f);
+                        tint.g = Mathf.Max(tint.g, .82f);
+                        tint.b = Mathf.Max(tint.b, .82f);
+                        material.SetColor("_BaseColor", tint);
+                    }
+                }
+            }
+            Debug.Log($"Fiber Empire model validation: {objectName}, renderers={renderers.Length}, bounds={bounds.size}, uniformScale={uniformScale:F3}");
             return instance;
         }
 
         private void BuildWorld()
         {
-            RenderSettings.ambientLight = new Color(.68f,.70f,.72f);
-            RenderSettings.fog = false; RenderSettings.fogColor = new Color(.70f,.66f,.59f);
+            // Neutral late-afternoon daylight: no orange/brown cast and no crushed black shadows.
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.78f,.82f,.86f);
+            RenderSettings.ambientIntensity = 1.15f;
+            RenderSettings.reflectionIntensity = .55f;
+            RenderSettings.fog = false; RenderSettings.fogColor = new Color(.70f,.78f,.84f);
             RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 95; RenderSettings.fogEndDistance = 260;
             BuildTerrain();
             House(new Vector3(-9,0,3),new Vector3(8,4.5f,7),plaster);
@@ -181,8 +220,8 @@ namespace FiberEmpire.Gameplay
             Office(); Van(new Vector3(3.2f,0,1.8f),180); Van(new Vector3(22,0,42),90);
             TelecomTower(new Vector3(53,0,78)); BuildFiberLines();
             var sun = new GameObject("Fiber Empire sunset sun").AddComponent<Light>();
-            sun.type=LightType.Directional; sun.color=new Color(1f,.76f,.55f); sun.intensity=1.8f; sun.enabled=true;
-            sun.transform.rotation=Quaternion.Euler(28,-34,0); sun.shadows=LightShadows.Soft;
+            sun.type=LightType.Directional; sun.color=new Color(1f,.96f,.88f); sun.intensity=1.15f; sun.shadowStrength=.28f; sun.enabled=true;
+            sun.transform.rotation=Quaternion.Euler(28,-34,0); sun.shadows=LightShadows.None;
         }
         private void BuildTerrain()
         {
