@@ -21,7 +21,7 @@ namespace FiberEmpire.Gameplay
         private CharacterController player;
         private Transform cam;
         private Animation workerAnimation;
-        private float yaw, pitch = 14f;
+        private float yaw, pitch = 8f;
         private int money = 25000, subscribers = 128, jobs, missionStage;
         private bool started;
         private bool showSettings;
@@ -76,7 +76,8 @@ namespace FiberEmpire.Gameplay
         private async void Start()
         {
             Application.targetFrameRate=60; Screen.sleepTimeout=SleepTimeout.NeverSleep; Screen.orientation=ScreenOrientation.LandscapeLeft;
-            grass=Mat(new Color(.20f,.34f,.19f),0f,"FiberEmpire/Terrain"); asphalt=Mat(new Color(.12f,.14f,.16f),0f,"FiberEmpire/Asphalt");
+            grass=TexMat("grass",Color.white,Vector2.one); asphalt=TexMat("asphalt",Color.white,new Vector2(2,2),.18f);
+            //new Color(.20f,.34f,.19f),0f,"FiberEmpire/Terrain"); asphalt=Mat(new Color(.12f,.14f,.16f),0f,"FiberEmpire/Asphalt");
             plaster=Mat(new Color(.78f,.69f,.56f)); roof=Mat(new Color(.48f,.18f,.14f));
             blue=Mat(new Color(.13f,.29f,.43f)); metal=Mat(new Color(.08f,.11f,.14f),.65f);
             yellow=Mat(new Color(.96f,.69f,.25f)); fiber=Mat(new Color(.10f,.43f,.78f),.3f,"FiberEmpire/OpticalCable");
@@ -169,10 +170,8 @@ namespace FiberEmpire.Gameplay
             bool foliage = objectName.IndexOf("tree", StringComparison.OrdinalIgnoreCase) >= 0;
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
             {
-                renderer.shadowCastingMode = foliage
-                    ? UnityEngine.Rendering.ShadowCastingMode.Off
-                    : UnityEngine.Rendering.ShadowCastingMode.On;
-                renderer.receiveShadows = false;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                renderer.receiveShadows = !foliage;
                 renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
                 renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.BlendProbes;
                 foreach (var material in renderer.materials)
@@ -189,31 +188,22 @@ namespace FiberEmpire.Gameplay
 
         private void BuildWorld()
         {
-            // Neutral late-afternoon daylight: no orange/brown cast and no crushed black shadows.
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(.78f,.82f,.86f);
-            RenderSettings.ambientIntensity = 1.15f;
-            RenderSettings.reflectionIntensity = .55f;
-            RenderSettings.fog = false; RenderSettings.fogColor = new Color(.70f,.78f,.84f);
-            RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 95; RenderSettings.fogEndDistance = 260;
+            SetUpAtmosphere();
             BuildTerrain();
-            House(new Vector3(-9,0,3),new Vector3(8,4.5f,7),plaster);
+            House(new Vector3(-10,0,3),new Vector3(8,4.5f,7),plaster);
             House(new Vector3(10,0,12),new Vector3(9,4.8f,8),white);
-            Van(new Vector3(-1,0,-1),180);
             BuildRoad();
             House(new Vector3(-16,0,14),new Vector3(11,5.5f,10),plaster);
             House(new Vector3(16,0,31),new Vector3(12,5.8f,11),white);
             House(new Vector3(-19,0,58),new Vector3(13,5.8f,11),plaster);
             House(new Vector3(18,0,82),new Vector3(11,5.4f,10),white);
             House(new Vector3(39,0,106),new Vector3(13,5.7f,11),plaster);
-            for(int z=-28;z<125;z+=13){Tree(new Vector3(-8.2f,0,z));Tree(new Vector3(8.4f,0,z+5));}
+            for(int z=-28;z<125;z+=13){Tree(new Vector3(-8.6f,0,z));if(z+5<-14||z+5>22)Tree(new Vector3(9.4f,0,z+5));}
             for(int z=2;z<=102;z+=20) Pole(new Vector3(-6.2f,0,z));
             Cabinet(new Vector3(6.2f,0,17)); Cabinet(new Vector3(6.2f,0,57));
-            Office(); Van(new Vector3(3.2f,0,1.8f),180); Van(new Vector3(22,0,42),90);
+            Office(); Van(new Vector3(2.3f,0,10f),180); Van(new Vector3(22,0,42),90);
             TelecomTower(new Vector3(53,0,78)); BuildFiberLines();
-            var sun = new GameObject("Fiber Empire sunset sun").AddComponent<Light>();
-            sun.type=LightType.Directional; sun.color=new Color(1f,.96f,.88f); sun.intensity=1.15f; sun.shadowStrength=.28f; sun.enabled=true;
-            sun.transform.rotation=Quaternion.Euler(28,-34,0); sun.shadows=LightShadows.None;
+            BuildScenery();
         }
         private void BuildTerrain()
         {
@@ -224,23 +214,16 @@ namespace FiberEmpire.Gameplay
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             var vertices = new Vector3[(cells + 1) * (cells + 1)];
             var uv = new Vector2[vertices.Length];
-            var colors = new Color[vertices.Length];
+           
             int[] triangles = new int[cells * cells * 6];
             for (int z = 0; z <= cells; z++)
             for (int x = 0; x <= cells; x++)
             {
                 float wx = (x - cells * .5f) * step;
                 float wz = (z - cells * .5f) * step + 35f;
-                float broad = Mathf.PerlinNoise((wx + 310f) * .018f, (wz + 170f) * .018f);
-                float detail = Mathf.PerlinNoise((wx + 80f) * .075f, (wz + 90f) * .075f);
-                float roadDistance = Mathf.Abs(wx - Mathf.Sin(wz * .018f) * 2.1f);
-                float height = (broad - .5f) * 2.1f + (detail - .5f) * .24f;
-                height += Mathf.Clamp01((roadDistance - 7f) * .12f) * .24f;
                 int index = z * (cells + 1) + x;
-                vertices[index] = new Vector3(wx, height - .12f, wz);
-                uv[index] = new Vector2(x / 8f, z / 8f);
-                float variation = .88f + detail * .22f;
-                colors[index] = new Color(variation, variation * (.96f + broad * .05f), variation * .82f, 1f);
+                vertices[index] = new Vector3(wx, GroundHeight(wx, wz), wz);
+                uv[index] = new Vector2(wx / 3.5f, wz / 3.5f);
                 if (x < cells && z < cells)
                 {
                     int t = (z * cells + x) * 6;
@@ -248,7 +231,7 @@ namespace FiberEmpire.Gameplay
                     triangles[t + 3] = index + 1; triangles[t + 4] = index + cells + 1; triangles[t + 5] = index + cells + 2;
                 }
             }
-            mesh.vertices = vertices; mesh.uv = uv; mesh.colors = colors; mesh.triangles = triangles;
+            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
             var terrain = new GameObject("Rolling Polish countryside terrain");
             terrain.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -290,6 +273,7 @@ namespace FiberEmpire.Gameplay
         }
         private void House(Vector3 p,Vector3 s,Material wall)
         {
+            houseAreas.Add(new Rect(p.x - s.x * .55f, p.z - s.z * .55f, s.x * 1.1f, s.z * 1.1f));
             var model = Mathf.Abs(p.x) > 10f ? houseTwoModel : houseOneModel;
             if (SpawnImportedModel(model, "Detailed village house", p, new Vector3(s.x, s.y + 2.2f, s.z)) != null) return;
             Debug.LogError("Fiber Empire: house GLB is unavailable; refusing to replace it with a block model.");
@@ -325,7 +309,7 @@ namespace FiberEmpire.Gameplay
         {
             if (SpawnImportedModel(ftthCabinetModel, "Real FTTH street distribution cabinet", p,
                 new Vector3(1.3f, 1.34f, .5f)) == null)
-                Debug.LogError("Fiber Empire: FTTH cabinet GLB missing; cabinet omitted instead of spawning primitives.");
+                BuildCabinet(p);
         }
         private void Office()
         {
@@ -352,11 +336,11 @@ namespace FiberEmpire.Gameplay
         {
             if (SpawnImportedModel(telecomTowerModel, "Realistic lattice telecom tower", p,
                 new Vector3(7.4f, 24f, 7.5f)) == null)
-                Debug.LogError("Fiber Empire: telecom tower GLB missing; tower omitted instead of spawning primitives.");
+                BuildTower(p);
         }
         private void BuildPlayer()
         {
-            var go=new GameObject("FiberNet field technician");go.transform.position=new Vector3(0,0,-4);
+            var go=new GameObject("FiberNet field technician");go.transform.position=SpawnPoint;
             player=go.AddComponent<CharacterController>();
             player.height=1.9f; player.radius=.34f; player.center=new Vector3(0,.95f,0);
             if (workerModel != null)
@@ -397,12 +381,11 @@ namespace FiberEmpire.Gameplay
                 Make(PrimitiveType.Cube,"Work boot",root.position+new Vector3(side*.19f,.12f,-.06f),new Vector3(.25f,.22f,.38f),metal,root);
             } */
         }
-        private void AnimateWorker(float amount)
+        private void AnimateWorker(float speed)
         {
             if (workerAnimation == null) return;
             // Clip ground speeds: Walk 1.4 m/s, Run 3.07 m/s. Match playback to the
             // controller speed (4.2 m/s at full stick) so the feet do not slide.
-            float speed = amount * 4.2f;
             string clip = speed < .15f ? "Idle" : speed < 2.2f ? "Walk" : "Run";
             var state = workerAnimation[clip];
             if (state == null) return;
@@ -425,8 +408,8 @@ namespace FiberEmpire.Gameplay
                 candidate.rect=new Rect(0,0,1,1);
                 candidate.nearClipPlane=.05f;
                 candidate.farClipPlane=500f;
-                candidate.fieldOfView=58f;
-                candidate.clearFlags=CameraClearFlags.SolidColor;
+                candidate.fieldOfView=55f;
+                candidate.clearFlags=CameraClearFlags.Skybox;
                 candidate.backgroundColor=new Color(.48f,.62f,.72f,1f);
                 if(candidate.CompareTag("MainCamera")) c=candidate;
             }
@@ -435,7 +418,7 @@ namespace FiberEmpire.Gameplay
                 var g=new GameObject("Fiber Empire Runtime Camera");
                 g.tag="MainCamera"; c=g.AddComponent<Camera>();
                 c.cullingMask=~0; c.nearClipPlane=.05f; c.farClipPlane=500f;
-                c.fieldOfView=68f; c.clearFlags=CameraClearFlags.SolidColor;
+                c.fieldOfView=55f; c.clearFlags=CameraClearFlags.Skybox;
                 c.backgroundColor=new Color(.48f,.62f,.72f,1f);
             }
             cam=c.transform;
@@ -450,10 +433,10 @@ namespace FiberEmpire.Gameplay
                 cam.rotation=Quaternion.LookRotation(new Vector3(2f,2.2f,30f)-cam.position);
                 return;
             }
-            var target=player.transform.position+Vector3.up*1.35f;
+            var target=player.transform.position+Vector3.up*1.5f;
             var rot=Quaternion.Euler(pitch,yaw,0);
-            cam.position=target+rot*new Vector3(0,2.1f,-8.5f);
-            cam.rotation=Quaternion.LookRotation(target+Vector3.up*.25f-cam.position);
+            cam.position=target+rot*(farCamera?new Vector3(0f,1.4f,-9f):new Vector3(.55f,.3f,-4.3f));
+            cam.rotation=Quaternion.Euler(farCamera?pitch+4f:pitch,yaw,0);
         }
         private void Update()
         {
@@ -469,28 +452,28 @@ namespace FiberEmpire.Gameplay
             if (screen != null)
             {
                 // Fallback touch controls work even when the UI input module does not dispatch drag events.
+                var center = new Vector2(Screen.width * JoystickX / DesignWidth, Screen.height * (1f - JoystickY / DesignHeight));
+                var radius = Screen.height * 82f / DesignHeight;
                 foreach (var touch in screen.touches)
                 {
                     if (!touch.press.isPressed) continue;
-                    var touchPosition = touch.position.ReadValue();
-                    if (touchPosition.x < Screen.width * 0.42f)
+                    var start = touch.startPosition.ReadValue();
+                    if (Vector2.Distance(start, center) < radius * 1.8f)
                     {
-                        var center = new Vector2(Screen.width * 0.14f, Screen.height * 0.19f);
-                        var radius = Mathf.Min(Screen.width, Screen.height) * 0.115f;
-                        var axis = Vector2.ClampMagnitude((touchPosition - center) / Mathf.Max(1f, radius), 1f);
+                        var axis = Vector2.ClampMagnitude((touch.position.ReadValue() - center) / Mathf.Max(1f, radius), 1f);
                         h = axis.x;
                         v = axis.y;
                     }
-                    else
+                    else if (!OverHud(start))
                     {
                         var delta = touch.delta.ReadValue();
                         yaw += delta.x * 0.18f;
-                        pitch = Mathf.Clamp(pitch - delta.y * 0.10f, 7f, 32f);
+                        pitch = Mathf.Clamp(pitch - delta.y * 0.10f, -6f, 32f);
                     }
                 }
             }
             var keyboard = Keyboard.current;
-            if (keyboard != null)
+            if (keyboard != null && (keyboard.wKey.isPressed || keyboard.aKey.isPressed || keyboard.sKey.isPressed || keyboard.dKey.isPressed))
             {
                 h = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
                 v = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
@@ -499,14 +482,15 @@ namespace FiberEmpire.Gameplay
             try { h=Input.GetAxisRaw("Horizontal"); v=Input.GetAxisRaw("Vertical"); }
             catch (System.InvalidOperationException) { }
 #endif
+            if(menuDialog && menuDialog.activeInHierarchy){h=0f;v=0f;}
             var move=Quaternion.Euler(0,yaw,0)*new Vector3(h,0,v);
             if(move.sqrMagnitude>1) move.Normalize();
             if(player.enabled)
             {
-                player.Move((move*4.2f+Vector3.down*2f)*Time.deltaTime);
+                player.Move((move*(running?6.5f:4.2f)+Vector3.down*2f)*Time.deltaTime);
                 if(move.sqrMagnitude>.02f) player.transform.rotation=Quaternion.Slerp(player.transform.rotation,Quaternion.LookRotation(move),Time.deltaTime*10);
             }
-            AnimateWorker(player.enabled ? move.magnitude : 0f);
+            AnimateWorker(player.enabled ? move.magnitude * (running ? 6.5f : 4.2f) : 0f);
             FollowCamera();
             RefreshUnityUI();
         }
@@ -527,31 +511,7 @@ namespace FiberEmpire.Gameplay
 #endif
             }
             BuildMainMenu(canvasGo.transform);
-            gameHud=Panel("Gameplay HUD",canvasGo.transform,new Color(0,0,0,0),Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
-            var topLeft=Panel("Operations panel",gameHud.transform,new Color(.025f,.055f,.09f,.9f),new Vector2(.012f,.87f),new Vector2(.34f,.985f),Vector2.zero,Vector2.zero);
-            Label(topLeft.transform,"FIBERNET  /  FIELD OPERATIONS",24,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.04f,.52f),new Vector2(.96f,.9f));
-            balanceText=Label(topLeft.transform,"SALDO  25 000 PLN",17,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.04f,.12f),new Vector2(.48f,.5f));
-            subscriberText=Label(topLeft.transform,"ABONENCI  128",17,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.5f,.12f),new Vector2(.96f,.5f));
-            var mission=Panel("Current contract",gameHud.transform,new Color(.025f,.055f,.09f,.92f),new Vector2(.39f,.87f),new Vector2(.68f,.985f),Vector2.zero,Vector2.zero);
-            Label(mission.transform,"AKTUALNE ZLECENIE",15,FontStyle.Normal,TextAnchor.MiddleCenter,new Vector2(.05f,.52f),new Vector2(.95f,.9f));
-            missionText=Label(mission.transform,MissionLabel(),25,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(.04f,.08f),new Vector2(.96f,.56f));
-            var controls=Panel("Movement joystick area",gameHud.transform,new Color(0,0,0,0),new Vector2(.035f,.035f),new Vector2(.245f,.385f),Vector2.zero,Vector2.zero);
-            var baseGo=Panel("Virtual joystick base",controls.transform,new Color(.025f,.055f,.08f,.62f),Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
-            var baseImage=baseGo.GetComponent<Image>();
-            baseImage.sprite=CreateCircleSprite(128);
-            baseImage.type=Image.Type.Simple;
-            baseImage.raycastTarget=true;
-            var knob=Panel("Virtual joystick thumb",baseGo.transform,new Color(.16f,.57f,.82f,.96f),new Vector2(.34f,.34f),new Vector2(.66f,.66f),Vector2.zero,Vector2.zero);
-            var knobImage=knob.GetComponent<Image>();
-            knobImage.sprite=CreateCircleSprite(128);
-            knobImage.raycastTarget=false;
-            movementJoystick=baseGo.AddComponent<VirtualJoystick>();
-            movementJoystick.Initialize(baseGo.GetComponent<RectTransform>(),knob.GetComponent<RectTransform>());
-            var task=Panel("Installation action",gameHud.transform,new Color(.025f,.055f,.09f,.9f),new Vector2(.84f,.025f),new Vector2(.988f,.19f),Vector2.zero,Vector2.zero);
-            Label(task.transform,"ETAP INSTALACJI",15,FontStyle.Normal,TextAnchor.MiddleCenter,new Vector2(.04f,.55f),new Vector2(.96f,.92f));
-            actionButton=MakeMenuButton(task.transform,"WYKONAJ ETAP",new Vector2(.05f,.08f),new Vector2(.95f,.55f),Contract);
-            noticeText=Label(gameHud.transform,"",18,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(.25f,.76f),new Vector2(.75f,.84f));
-            gameHud.SetActive(false);
+            BuildHud(canvasGo.transform);
         }
         private Sprite CreateCircleSprite(int size)
         {
@@ -596,10 +556,7 @@ namespace FiberEmpire.Gameplay
         private void RefreshUnityUI()
         {
             if(!gameHud||!started)return;
-            if(balanceText)balanceText.text=$"SALDO  {money:N0} PLN";
-            if(subscriberText)subscriberText.text=$"ABONENCI  {subscribers}";
-            if(missionText)missionText.text=MissionLabel();
-            if(noticeText)noticeText.text=Time.time<noticeUntil?notice:"";
+            RefreshHud();
         }
         private void Step(float x,float z){if(!started || !player)return;var d=Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z);player.Move(d.normalized*4.2f*Time.deltaTime*2.5f);if(d.sqrMagnitude>.01f)player.transform.rotation=Quaternion.LookRotation(d);}
         private string MissionLabel()
@@ -610,7 +567,7 @@ namespace FiberEmpire.Gameplay
         private void Contract()
         {
             if(jobs>=12){Notify("Wszystkie dzisiejsze zlecenia wykonane.");return;}
-            if(Vector3.Distance(player.transform.position,new Vector3(6.2f,0,17f))>7f){Notify("Podejdź do szafy FTTH oznaczonej przy drodze.",3);return;}
+            if(Vector3.Distance(player.transform.position,CabinetPoint)>7f){Notify("Podejdź do szafy FTTH oznaczonej przy drodze.",3);return;}
             string[] actions={"Lokalizacja szafy potwierdzona","Kabel przyłączeniowy ułożony","Spawanie włókna zakończone","Pomiar mocy optycznej poprawny","ONT aktywowany — abonent podłączony"};
             if(missionStage<4){Notify(actions[missionStage],3);missionStage++;SaveProgress();return;}
             jobs++;subscribers++;money+=450;missionStage=0;SaveProgress();
@@ -634,6 +591,7 @@ namespace FiberEmpire.Gameplay
         private void OnDestroy()
         {
             foreach(var m in mats) if(m) Destroy(m);
+            if(mapTexture) mapTexture.Release();
             foreach(var importer in gltfImports) if(importer != null) importer.Dispose();
         }
     }

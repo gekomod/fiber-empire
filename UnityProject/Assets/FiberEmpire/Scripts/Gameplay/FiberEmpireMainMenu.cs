@@ -17,6 +17,7 @@ namespace FiberEmpire.Gameplay
 
         private void BuildMainMenu(Transform canvas)
         {
+            confirmNewGame = false;
             menuRoot = Panel("Main menu", canvas, new Color(.03f, .05f, .08f, 1f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var art = new GameObject("Menu artwork", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage), typeof(AspectRatioFitter));
             art.transform.SetParent(menuRoot.transform, false);
@@ -73,9 +74,13 @@ namespace FiberEmpire.Gameplay
                 money = 25000; subscribers = 128; jobs = 0; missionStage = 0;
                 SaveProgress();
             }
+            if (menuDialog) Destroy(menuDialog);
+            menuDialog = null; confirmNewGame = false; running = false;
             started = true;
             player.enabled = false;
-            player.transform.position = new Vector3(0, 0, -4);
+            player.transform.position = SpawnPoint;
+            player.transform.rotation = Quaternion.identity;
+            yaw = 0f; pitch = 8f;
             player.enabled = true;
             menuRoot.SetActive(false);
             gameHud.SetActive(true);
@@ -98,7 +103,8 @@ namespace FiberEmpire.Gameplay
         private void ShowDialog(string title, string body)
         {
             if (menuDialog) Destroy(menuDialog);
-            menuDialog = Panel("Menu dialog", menuRoot.transform, new Color(.03f, .07f, .11f, .97f), new Vector2(.32f, .24f), new Vector2(.68f, .76f), Vector2.zero, Vector2.zero);
+            var host = started ? gameHud.transform : menuRoot.transform;
+            menuDialog = Panel("Menu dialog", host, new Color(.03f, .07f, .11f, .97f), new Vector2(.32f, .24f), new Vector2(.68f, .76f), Vector2.zero, Vector2.zero);
             Label(menuDialog.transform, title, 34, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(.05f, .8f), new Vector2(.95f, .96f));
             Label(menuDialog.transform, body, 26, FontStyle.Normal, TextAnchor.MiddleCenter, new Vector2(.05f, .42f), new Vector2(.95f, .78f));
             var dialog = menuDialog;
