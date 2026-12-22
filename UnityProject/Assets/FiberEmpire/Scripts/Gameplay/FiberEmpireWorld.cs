@@ -43,10 +43,11 @@ namespace FiberEmpire.Gameplay
             {
                 var sky = new Material(skyShader); mats.Add(sky);
                 RenderSettings.skybox = sky;
+                DynamicGI.UpdateEnvironment();
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.62f, .72f, .86f);
-            RenderSettings.ambientEquatorColor = new Color(.52f, .54f, .52f);
+            RenderSettings.ambientSkyColor = new Color(.72f, .80f, .92f);
+            RenderSettings.ambientEquatorColor = new Color(.64f, .64f, .60f);
             RenderSettings.ambientGroundColor = new Color(.30f, .28f, .24f);
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(.72f, .82f, .91f);
@@ -140,14 +141,14 @@ namespace FiberEmpire.Gameplay
             material.mainTexture = Resources.Load<Texture2D>("FiberEmpire/Textures/tuft");
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
             var random = new System.Random(11);
-            for (int i = 0; i < 2600; i++)
+            for (int i = 0; i < 4200; i++)
             {
                 float z = -32f + (float)random.NextDouble() * 75f;
                 float side = random.Next(2) == 0 ? -1f : 1f;
                 float x = RoadBend(z) + side * (side < 0 ? 6.2f + (float)random.NextDouble() * 9f : 4.3f + (float)random.NextDouble() * 10f);
                 if (houseAreas.Exists(r => r.Contains(new Vector2(x, z)))) continue;
                 if (x > 4.6f && x < 7.6f && z > -4f && z < 4f) continue;   // open trench
-                float size = .22f + (float)random.NextDouble() * .28f;
+                float size = .14f + (float)random.NextDouble() * .2f;
                 float turn = (float)random.NextDouble() * Mathf.PI;
                 for (int q = 0; q < 2; q++)
                 {
@@ -159,28 +160,7 @@ namespace FiberEmpire.Gameplay
                     t.Add(n); t.Add(n + 2); t.Add(n + 1); t.Add(n + 1); t.Add(n + 2); t.Add(n + 3);
                 }
             }
-            var grassObject = MeshObject("Grass tufts", v, uv, t, material);
-            grassObject.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-
-        private void BuildForest()
-        {
-            var random = new System.Random(5);
-            var colors = new[] { new Color(.11f, .24f, .15f), new Color(.15f, .30f, .16f), new Color(.20f, .34f, .18f) };
-            for (int c = 0; c < colors.Length; c++)
-            {
-                var v = new List<Vector3>(); var t = new List<int>();
-                for (int i = 0; i < 420; i++)
-                {
-                    float angle = (float)random.NextDouble() * Mathf.PI * 2f;
-                    float radius = 88f + (float)random.NextDouble() * 48f;
-                    float x = Mathf.Cos(angle) * radius, z = 35f + Mathf.Sin(angle) * radius;
-                    float height = 5f + (float)random.NextDouble() * 6f + (radius - 88f) * .12f;
-                    AddFrustum(v, t, new Vector3(x, GroundHeight(x, z) - .5f, z), height * .28f, 0f, height, 7);
-                }
-                var forest = MeshObject("Distant forest", v, null, t, Mat(colors[c]));
-                forest.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
+            FoliageMesh("Grass tufts", v, uv, t, material);
         }
 
         private void TrafficCone(Vector3 p, Material orange, Material stripe, Material rubber)
@@ -243,11 +223,10 @@ namespace FiberEmpire.Gameplay
             {
                 var helper = Instantiate(workerModel);
                 helper.name = "Technician on the ladder";
-                helper.transform.position = Vector3.Lerp(foot, top, .5f) + new Vector3(-.12f, 0, 0);
+                helper.transform.position = Vector3.Lerp(foot, top, .5f) + new Vector3(-.3f, 0, 0);
                 helper.transform.rotation = Quaternion.Euler(0, 90, 0);
                 helper.SetActive(true);
-                var animation = helper.GetComponentInChildren<Animation>(true);
-                if (animation != null) { animation.wrapMode = WrapMode.Loop; animation.Play("Idle"); }
+                PoseClimber(helper);
             }
 
             // Cable drum next to the trench.
@@ -261,12 +240,7 @@ namespace FiberEmpire.Gameplay
 
             // Open trench with ducts.
             Deco(PrimitiveType.Cube, "Trench", new Vector3(6.25f, -.02f, 0f), new Vector3(.9f, .05f, 7.5f), soil);
-            var random = new System.Random(3);
-            for (int i = 0; i < 46; i++)
-            {
-                float s = .18f + (float)random.NextDouble() * .3f;
-                Deco(PrimitiveType.Sphere, "Spoil heap", new Vector3(6.95f + (float)random.NextDouble() * .3f, .02f, -3.6f + i * .16f), new Vector3(s * 1.4f, s * .7f, s * 1.2f), soil);
-            }
+            BuildSpoilHeap(soil);
             foreach (float x in new[] { 6.05f, 6.22f, 6.4f })
                 Bar("Cable duct", new Vector3(x, .06f, -3.6f), new Vector3(x + .1f, .06f, 3.6f), .11f, orange);
             Bar("Fiber cable", hub + new Vector3(-.3f, -.45f, 0), new Vector3(6.25f, .12f, -.6f), .05f, black);
@@ -277,9 +251,9 @@ namespace FiberEmpire.Gameplay
 
             // Garden fence.
             for (int i = 0; i <= 48; i++)
-                Deco(PrimitiveType.Cube, "Fence picket", new Vector3(11.2f, .65f, -20f + i * .5f), new Vector3(.05f, 1.3f, .08f), black);
-            Deco(PrimitiveType.Cube, "Fence rail", new Vector3(11.2f, .95f, -8f), new Vector3(.07f, .07f, 24f), black);
-            Deco(PrimitiveType.Cube, "Fence rail", new Vector3(11.2f, .35f, -8f), new Vector3(.07f, .07f, 24f), black);
+                Deco(PrimitiveType.Cube, "Fence picket", new Vector3(11.2f, .65f, -20f + i * .5f), new Vector3(.025f, 1.15f, .035f), black);
+            Deco(PrimitiveType.Cube, "Fence rail", new Vector3(11.2f, .95f, -8f), new Vector3(.04f, .05f, 24f), black);
+            Deco(PrimitiveType.Cube, "Fence rail", new Vector3(11.2f, .35f, -8f), new Vector3(.04f, .05f, 24f), black);
 
             // Objective marker above the FTTH cabinet.
             var marker = Deco(PrimitiveType.Cube, "Objective marker", CabinetPoint + Vector3.up * 2.6f, Vector3.one * .34f, yellow2, new Vector3(45, 0, 45));

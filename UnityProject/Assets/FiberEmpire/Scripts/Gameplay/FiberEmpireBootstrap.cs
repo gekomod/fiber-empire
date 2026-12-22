@@ -119,6 +119,8 @@ namespace FiberEmpire.Gameplay
                 return null;
             }
 
+            // The technician renders correctly with its own materials.
+            if (!relativePath.StartsWith("characters/")) UseBuildSafeMaterials(template);
             template.SetActive(false);
             gltfImports.Add(importer);
             Debug.Log("Fiber Empire: GLB loaded successfully: " + relativePath);
@@ -174,13 +176,6 @@ namespace FiberEmpire.Gameplay
                 renderer.receiveShadows = !foliage;
                 renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
                 renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.BlendProbes;
-                foreach (var material in renderer.materials)
-                {
-                    if (material == null) continue;
-                    // Keep the model-authored material colors and PBR textures intact.
-                    // Global brightening here previously destroyed authored albedo and made
-                    // houses/vehicles look uniformly beige or washed out.
-                }
             }
             Debug.Log($"Fiber Empire model validation: {objectName}, renderers={renderers.Length}, sourceBounds={size}, finalBounds={bounds.size}, uniformScale={uniformScale:F3}, heightFit={isCharacter}");
             return instance;
@@ -201,8 +196,9 @@ namespace FiberEmpire.Gameplay
             for(int z=-28;z<125;z+=13){Tree(new Vector3(-8.6f,0,z));if(z+5<-14||z+5>22)Tree(new Vector3(9.4f,0,z+5));}
             for(int z=2;z<=102;z+=20) Pole(new Vector3(-6.2f,0,z));
             Cabinet(new Vector3(6.2f,0,17)); Cabinet(new Vector3(6.2f,0,57));
-            Office(); Van(new Vector3(2.3f,0,10f),180); Van(new Vector3(22,0,42),90);
+            Office(); Van(new Vector3(1.9f,0,11f),-24); Van(new Vector3(22,0,42),90);
             TelecomTower(new Vector3(53,0,78)); BuildFiberLines();
+            BuildFarVillage();
             BuildScenery();
         }
         private void BuildTerrain()
@@ -322,15 +318,15 @@ namespace FiberEmpire.Gameplay
         }
         private void Van(Vector3 p,float rot)
         {
-            var root = new GameObject("FiberNet service vehicle").transform;
-            root.position = p;
-            root.rotation = Quaternion.Euler(0, rot, 0);
-            if (SpawnImportedModel(serviceTruckModel, "FiberNet detailed utility service truck",
-                p, new Vector3(2.2f, 2.2f, 4.8f), root) == null)
+            var truck = SpawnImportedModel(serviceTruckModel, "FiberNet detailed utility service truck",
+                p, new Vector3(2.6f, 2.8f, 5.6f));
+            if (truck == null)
             {
-                Destroy(root.gameObject);
                 Debug.LogError("Fiber Empire: service truck GLB missing; vehicle omitted instead of spawning primitive geometry.");
+                return;
             }
+            AddVanLogo(truck);
+            truck.transform.RotateAround(p, Vector3.up, rot);
         }
         private void TelecomTower(Vector3 p)
         {
@@ -435,7 +431,7 @@ namespace FiberEmpire.Gameplay
             }
             var target=player.transform.position+Vector3.up*1.5f;
             var rot=Quaternion.Euler(pitch,yaw,0);
-            cam.position=target+rot*(farCamera?new Vector3(0f,1.4f,-9f):new Vector3(.55f,.3f,-4.3f));
+            cam.position=target+rot*(farCamera?new Vector3(0f,1.4f,-9f):new Vector3(.6f,.18f,-3.3f));
             cam.rotation=Quaternion.Euler(farCamera?pitch+4f:pitch,yaw,0);
         }
         private void Update()

@@ -46,13 +46,13 @@ namespace FiberEmpire.Gameplay
             MakeClickable(HudPanel(hud, 1610, 12, 52, 60), ShowHudSettings);
             MenuIcon(hud, "gear", Color.white, 1618, 24, 36, 36);
 
-            HudPanel(hud, 15, 90, 268, 106);
-            MenuIcon(hud, "building", MenuAccentColor, 30, 108, 60, 60);
-            MenuText(hud, "Moja firma", 14, FontStyle.Normal, TextAnchor.MiddleLeft, 106, 98, 160, 20);
-            MenuText(hud, "FiberNet", 22, FontStyle.Bold, TextAnchor.MiddleLeft, 106, 119, 160, 28);
-            profileLevelText = HudLabel(hud, 14, TextAnchor.MiddleLeft, 106, 148, 160, 20);
-            MenuBox(hud, new Color(1f, 1f, 1f, .18f), 106, 173, 164, 10);
-            levelFill = MenuBox(hud, MenuAccentColor, 106, 173, 164, 10).GetComponent<Image>();
+            HudPanel(hud, 15, 90, 214, 106);
+            MenuIcon(hud, "building", MenuAccentColor, 26, 112, 50, 50);
+            MenuText(hud, "Moja firma", 14, FontStyle.Normal, TextAnchor.MiddleLeft, 86, 98, 130, 20);
+            MenuText(hud, "FiberNet", 22, FontStyle.Bold, TextAnchor.MiddleLeft, 86, 119, 130, 28);
+            profileLevelText = HudLabel(hud, 14, TextAnchor.MiddleLeft, 86, 148, 130, 20);
+            MenuBox(hud, new Color(1f, 1f, 1f, .18f), 86, 173, 130, 10);
+            levelFill = MenuBox(hud, MenuAccentColor, 86, 173, 130, 10).GetComponent<Image>();
 
             SideRow(hud, 0, "toolbox", "Zlecenia", () => ShowDialog("ZLECENIA", "Wykonane: " + jobs + " z 12\nNastępny etap: " + MissionLabel()));
             SideRow(hud, 1, "network", "Budowa sieci", ComingSoon);
@@ -62,8 +62,8 @@ namespace FiberEmpire.Gameplay
             SideRow(hud, 5, "truck", "Flota", ComingSoon);
             SideRow(hud, 6, "coins", "Finanse", () => ShowDialog("FINANSE", "Saldo: " + money.ToString("N0") + " zł"));
             SideRow(hud, 7, "chart", "Rozwój firmy", ComingSoon);
-            MenuBox(hud, new Color(.9f, .16f, .14f), 224, 212, 28, 28);
-            badgeText = HudLabel(hud, 15, TextAnchor.MiddleCenter, 224, 212, 28, 28);
+            MenuBox(hud, new Color(.9f, .16f, .14f), 180, 212, 28, 28);
+            badgeText = HudLabel(hud, 15, TextAnchor.MiddleCenter, 180, 212, 28, 28);
 
             HudPanel(hud, 1349, 86, 309, 262);
             MenuIcon(hud, "toolbox", Color.white, 1366, 98, 26, 26);
@@ -135,9 +135,9 @@ namespace FiberEmpire.Gameplay
         private void SideRow(Transform hud, int index, string icon, string caption, UnityEngine.Events.UnityAction action)
         {
             float y = 202 + index * 48;
-            MakeClickable(HudPanel(hud, 15, y, 252, 46), action);
-            MenuIcon(hud, icon, Color.white, 32, y + 9, 28, 28);
-            MenuText(hud, caption, 17, FontStyle.Bold, TextAnchor.MiddleLeft, 78, y, 180, 46);
+            MakeClickable(HudPanel(hud, 15, y, 198, 46), action);
+            MenuIcon(hud, icon, Color.white, 24, y + 10, 26, 26);
+            MenuText(hud, caption, 17, FontStyle.Bold, TextAnchor.MiddleLeft, 58, y, 140, 46);
         }
 
         private Image RoundButton(Transform hud, string icon, float cx, float cy, float r, UnityEngine.Events.UnityAction action)
@@ -228,7 +228,7 @@ namespace FiberEmpire.Gameplay
             profileLevelText.text = "Poziom " + level;
             var fill = levelFill.rectTransform;
             levelFill.enabled = jobs % 3 > 0;
-            fill.anchorMax = new Vector2((106f + 164f * (jobs % 3) / 3f) / DesignWidth, fill.anchorMax.y);
+            fill.anchorMax = new Vector2((86f + 130f * (jobs % 3) / 3f) / DesignWidth, fill.anchorMax.y);
             badgeText.text = Mathf.Max(0, 12 - jobs).ToString();
             clockText.text = DateTime.Now.ToString("dd.MM.yyyy") + "\n<b>" + DateTime.Now.ToString("HH:mm") + "</b>";
             bool finished = jobs >= 12;
