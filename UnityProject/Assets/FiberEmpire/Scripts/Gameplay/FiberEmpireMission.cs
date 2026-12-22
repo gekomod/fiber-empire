@@ -160,6 +160,7 @@ namespace FiberEmpire.Gameplay
         private void CompleteStep()
         {
             var step = CurrentStep;
+            PlaySound(step.Kind == StepKind.Splice ? sparkClip : clickClip);
             missionStage++;
             if (missionStage >= Current.Steps.Length) { FinishJob(); return; }
             SaveProgress();
@@ -171,6 +172,7 @@ namespace FiberEmpire.Gameplay
             var finished = Current;
             int reward = Reward(finished), before = Level;
             money += reward; xp += finished.Xp;
+            PlaySound(successClip);
             subscribers = Mathf.Min(Capacity, subscribers + finished.Clients);
             jobs++; missionStage = 0; orderActive = false;
             SaveProgress();

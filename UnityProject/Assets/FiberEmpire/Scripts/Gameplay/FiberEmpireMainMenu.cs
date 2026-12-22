@@ -96,6 +96,7 @@ namespace FiberEmpire.Gameplay
         private void ShowSettingsDialog()
         {
             ShowDialog("USTAWIENIA", "Liczba klatek: " + Application.targetFrameRate + " FPS");
+            MakeMenuButton(menuDialog.transform, soundOn ? "DŹWIĘK: WŁĄCZONY" : "DŹWIĘK: WYŁĄCZONY", new Vector2(.2f, .43f), new Vector2(.8f, .56f), () => { ToggleSound(); ShowSettingsDialog(); });
             MakeMenuButton(menuDialog.transform, "PRZEŁĄCZ 30 / 60 FPS", new Vector2(.2f, .25f), new Vector2(.8f, .4f), () =>
             {
                 Application.targetFrameRate = Application.targetFrameRate == 60 ? 30 : 60;

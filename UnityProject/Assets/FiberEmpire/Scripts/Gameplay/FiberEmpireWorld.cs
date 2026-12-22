@@ -120,7 +120,6 @@ namespace FiberEmpire.Gameplay
         private void BuildScenery()
         {
             BuildSidewalk();
-            BuildGrass();
             BuildForest();
             BuildWorkSite();
         }
@@ -138,36 +137,6 @@ namespace FiberEmpire.Gameplay
                 t.Add(a); t.Add(a + 2); t.Add(a + 1); t.Add(a + 1); t.Add(a + 2); t.Add(a + 3);
             }
             MeshObject("Paved sidewalk", v, uv, t, TexMat("paving", Color.white, Vector2.one));
-        }
-
-        private void BuildGrass()
-        {
-            var shader = Resources.Load<Shader>("FiberEmpire/Shaders/Cutout");
-            if (shader == null) return;
-            var material = new Material(shader); mats.Add(material);
-            material.mainTexture = Resources.Load<Texture2D>("FiberEmpire/Textures/tuft");
-            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-            var random = new System.Random(11);
-            for (int i = 0; i < 4200; i++)
-            {
-                float z = -32f + (float)random.NextDouble() * 75f;
-                float side = random.Next(2) == 0 ? -1f : 1f;
-                float x = RoadBend(z) + side * (side < 0 ? 6.2f + (float)random.NextDouble() * 9f : 4.3f + (float)random.NextDouble() * 10f);
-                if (houseAreas.Exists(r => r.Contains(new Vector2(x, z)))) continue;
-                if (x > 4.6f && x < 7.6f && z > -4f && z < 4f) continue;   // open trench
-                float size = .14f + (float)random.NextDouble() * .2f;
-                float turn = (float)random.NextDouble() * Mathf.PI;
-                for (int q = 0; q < 2; q++)
-                {
-                    var d = new Vector3(Mathf.Cos(turn + q * 1.57f), 0, Mathf.Sin(turn + q * 1.57f)) * size * .7f;
-                    var p = new Vector3(x, GroundHeight(x, z), z);
-                    int n = v.Count;
-                    v.Add(p - d); v.Add(p + d); v.Add(p - d + Vector3.up * size); v.Add(p + d + Vector3.up * size);
-                    uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(0, 1)); uv.Add(new Vector2(1, 1));
-                    t.Add(n); t.Add(n + 2); t.Add(n + 1); t.Add(n + 1); t.Add(n + 2); t.Add(n + 3);
-                }
-            }
-            FoliageMesh("Grass tufts", v, uv, t, material);
         }
 
         private void TrafficCone(Vector3 p, Material orange, Material stripe, Material rubber)

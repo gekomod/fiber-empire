@@ -224,11 +224,13 @@ namespace FiberEmpire.Gameplay
         private void ShowHudSettings()
         {
             ShowDialog("PAUZA", "Liczba klatek: " + Application.targetFrameRate + " FPS");
+            MakeMenuButton(menuDialog.transform, soundOn ? "DŹWIĘK: WŁĄCZONY" : "DŹWIĘK: WYŁĄCZONY", new Vector2(.2f, .43f), new Vector2(.8f, .56f), () => { ToggleSound(); ShowHudSettings(); });
             MakeMenuButton(menuDialog.transform, "MENU GŁÓWNE", new Vector2(.2f, .25f), new Vector2(.8f, .4f), () =>
             {
                 SaveProgress();
                 Destroy(menuDialog);
                 started = false; running = false;
+                SetLoop(engineAudio, false); SetLoop(workAudio, false);
                 ResetClimb(); ResetVan();
                 gameHud.SetActive(false);
                 Destroy(menuRoot);

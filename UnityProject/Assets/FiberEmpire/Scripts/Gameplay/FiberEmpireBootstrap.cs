@@ -76,7 +76,9 @@ namespace FiberEmpire.Gameplay
         private async void Start()
         {
             Application.targetFrameRate=60; Screen.sleepTimeout=SleepTimeout.NeverSleep; Screen.orientation=ScreenOrientation.LandscapeLeft;
-            grass=TexMat("grass",Color.white,Vector2.one); asphalt=TexMat("asphalt",Color.white,new Vector2(2,2),.18f);
+            grass=TexMat("grass",Color.white,Vector2.one);
+            var ground=Resources.Load<Shader>("FiberEmpire/Shaders/Ground");
+            if(ground!=null)grass.shader=ground; asphalt=TexMat("asphalt",Color.white,new Vector2(2,2),.18f);
             //new Color(.20f,.34f,.19f),0f,"FiberEmpire/Terrain"); asphalt=Mat(new Color(.12f,.14f,.16f),0f,"FiberEmpire/Asphalt");
             plaster=Mat(new Color(.78f,.69f,.56f)); roof=Mat(new Color(.48f,.18f,.14f));
             blue=Mat(new Color(.13f,.29f,.43f)); metal=Mat(new Color(.08f,.11f,.14f),.65f);
@@ -93,7 +95,7 @@ namespace FiberEmpire.Gameplay
             {
                 Debug.LogError("Fiber Empire: runtime GLB import failed: " + ex);
             }
-            BuildWorld(); BuildPlayer(); BuildCamera(); BuildUnityUI();
+            BuildWorld(); BuildPlayer(); BuildCamera(); BuildAudio(); BuildVillagers(); BuildUnityUI();
             Notify("Witaj w FiberNet — rozpocznij nową grę.",5);
         }
 
@@ -130,12 +132,23 @@ namespace FiberEmpire.Gameplay
         private async Task LoadArtModelsAsync()
         {
             workerModel = await LoadArtModelAsync("characters/Worker.glb");
+            personModels = new[]
+            {
+                await LoadArtModelAsync("people/PersonA.glb"),
+                await LoadArtModelAsync("people/PersonB.glb"),
+                await LoadArtModelAsync("people/PersonC.glb"),
+                await LoadArtModelAsync("people/PersonD.glb")
+            };
             houseModels = new[]
             {
                 await LoadArtModelAsync("buildings/VillageA.glb"),
                 await LoadArtModelAsync("buildings/VillageB.glb"),
                 await LoadArtModelAsync("buildings/VillageC.glb")
             };
+            for (int i = 0; i < houseModels.Length; i++) ShadeHouse(houseModels[i], "VillageA VillageB VillageC".Split(' ')[i]);
+            pickupModel = await LoadArtModelAsync("vehicles/Pickup.glb");
+            excavatorModel = await LoadArtModelAsync("vehicles/Excavator.glb");
+            drillModel = await LoadArtModelAsync("vehicles/Drill.glb");
             drumModel = await LoadArtModelAsync("props/CableDrum.glb");
             trenchModel = await LoadArtModelAsync("props/Trench.glb");
             pineModel = await LoadArtModelAsync("nature/PineTree.glb");
@@ -226,7 +239,7 @@ namespace FiberEmpire.Gameplay
                 float wz = (z - cellsZ * .5f) * step + 160f;
                 int index = z * (cellsX + 1) + x;
                 vertices[index] = new Vector3(wx, GroundHeight(wx, wz), wz);
-                uv[index] = new Vector2(wx / 3.5f, wz / 3.5f);
+                uv[index] = new Vector2(wx / 4.5f, wz / 4.5f);
                 if (x < cellsX && z < cellsZ)
                 {
                     int t = (z * cellsX + x) * 6;
@@ -244,20 +257,23 @@ namespace FiberEmpire.Gameplay
 
         private void BuildRoad()
         {
+            roadSurface = TexMat("road", Color.white, Vector2.one, .16f);
             var main = new List<Vector3>();
             for (float z = MainRoadStart; z <= MainRoadEnd + .1f; z += 9f) main.Add(new Vector3(RoadBend(z), .015f, z));
             RoadStrip("Main village asphalt road", main, new Vector3(RoadHalfWidth, 0, 0));
             var cross = new List<Vector3>();
             for (float x = -CrossRoadHalf; x <= CrossRoadHalf + .1f; x += 10f) cross.Add(new Vector3(x, .022f, CrossRoadZ(x)));
             RoadStrip("East-west asphalt road", cross, new Vector3(0, 0, -RoadHalfWidth));
-            for (float z = -40f; z < MainRoadEnd; z += 12f)
-                Make(PrimitiveType.Cube, "Road center marking", new Vector3(RoadBend(z), .045f, z), new Vector3(.13f, .025f, 5.2f), yellow);
-            for (float x = -CrossRoadHalf + 5f; x < CrossRoadHalf; x += 12f)
-                if (Mathf.Abs(x) > 7f) Make(PrimitiveType.Cube, "Road center marking", new Vector3(x, .05f, CrossRoadZ(x)), new Vector3(5.2f, .025f, .13f), yellow);
+            // Plain asphalt over the crossing so the lane markings do not run through each other.
+            float cz = CrossRoadZ(0f);
+            for (int i = 0; i < 2; i++) cz = CrossRoadZ(RoadBend(cz));
+            Make(PrimitiveType.Cube, "Crossroads", new Vector3(RoadBend(cz), .025f, cz), new Vector3(8.4f, .012f, 7.9f), asphalt);
             for (int side = -1; side <= 1; side += 2)
                 for (int z = -40; z < 140; z += 18)
                     Make(PrimitiveType.Cube, "Roadside reflector", new Vector3(RoadBend(z) + side * 4.55f, .25f, z), new Vector3(.12f, .5f, .12f), white);
         }
+
+        private Material roadSurface;
 
         // across points from the centre line to one edge; it decides which way the faces wind.
         private void RoadStrip(string name, List<Vector3> centre, Vector3 across)
@@ -266,10 +282,12 @@ namespace FiberEmpire.Gameplay
             var mesh = new Mesh();
             var vertices = new Vector3[centre.Count * 2]; var uv = new Vector2[vertices.Length];
             var triangles = new int[(centre.Count - 1) * 6];
+            float along = 0f;
             for (int i = 0; i < centre.Count; i++)
             {
                 vertices[i * 2] = centre[i] - across; vertices[i * 2 + 1] = centre[i] + across;
-                uv[i * 2] = new Vector2(0, i); uv[i * 2 + 1] = new Vector2(1, i);
+                uv[i * 2] = new Vector2(0, along / 8.2f); uv[i * 2 + 1] = new Vector2(1, along / 8.2f);
+                if (i + 1 < centre.Count) along += Vector3.Distance(centre[i], centre[i + 1]);
             }
             int t = 0;
             for (int i = 0; i + 1 < centre.Count; i++)
@@ -279,7 +297,7 @@ namespace FiberEmpire.Gameplay
                 triangles[t++] = a + 1; triangles[t++] = a + 2; triangles[t++] = a + 3;
             }
             mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles; mesh.RecalculateNormals();
-            road.AddComponent<MeshFilter>().sharedMesh = mesh; road.AddComponent<MeshRenderer>().sharedMaterial = asphalt;
+            road.AddComponent<MeshFilter>().sharedMesh = mesh; road.AddComponent<MeshRenderer>().sharedMaterial = roadSurface;
         }
         private void BuildFiberLines()
         {
@@ -344,6 +362,7 @@ namespace FiberEmpire.Gameplay
                 new Vector3(1.3f, 1.34f, .5f)) == null)
                 BuildCabinet(p);
         }
+        private GameObject pickupModel, excavatorModel, drillModel;
         private void Van(Vector3 p, float rot)
         {
             var van = PlaceModel(serviceTruckModel, "FiberNet service van", p, rot);
@@ -460,6 +479,9 @@ namespace FiberEmpire.Gameplay
         private void Update()
         {
             if(!player || !started)return;
+            UpdateAudio();
+            UpdateGrass();
+            UpdatePeople();
             float h=0f,v=0f;
             // The joystick is read on both input backends: this project builds with the classic one.
             if (movementJoystick != null)

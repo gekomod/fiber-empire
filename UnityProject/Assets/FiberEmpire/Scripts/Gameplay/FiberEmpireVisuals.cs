@@ -11,6 +11,21 @@ namespace FiberEmpire.Gameplay
         // Runtime-loaded glTF materials depend on shader keywords that the Android build strips:
         // PBR models turned into black metal and leaf cards into solid squares.
         // Swap them for shaders that ship with the game.
+        // Adds the baked ambient shading (second UV set) to a house model.
+        private void ShadeHouse(GameObject model, string name)
+        {
+            var shader = Resources.Load<Shader>("FiberEmpire/Shaders/House");
+            var shading = Resources.Load<Texture2D>("FiberEmpire/Textures/ao_" + name);
+            if (!model || shader == null || shading == null) return;
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    if (!material) continue;
+                    material.shader = shader;
+                    material.SetTexture("_AOTex", shading);
+                }
+        }
+
         private void UseBuildSafeMaterials(GameObject model)
         {
             var cutout = Resources.Load<Shader>("FiberEmpire/Shaders/Cutout");
@@ -26,7 +41,8 @@ namespace FiberEmpire.Gameplay
                     if (!convertedMaterials.TryGetValue(source, out replacement))
                     {
                         string name = source.name.ToLowerInvariant();
-                        bool foliage = cutout != null && (name.Contains("leaves") || name.Contains("needle"));
+                        bool hair = name.Contains("opacity");
+                        bool foliage = cutout != null && (hair || name.Contains("leaves") || name.Contains("needle"));
                         replacement = foliage ? new Material(cutout) : new Material(runtimeTemplate);
                         if (source.HasProperty("baseColorTexture"))
                         {
@@ -36,11 +52,15 @@ namespace FiberEmpire.Gameplay
                         }
                         if (source.HasProperty("baseColorFactor"))
                             replacement.SetColor("_Color", source.GetColor("baseColorFactor"));
-                        if (foliage) replacement.SetFloat("_Cutoff", .4f);
+                        if (foliage)
+                        {
+                            replacement.SetFloat("_Cutoff", .4f);
+                            if (hair) replacement.SetFloat("_Lift", .03f);
+                        }
                         else
                         {
                             replacement.SetFloat("_Metallic", 0f);
-                            float shine = name.Contains("glass") ? .8f : name.Contains("paint") ? .45f : name.Contains("metal") ? .5f : .12f;
+                            float shine = name.Contains("glass") ? .86f : name.Contains("paint") ? .62f : name.Contains("metal") ? .5f : .12f;
                             replacement.SetFloat("_Smoothness", shine);
                         }
                         mats.Add(replacement);

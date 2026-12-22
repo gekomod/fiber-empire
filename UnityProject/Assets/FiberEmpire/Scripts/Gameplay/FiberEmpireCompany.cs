@@ -25,6 +25,7 @@ namespace FiberEmpire.Gameplay
             if (dayTimer < DayLength) return;
             dayTimer = 0f;
             money += DailyIncome;
+            PlaySound(coinClip);
             SaveProgress();
             Notify("Koniec dnia: przychód +" + DailyIncome + " zł", 4);
         }
@@ -62,6 +63,7 @@ namespace FiberEmpire.Gameplay
         {
             if (money < cost) { ShowPanel("BRAK ŚRODKÓW", "Potrzebujesz " + cost + " zł.\nWykonuj zlecenia, aby zarobić."); return false; }
             money -= cost;
+            PlaySound(coinClip);
             return true;
         }
 
@@ -171,6 +173,7 @@ namespace FiberEmpire.Gameplay
                 float x = .07f + (i % 3) * .3f, y = i < 3 ? .4f : .22f;
                 var button = MakeMenuButton(dialog.transform, names[fibre], new Vector2(x, y), new Vector2(x + .26f, y + .15f), () =>
                 {
+                    PlaySound(fibre == order[progress] ? sparkClip : clickClip);
                     if (fibre != order[progress]) { progress = 0; status.text = "Zła kolejność – zacznij od nowa."; return; }
                     progress++;
                     status.text = "Spawy: " + progress + " / 4";

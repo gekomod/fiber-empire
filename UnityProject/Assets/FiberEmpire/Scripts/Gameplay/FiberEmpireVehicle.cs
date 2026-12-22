@@ -14,6 +14,32 @@ namespace FiberEmpire.Gameplay
 
         private float TopSpeed { get { return 18f + vanLevel * 4f; } }
 
+        private sealed class Wheel
+        {
+            public Transform Part;
+            public Quaternion Rest;
+            public bool Front;
+        }
+
+        private readonly System.Collections.Generic.List<Wheel> wheels = new System.Collections.Generic.List<Wheel>();
+        private Transform wheelsOf;
+        private float wheelSpin, steering;
+
+        private void RollWheels(float steerInput)
+        {
+            if (wheelsOf != driveVan)
+            {
+                wheelsOf = driveVan; wheels.Clear();
+                foreach (var part in driveVan.GetComponentsInChildren<Transform>(true))
+                    if (part.name.StartsWith("wheel_"))
+                        wheels.Add(new Wheel { Part = part, Rest = Quaternion.Inverse(driveVan.rotation) * part.rotation, Front = part.name.StartsWith("wheel_F") });
+            }
+            steering = Mathf.MoveTowards(steering, steerInput, 3.5f * Time.deltaTime);
+            wheelSpin = Mathf.Repeat(wheelSpin + vanSpeed / .45f * Mathf.Rad2Deg * Time.deltaTime, 360f);
+            foreach (var wheel in wheels)
+                wheel.Part.rotation = driveVan.rotation * Quaternion.Euler(0, wheel.Front ? steering * 28f : 0f, 0) * Quaternion.Euler(wheelSpin, 0, 0) * wheel.Rest;
+        }
+
         private bool NearVan()
         {
             if (driving || onLadder || !driveVan) return false;
@@ -75,8 +101,11 @@ namespace FiberEmpire.Gameplay
             float rate = Mathf.Abs(target) < Mathf.Abs(vanSpeed) || target * vanSpeed < 0f ? 16f : 7f;
             vanSpeed = Mathf.MoveTowards(vanSpeed, target, rate * Time.deltaTime);
 
-            float grip = Mathf.Clamp(vanSpeed / 5f, -1f, 1f);
-            float heading = vanYaw + steer * 70f * grip * Time.deltaTime;
+            // Front-wheel steering: a tight circle when creeping, a gentle one at speed.
+            RollWheels(steer);
+            float lockAngle = steering * Mathf.Lerp(32f, 9f, Mathf.Clamp01(Mathf.Abs(vanSpeed) / TopSpeed));
+            float turn = Mathf.Clamp(vanSpeed / 3.4f * Mathf.Tan(lockAngle * Mathf.Deg2Rad) * Mathf.Rad2Deg, -75f, 75f);
+            float heading = vanYaw + turn * Time.deltaTime;
             var position = driveVan.position + Quaternion.Euler(0, heading, 0) * Vector3.forward * (vanSpeed * Time.deltaTime);
             position.x = Mathf.Clamp(position.x, -290f, 290f);
             position.z = Mathf.Clamp(position.z, -90f, 410f);
