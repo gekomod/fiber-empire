@@ -123,8 +123,10 @@ namespace FiberEmpire.Gameplay
 
         private void UpdateAudio()
         {
-            bool engine = started && driving;
+            bool engine = started && (driving || operating);
             SetLoop(engineAudio, engine);
+            var motor = operating ? dieselClip : vanClip;
+            if (engineAudio && engineAudio.clip != motor) { engineAudio.Stop(); engineAudio.clip = motor; if (engine) engineAudio.Play(); }
             if (engine)
             {
                 float load = Mathf.Abs(vanSpeed) / TopSpeed;
@@ -132,8 +134,9 @@ namespace FiberEmpire.Gameplay
                 float gear = load * 3f - Mathf.Floor(Mathf.Min(load * 3f, 2f));
                 engineAudio.pitch = .8f + gear * .75f + load * .5f;
                 engineAudio.volume = .35f + load * .3f;
+                if (operating) { engineAudio.pitch = Working ? 1.35f : 1f + load; engineAudio.volume = .55f; }
             }
-            SetLoop(workAudio, started && Working);
+            SetLoop(workAudio, started && (boring > 0f || Working && !operating));
 
             if (!started || driving || onLadder || !player) return;
             var at = player.transform.position;

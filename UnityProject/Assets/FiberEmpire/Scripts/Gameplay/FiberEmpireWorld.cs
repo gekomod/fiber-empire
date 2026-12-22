@@ -27,6 +27,8 @@ namespace FiberEmpire.Gameplay
             // And flat under the headquarters.
             float fromHq = Mathf.Sqrt((wx - HqCentre.x) * (wx - HqCentre.x) + (wz - HqCentre.z) * (wz - HqCentre.z));
             hills *= Mathf.Clamp01((fromHq - 16f) / 8f);
+            float fromServer = Mathf.Sqrt((wx - ServerCentre.x) * (wx - ServerCentre.x) + (wz - ServerCentre.z) * (wz - ServerCentre.z));
+            hills *= Mathf.Clamp01((fromServer - 9f) / 8f);
             return ((broad - .5f) * 3f + (detail - .5f) * .24f) * hills - .03f;
         }
 

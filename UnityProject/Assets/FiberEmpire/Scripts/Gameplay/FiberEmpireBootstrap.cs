@@ -220,6 +220,9 @@ namespace FiberEmpire.Gameplay
             BuildFarVillage();
             BuildRegion();
             BuildHeadquarters();
+            BuildHqLevels();
+            BuildServerRoom();
+            BuildMachines();
             BuildScenery();
         }
         private void BuildTerrain()
@@ -482,6 +485,7 @@ namespace FiberEmpire.Gameplay
             UpdateAudio();
             UpdateGrass();
             UpdatePeople();
+            UpdateWorld();
             float h=0f,v=0f;
             // The joystick is read on both input backends: this project builds with the classic one.
             if (movementJoystick != null)
@@ -519,6 +523,14 @@ namespace FiberEmpire.Gameplay
             UpdateMinigame();
             UpdateLocation();
             UpdateEconomy();
+            if(operating)
+            {
+                UpdateExcavator(h, v);
+                UpdateMission();
+                FollowExcavator();
+                RefreshUnityUI();
+                return;
+            }
             if(driving)
             {
                 UpdateDriving(h, v);
@@ -633,6 +645,14 @@ namespace FiberEmpire.Gameplay
             // Saves from before the headquarters: between jobs means "report to the office".
             orderActive=PlayerPrefs.GetInt("fe_order",jobs==0||missionStage>0?1:0)==1;
             orderId=PlayerPrefs.GetInt("fe_order_id",0);
+            story=PlayerPrefs.GetInt("fe_story",jobs>0?1:0);
+            orderStory=PlayerPrefs.GetInt("fe_order_story",jobs==0?0:-1);
+            serverBuilt=PlayerPrefs.GetInt("fe_server",0)==1;
+            // Older saves had a different job order: send them to the office for the next one.
+            if(jobs>0&&!PlayerPrefs.HasKey("fe_story")){orderActive=false;orderStory=-1;missionStage=0;}
+            owned=PlayerPrefs.GetInt("fe_owned",0);
+            carChoice=PlayerPrefs.GetInt("fe_car",0);
+            hqLevel=PlayerPrefs.GetInt("fe_hq",1);
         }
         private void SaveProgress()
         {
@@ -646,6 +666,12 @@ namespace FiberEmpire.Gameplay
             PlayerPrefs.SetInt("fe_olt",oltLevel);
             PlayerPrefs.SetInt("fe_order",orderActive?1:0);
             PlayerPrefs.SetInt("fe_order_id",orderId);
+            PlayerPrefs.SetInt("fe_story",story);
+            PlayerPrefs.SetInt("fe_order_story",orderStory);
+            PlayerPrefs.SetInt("fe_server",serverBuilt?1:0);
+            PlayerPrefs.SetInt("fe_owned",owned);
+            PlayerPrefs.SetInt("fe_car",carChoice);
+            PlayerPrefs.SetInt("fe_hq",hqLevel);
             PlayerPrefs.Save();
         }
         private void OnDestroy()

@@ -27,6 +27,7 @@ namespace FiberEmpire.Gameplay
             float side = x - RoadBend(z);
             if (z > -46f && z < 137f && side > -6.1f && side < -4f) return true;                       // sidewalk
             if (x > HqCentre.x - 22f && x < -4f && Mathf.Abs(z - HqCentre.z) < 17f) return true;          // headquarters and its yard
+            if (x > ServerCentre.x - 5f && x < -4f && Mathf.Abs(z - ServerCentre.z) < 5.5f) return true;   // server room plot and uplink
             if (x > 4.6f && x < 7.8f && z > -4f && z < 4f) return true;                                  // open trench
             return false;
         }

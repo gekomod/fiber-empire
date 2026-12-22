@@ -12,7 +12,7 @@ namespace FiberEmpire.Gameplay
         private bool driving;
         private float vanSpeed, vanYaw, chaseYaw;
 
-        private float TopSpeed { get { return 18f + vanLevel * 4f; } }
+        private float TopSpeed { get { return 18f + vanLevel * 4f + (carChoice == 1 ? 7f : 0f); } }
 
         private sealed class Wheel
         {
@@ -42,14 +42,14 @@ namespace FiberEmpire.Gameplay
 
         private bool NearVan()
         {
-            if (driving || onLadder || !driveVan) return false;
+            if (driving || operating || onLadder || !driveVan) return false;
             var local = Quaternion.Inverse(driveVan.rotation) * (player.transform.position - driveVan.position);
             return Mathf.Abs(local.x) < 3f && Mathf.Abs(local.z) < 4f;
         }
 
         private void ToggleVan()
         {
-            if (Working || onLadder) return;
+            if (Working || onLadder || operating) return;
             if (driving)
             {
                 if (Mathf.Abs(vanSpeed) < 1.5f) ExitVan();
@@ -79,11 +79,12 @@ namespace FiberEmpire.Gameplay
             if (workerAnimation != null) workerAnimation.Play("Idle");
         }
 
-        private bool Blocked(Vector3 centre, Vector3 half, Quaternion rotation)
+        private bool Blocked(Vector3 centre, Vector3 half, Quaternion rotation, Transform self = null)
         {
+            if (self == null) self = driveVan;
             foreach (var hit in Physics.OverlapBox(centre, half, rotation))
             {
-                if (driveVan && hit.transform.IsChildOf(driveVan)) continue;
+                if (self && hit.transform.IsChildOf(self)) continue;
                 if (hit.name == "Collision" || hit.name == "FTTH cabinet") return true;
             }
             return false;
@@ -137,11 +138,13 @@ namespace FiberEmpire.Gameplay
         private void ResetVan()
         {
             driving = false; vanSpeed = 0f;
+            ResetMachines();
             if (player) player.gameObject.SetActive(true);
             if (!driveVan) return;
             driveVan.position = VanStart;
             driveVan.rotation = Quaternion.Euler(0, VanStartYaw, 0);
             vanYaw = VanStartYaw;
+            if (companyVan) UseVehicle(carChoice);
         }
     }
 }

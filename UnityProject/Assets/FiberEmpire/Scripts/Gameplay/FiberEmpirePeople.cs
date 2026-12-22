@@ -21,9 +21,15 @@ namespace FiberEmpire.Gameplay
 
         private Person SpawnPerson(int look, Vector3 a, Vector3 b, float faceYaw = 0f)
         {
-            if (personModels == null || personModels[look % personModels.Length] == null) return null;
+            if (personModels == null) return null;
+            return SpawnPerson(personModels[look % personModels.Length], a, b, faceYaw, look);
+        }
+
+        private Person SpawnPerson(GameObject prefab, Vector3 a, Vector3 b, float faceYaw, int look)
+        {
+            if (prefab == null) return null;
             var holder = new GameObject("Person");
-            var model = Instantiate(personModels[look % personModels.Length], holder.transform);
+            var model = Instantiate(prefab, holder.transform);
             model.SetActive(true);
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
@@ -78,7 +84,7 @@ namespace FiberEmpire.Gameplay
                 if (!near) continue;
 
                 var toPlayer = player.transform.position - person.Body.position; toPlayer.y = 0f;
-                if (person.Talking || (!driving && toPlayer.magnitude < 2.2f))
+                if (person.Talking || (!driving && !operating && toPlayer.magnitude < 2.2f))
                 {
                     // Turn to whoever walks up.
                     if (toPlayer.sqrMagnitude > .01f)
@@ -101,7 +107,7 @@ namespace FiberEmpire.Gameplay
                 Pose(person, "Walk");
                 var step = path.normalized * Mathf.Min(1.3f * Time.deltaTime, path.magnitude);
                 var next = person.Body.position + step;
-                next.y = GroundHeight(next.x, next.z) + .02f;
+                next.y = Mathf.Max(GroundHeight(next.x, next.z) + .02f, target.y);
                 person.Body.position = next;
                 person.Body.rotation = Quaternion.Slerp(person.Body.rotation, Quaternion.LookRotation(path), Time.deltaTime * 6f);
             }

@@ -108,9 +108,12 @@ namespace FiberEmpire.Gameplay
         {
             Vector3 cable, box, ont;
             HousePoints(house, out cable, out box, out ont);
-            return new Mission { Title = village.Name + ": przyłącze, " + house.Address, Reward = reward, Xp = 150, Clients = 1, Steps = new[]
+            var front = Quaternion.Euler(0, house.Yaw, 0) * Vector3.forward;
+            var door = house.At + front * 5f - new Vector3(front.z, 0, -front.x) * 1.6f;
+            return new Mission { Title = village.Name + ": przyłącze, " + house.Address, Reward = reward, Xp = 150, Clients = 1, Look = house.Address.Length, LookYaw = house.Yaw, Steps = new[]
             {
                 DriveTo(village, house.At),
+                At(StepKind.Talk, "Porozmawiaj z klientem", "Umowa podpisana.", door, 4),
                 At(StepKind.Work, "Rozwiń kabel", "Kabel doprowadzony do domu.", cable, 0),
                 At(StepKind.Work, "Zamontuj puszkę na elewacji", "Puszka zamontowana.", box, 1),
                 At(StepKind.Work, "Zainstaluj ONT", "ONT zainstalowany.", ont, 3),
@@ -143,6 +146,67 @@ namespace FiberEmpire.Gameplay
                 At(StepKind.Splice, "Zespawaj zerwany kabel", "Kabel naprawiony.", foot, 2, true),
                 At(StepKind.Descend, "Zejdź z drabiny", "Zszedłeś z drabiny.", foot, 4),
                 At(StepKind.Measure, "Sprawdź łącze", "Usługa przywrócona.", side, 4)
+            } };
+        }
+
+        // The first big build: a trench for the main line, then the server room itself.
+        private static Mission ServerJob()
+        {
+            var c = ServerCentre;
+            var dig = new Vector3(-9.6f, 0, c.z + 1f);
+            return new Mission { Title = "Budowa serwerowni i głównego łącza", Reward = 14000, Xp = 500, Clients = 10, Along = new Vector3(-1, 0, 0), Steps = new[]
+            {
+                At(StepKind.Drive, "Jedź na plac budowy", "Plac budowy przed Tobą.", new Vector3(-1.5f, 0, c.z + 9f), 4),
+                At(StepKind.Work, "Wytycz plac pod serwerownię", "Plac wytyczony. Koparka czeka.", c + new Vector3(2f, 0, 0), 4),
+                At(StepKind.Dig, "Kop: odcinek 1", "Pierwszy odcinek gotowy.", dig, 4),
+                At(StepKind.Dig, "Kop: odcinek 2", "Drugi odcinek gotowy.", dig + new Vector3(-4.2f, 0, 0), 4),
+                At(StepKind.Dig, "Kop: odcinek 3", "Wykop gotowy. Wysiądź z koparki.", dig + new Vector3(-8.4f, 0, 0), 4),
+                At(StepKind.Work, "Ułóż główny kabel", "Główny kabel ułożony.", new Vector3(-14f, 0, c.z + 3f), 0),
+                At(StepKind.Work, "Postaw budynek serwerowni", "Budynek stoi.", c + new Vector3(3f, 0, -1f), 4),
+                At(StepKind.Work, "Zamontuj szafy i centralę OLT", "Szafy zamontowane.", c + new Vector3(-1.5f, 0, 0), 4),
+                At(StepKind.Splice, "Zespawaj główne łącze", "Łącze zespawane.", c + new Vector3(-1.5f, 0, 1.5f), 2),
+                At(StepKind.Measure, "Uruchom i zmierz sygnał", "Internet płynie!", c + new Vector3(-1.5f, 0, 1.5f), 4)
+            } };
+        }
+
+        // A trench beside a village road for a new cable duct.
+        private static Mission DigJob(Village village, int reward)
+        {
+            bool cross = village == Dabrowa || village == Olszyna;
+            var along = cross ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1);
+            var marks = new Vector3[3];
+            for (int i = 0; i < 3; i++)
+            {
+                if (cross) { float x = village.Centre.x + 4f + i * 4.2f; marks[i] = new Vector3(x, 0, CrossRoadZ(x) - 7.4f); }
+                else { float z = village.Centre.z - 16f + i * 4.2f; marks[i] = new Vector3(RoadBend(z) - 7.2f, 0, z); }
+            }
+            return new Mission { Title = village.Name + ": wykop pod kanalizację", Reward = reward, Xp = 320, Clients = 10, Along = along, Steps = new[]
+            {
+                DriveTo(village, marks[0]),
+                At(StepKind.Dig, "Kop: odcinek 1", "Pierwszy odcinek gotowy.", marks[0], 4),
+                At(StepKind.Dig, "Kop: odcinek 2", "Drugi odcinek gotowy.", marks[1], 4),
+                At(StepKind.Dig, "Kop: odcinek 3", "Wykop gotowy. Wysiądź z koparki.", marks[2], 4),
+                At(StepKind.Work, "Ułóż rurę i kabel", "Kabel w ziemi.", marks[1] + (cross ? new Vector3(0, 0, 1.6f) : new Vector3(1.6f, 0, 0)), 0),
+                At(StepKind.Splice, "Zespawaj włókna", "Spawy wykonane.", marks[2] + (cross ? new Vector3(0, 0, 1.6f) : new Vector3(1.6f, 0, 0)), 2)
+            } };
+        }
+
+        // A cable under the road without breaking the asphalt.
+        private static Mission DrillJob(Village village, int reward)
+        {
+            bool cross = village == Dabrowa || village == Olszyna;
+            var across = cross ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0);
+            var middle = cross ? new Vector3(village.Centre.x - 22f, 0, CrossRoadZ(village.Centre.x - 22f))
+                               : new Vector3(RoadBend(village.Centre.z - 10f), 0, village.Centre.z - 10f);
+            var launch = middle - across * 8.5f;
+            var beside = cross ? new Vector3(2.2f, 0, 0) : new Vector3(0, 0, 2.2f);
+            return new Mission { Title = village.Name + ": przecisk pod drogą", Reward = reward, Xp = 420, Clients = 15, Across = across, Steps = new[]
+            {
+                DriveTo(village, launch),
+                At(StepKind.Work, "Ustaw i zakotw wiertnicę", "Wiertnica zakotwiona.", launch + beside, 4),
+                new MissionStep { Kind = StepKind.Drill, Title = "Przewierć się pod drogą", Done = "Przewiert udany!", At = launch, Tool = 4 },
+                At(StepKind.Work, "Wciągnij rurę z kablem", "Kabel po drugiej stronie.", middle + across * 6.5f, 0),
+                At(StepKind.Measure, "Zmierz ciągłość włókien", "Włókna całe.", middle + across * 6.5f, 4)
             } };
         }
 

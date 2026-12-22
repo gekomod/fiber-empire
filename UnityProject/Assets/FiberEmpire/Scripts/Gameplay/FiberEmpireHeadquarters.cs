@@ -8,7 +8,7 @@ namespace FiberEmpire.Gameplay
         private static readonly Vector3 HqCentre = new Vector3(-21f, 0f, 146f);
 
         private bool orderActive = true;
-        private int orderId;
+        private int orderId, story, orderStory;
         private Mission returnMission, orderMission;
         private int orderMissionId = -1;
 
@@ -32,7 +32,7 @@ namespace FiberEmpire.Gameplay
             get
             {
                 if (!orderActive) return ReturnMission;
-                if (jobs < Missions.Length) return Missions[jobs];
+                if (orderStory >= 0 && orderStory < Missions.Length) return Missions[orderStory];
                 if (orderMission == null || orderMissionId != orderId)
                 {
                     orderMission = CreateOrder(orderId);
@@ -43,13 +43,16 @@ namespace FiberEmpire.Gameplay
         }
 
         // The hand-made mission whose props are in play, or -1.
-        private int MissionIndex { get { return orderActive && jobs < Missions.Length ? jobs : -1; } }
+        private int MissionIndex { get { return orderActive ? orderStory : -1; } }
+
+        private int Tier { get { return Mathf.Min(3, jobs / 4); } }
 
         // New jobs after the first five: the order number picks the kind of work and the village.
         private static Mission CreateOrder(int id)
         {
-            int kind = id % 4, place = id / 4 + id;
+            int kind = id % 6, place = id / 6 + id;
             var village = Villages[place % Villages.Length];
+            var outer = Villages[1 + place % 3];
             if (kind == 0) return HouseJob(village, village.Houses[(id / 4) % village.Houses.Length], 950);
             if (kind == 1) return CabinetJob(village, 1300);
             if (kind == 2)
@@ -58,36 +61,9 @@ namespace FiberEmpire.Gameplay
                 var pole = village == Brzozowo ? new Vector3(7, 0, brzozowoPoles[(id / 4) % 4]) : village.Pole;
                 return PoleJob(village, pole, 1600);
             }
-            return TowerJob(place % 2 == 0 ? Brzozowo : Dabrowa, 2600);
-        }
-
-        private void ShowComputer()
-        {
-            if (jobs < Missions.Length)
-            {
-                var next = Missions[jobs];
-                ShowPanel("KOMPUTER – PANEL ZLECEŃ", "Nowe zlecenie:\n" + next.Title + "\n" + next.Clients + " klientów   +" + next.Xp + " XP",
-                    new Choice("PRZYJMIJ – " + Reward(next) + " zł", () => AcceptOrder(0)));
-                return;
-            }
-            var choices = new Choice[3];
-            for (int i = 0; i < 3; i++)
-            {
-                int id = jobs * 3 + i;
-                var offer = CreateOrder(id);
-                choices[i] = new Choice(offer.Title + " – " + Reward(offer) + " zł", () => AcceptOrder(id));
-            }
-            ShowPanel("KOMPUTER – PANEL ZLECEŃ", "Wybierz zlecenie:", choices);
-        }
-
-        private void AcceptOrder(int id)
-        {
-            if (orderActive) return;
-            if (menuDialog) Destroy(menuDialog);
-            menuDialog = null;
-            orderActive = true; orderId = id; missionStage = 0;
-            SaveProgress();
-            Notify("Zlecenie przyjęte: " + Current.Title + ". Wsiądź do auta.", 6);
+            if (kind == 3) return TowerJob(place % 2 == 0 ? Brzozowo : Dabrowa, 2600);
+            if (kind == 4) return DigJob(outer, 4200);
+            return DrillJob(outer, 5600);
         }
 
         private void BuildHeadquarters()
@@ -146,7 +122,7 @@ namespace FiberEmpire.Gameplay
         }
 
         // Lettering that reads correctly from the street side.
-        private void Sign(string text, Vector3 position, float size, Color color, float yaw = -90f)
+        private GameObject Sign(string text, Vector3 position, float size, Color color, float yaw = -90f)
         {
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var label = new GameObject("Sign " + text).AddComponent<TextMesh>();
@@ -159,6 +135,7 @@ namespace FiberEmpire.Gameplay
             label.color = color;
             label.transform.position = position;
             label.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            return label.gameObject;
         }
     }
 }

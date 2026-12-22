@@ -9,7 +9,7 @@ namespace FiberEmpire.Gameplay
     public sealed partial class FiberEmpireBootstrap
     {
         private const float JoystickX = 353f, JoystickY = 795f;
-        private const int StageRows = 6;
+        private const int StageRows = 6;   // longer jobs scroll
         private readonly List<RectTransform> hudBlockers = new List<RectTransform>();
         private readonly Image[] stageBoxes = new Image[StageRows];
         private readonly Image[] stageChecks = new Image[StageRows];
@@ -57,9 +57,9 @@ namespace FiberEmpire.Gameplay
             levelFill = MenuBox(hud, MenuAccentColor, 86, 173, 130, 10).GetComponent<Image>();
 
             SideRow(hud, 0, "toolbox", "Zlecenia", ShowJobs);
-            SideRow(hud, 1, "network", "Budowa sieci", ShowBuildNetwork);
-            SideRow(hud, 2, "people", "Klienci", ShowClients);
-            SideRow(hud, 3, "layers", "Infrastruktura", ShowInfrastructure);
+            SideRow(hud, 1, "plus", "Sklep", ShowShop);
+            SideRow(hud, 2, "building", "Siedziba", ShowHeadquarters);
+            SideRow(hud, 3, "network", "Budowa sieci", ShowBuildNetwork);
             SideRow(hud, 4, "people", "Pracownicy", ShowStaff);
             SideRow(hud, 5, "truck", "Flota", ShowFleet);
             SideRow(hud, 6, "coins", "Finanse", ShowFinance);
@@ -256,19 +256,20 @@ namespace FiberEmpire.Gameplay
             rewardText.text = orderActive ? "Nagroda:  <color=#FFC928>" + Reward(Current) + " zł</color>" : "<color=#FFC928>Nowe zlecenie czeka w biurze</color>";
             for (int i = 0; i < StageRows; i++)
             {
-                bool used = i < Current.Steps.Length, done = used && i < missionStage;
+                int from = Mathf.Clamp(missionStage - 2, 0, Mathf.Max(0, Current.Steps.Length - StageRows)), k = from + i;
+                bool used = k < Current.Steps.Length, done = used && k < missionStage;
                 stageBoxes[i].enabled = used;
                 stageChecks[i].enabled = done;
-                stageTexts[i].text = used ? Current.Steps[i].Title : "";
+                stageTexts[i].text = used ? Current.Steps[k].Title : "";
                 stageBoxes[i].color = done ? new Color(.25f, .75f, .2f) : new Color(1f, 1f, 1f, .2f);
-                stageTexts[i].color = !done && i == missionStage ? new Color(1f, .82f, .25f) : Color.white;
+                stageTexts[i].color = !done && k == missionStage ? new Color(1f, .82f, .25f) : Color.white;
             }
             for (int i = 0; i < 5; i++) toolFrames[i].enabled = CurrentStep.Tool == i;
 
             var prompt = ActionPrompt();
             promptText.text = prompt.Length > 0 ? "Naciśnij DŁOŃ: " + prompt : "";
             handImage.color = prompt.Length > 0 && Mathf.Repeat(Time.time, .9f) < .45f ? new Color(.05f, .5f, .85f, .95f) : new Color(.05f, .08f, .12f, .82f);
-            bool showVan = driving || NearVan();
+            bool showVan = driving || NearVan() && !operating;
             foreach (var part in vanButton) if (part) part.enabled = showVan;
             workBack.enabled = workFill.enabled = Working;
             if (Working) workFill.rectTransform.anchorMax = new Vector2((640f + 392f * (1f - workLeft / workTotal)) / DesignWidth, workFill.rectTransform.anchorMax.y);
@@ -284,6 +285,7 @@ namespace FiberEmpire.Gameplay
         {
             var step = CurrentStep;
             var at = step.At;
+            if (step.Kind == StepKind.Dig && !operating && excavator) at = excavator.position;
             if (step.Kind == StepKind.Drive && !driving && driveVan) at = driveVan.position;
             at.y = GroundHeight(at.x, at.z);
             return at;
@@ -296,6 +298,7 @@ namespace FiberEmpire.Gameplay
             bool aloft = onLadder && (step.Aloft || step.Kind == StepKind.Descend);
             float height = step.Kind == StepKind.Drive && !driving ? 4.2f : 2.7f;
             if (step.Aloft || step.Kind == StepKind.Climb) height = 8.6f;
+            if (step.Kind == StepKind.Dig && !operating) height = 4.8f;
             if (objectiveMarker)
             {
                 var over = step.Aloft || step.Kind == StepKind.Climb ? new Vector3(1.6f, 0, 0) : Vector3.zero;
@@ -305,7 +308,7 @@ namespace FiberEmpire.Gameplay
             if (markerRing)
             {
                 markerRing.enabled = !aloft;
-                float radius = step.Kind == StepKind.Drive && driving ? 3.5f : .8f;
+                float radius = step.Kind == StepKind.Drive && driving ? 3.5f : step.Kind == StepKind.Dig && operating ? 1.8f : .8f;
                 for (int i = 0; i <= 32; i++)
                 {
                     float a = i * Mathf.PI * 2f / 32f;
@@ -318,7 +321,7 @@ namespace FiberEmpire.Gameplay
             if (view.z < 0f) { view.x = view.x < .5f ? .95f : .05f; view.y = .5f; }
             float x = Mathf.Clamp(view.x, .2f, .76f) * DesignWidth;
             float y = Mathf.Clamp(1f - view.y, .16f, .7f) * DesignHeight;
-            float distance = FlatDistance(player.transform.position, target);
+            float distance = FlatDistance(operating ? BucketPoint : player.transform.position, target);
             bool show = !aloft && distance > 3f;
             pin.enabled = show;
             pinText.enabled = show;

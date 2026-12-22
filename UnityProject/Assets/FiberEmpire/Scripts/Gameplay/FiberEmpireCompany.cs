@@ -40,7 +40,8 @@ namespace FiberEmpire.Gameplay
         private GameObject NewDialog(string title)
         {
             if (menuDialog) Destroy(menuDialog);
-            measureNeedle = null;
+            measureNeedle = null; drillHead = null; boring = 0f;
+            if (customer != null) customer.Talking = false;
             var host = started ? gameHud.transform : menuRoot.transform;
             menuDialog = Panel("Company dialog", host, new Color(.03f, .07f, .11f, .97f), new Vector2(.22f, .12f), new Vector2(.78f, .88f), Vector2.zero, Vector2.zero);
             Label(menuDialog.transform, title, 34, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(.04f, .86f), new Vector2(.96f, .98f));
@@ -78,13 +79,15 @@ namespace FiberEmpire.Gameplay
 
         private void ShowBuildNetwork()
         {
+            if (!serverBuilt) { ShowPanel("BUDOWA SIECI", "Najpierw zbuduj serwerownię z głównym łączem.\nZlecenie weźmiesz na komputerze w siedzibie."); return; }
             ShowPanel("BUDOWA SIECI", "Klienci: " + subscribers + " / " + Capacity + "\nNowy odcinek sieci przyłącza 25 abonentów.",
                 new Choice("ZBUDUJ ODCINEK – 4000 zł", () =>
                 {
                     if (subscribers >= Capacity) { ShowPanel("BRAK POJEMNOŚCI", "Rozbuduj centralę w zakładce Infrastruktura."); return; }
                     if (!Pay(4000)) return;
                     subscribers = Mathf.Min(Capacity, subscribers + 25); xp += 40; SaveProgress(); ShowBuildNetwork();
-                }));
+                }),
+                new Choice("CENTRALA OLT (pojemność)", ShowInfrastructure));
         }
 
         private void ShowClients()
@@ -107,8 +110,8 @@ namespace FiberEmpire.Gameplay
         private void ShowStaff()
         {
             int cost = 6000 * (staff + 1);
-            var body = "Technicy w firmie: " + staff + " / 5\nKażdy zarabia dla firmy 250 zł dziennie.";
-            if (staff >= 5) { ShowPanel("PRACOWNICY", body); return; }
+            var body = "Technicy w firmie: " + staff + " / " + MaxStaff + "\nKażdy zarabia dla firmy 250 zł dziennie.";
+            if (staff >= MaxStaff) { ShowPanel("PRACOWNICY", body + "\nRozbuduj siedzibę, aby zatrudnić więcej."); return; }
             ShowPanel("PRACOWNICY", body, new Choice("ZATRUDNIJ TECHNIKA – " + cost + " zł", () =>
             {
                 if (!Pay(cost)) return;
@@ -144,6 +147,8 @@ namespace FiberEmpire.Gameplay
             {
                 new KeyValuePair<string, bool>("Pierwsze zlecenie", jobs >= 1),
                 new KeyValuePair<string, bool>("5 wykonanych zleceń", jobs >= 5),
+                new KeyValuePair<string, bool>("Własna serwerownia", serverBuilt),
+                new KeyValuePair<string, bool>("Ciężki sprzęt", Owns(Item.Excavator) && Owns(Item.Drill)),
                 new KeyValuePair<string, bool>("250 abonentów", subscribers >= 250),
                 new KeyValuePair<string, bool>("Pierwszy pracownik", staff >= 1),
                 new KeyValuePair<string, bool>("Szybsza furgonetka", vanLevel >= 1),
@@ -158,15 +163,19 @@ namespace FiberEmpire.Gameplay
         private void ShowSpliceGame()
         {
             var names = new[] { "NIEBIESKI", "POMARAŃCZOWY", "ZIELONY", "BRĄZOWY", "SZARY", "BIAŁY" };
+            // More splices as the company grows; an automatic splicer saves one.
+            int need = Mathf.Clamp(4 + Tier - (Owns(Item.Splicer) ? 1 : 0), 3, 6);
+            bool fromMemory = Tier >= 2;
             var colors = new[] { new Color(.1f, .4f, .95f), new Color(.98f, .5f, .05f), new Color(.1f, .65f, .25f), new Color(.5f, .3f, .15f), new Color(.5f, .52f, .55f), new Color(.92f, .92f, .92f) };
             var order = new List<int> { 0, 1, 2, 3, 4, 5 };
             var shown = new List<int> { 0, 1, 2, 3, 4, 5 };
             Shuffle(order); Shuffle(shown);
             int progress = 0;
             var dialog = NewDialog("SPAWANIE WŁÓKIEN");
-            var card = "Spawaj w kolejności:  " + names[order[0]] + " → " + names[order[1]] + " → " + names[order[2]] + " → " + names[order[3]];
-            Label(dialog.transform, card, 24, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(.04f, .72f), new Vector2(.96f, .84f));
-            var status = Label(dialog.transform, "Spawy: 0 / 4", 22, FontStyle.Normal, TextAnchor.MiddleCenter, new Vector2(.05f, .62f), new Vector2(.95f, .71f));
+            var card = "Spawaj w kolejności:  ";
+            for (int i = 0; i < need; i++) card += (i > 0 ? " → " : "") + names[order[i]];
+            var shownCard = Label(dialog.transform, card, need > 4 ? 19 : 24, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(.04f, .72f), new Vector2(.96f, .84f));
+            var status = Label(dialog.transform, (fromMemory ? "Zapamiętaj – lista zniknie po pierwszym spawie. " : "") + "Spawy: 0 / " + need, 22, FontStyle.Normal, TextAnchor.MiddleCenter, new Vector2(.05f, .62f), new Vector2(.95f, .71f));
             for (int i = 0; i < 6; i++)
             {
                 int fibre = shown[i];
@@ -174,10 +183,11 @@ namespace FiberEmpire.Gameplay
                 var button = MakeMenuButton(dialog.transform, names[fibre], new Vector2(x, y), new Vector2(x + .26f, y + .15f), () =>
                 {
                     PlaySound(fibre == order[progress] ? sparkClip : clickClip);
-                    if (fibre != order[progress]) { progress = 0; status.text = "Zła kolejność – zacznij od nowa."; return; }
+                    if (fromMemory) shownCard.text = "Spawaj z pamięci!";
+                    if (fibre != order[progress]) { progress = 0; shownCard.text = card; status.text = "Zła kolejność – zacznij od nowa."; return; }
                     progress++;
-                    status.text = "Spawy: " + progress + " / 4";
-                    if (progress == 4) { Destroy(dialog); menuDialog = null; CompleteStep(); }
+                    status.text = "Spawy: " + progress + " / " + need;
+                    if (progress == need) { Destroy(dialog); menuDialog = null; CompleteStep(); }
                 });
                 button.GetComponent<Image>().color = Color.white;
                 var tint = button.colors;
@@ -204,24 +214,67 @@ namespace FiberEmpire.Gameplay
             var dialog = NewDialog("POMIAR MOCY OPTYCZNEJ");
             var status = Label(dialog.transform, "Zatrzymaj wskaźnik na zielonym polu.", 24, FontStyle.Normal, TextAnchor.MiddleCenter, new Vector2(.05f, .64f), new Vector2(.95f, .82f));
             Panel("Scale", dialog.transform, new Color(.35f, .12f, .12f, 1f), new Vector2(.08f, .44f), new Vector2(.92f, .58f), Vector2.zero, Vector2.zero);
-            Panel("Window", dialog.transform, new Color(.12f, .65f, .25f, 1f), new Vector2(.4f, .44f), new Vector2(.6f, .58f), Vector2.zero, Vector2.zero);
+            float half = .11f - Tier * .022f + (Owns(Item.Otdr) ? .035f : 0f);
+            Panel("Window", dialog.transform, new Color(.12f, .65f, .25f, 1f), new Vector2(.5f - half, .44f), new Vector2(.5f + half, .58f), Vector2.zero, Vector2.zero);
             var needle = Panel("Needle", dialog.transform, Color.white, new Vector2(.08f, .41f), new Vector2(.095f, .61f), Vector2.zero, Vector2.zero);
             measureNeedle = needle.GetComponent<RectTransform>();
             measureTime = 0f;
             MakeMenuButton(dialog.transform, "ZATRZYMAJ", new Vector2(.25f, .2f), new Vector2(.75f, .34f), () =>
             {
                 float at = measureNeedle.anchorMin.x + .0075f;
-                if (at < .4f || at > .6f) { status.text = "Poza normą – spróbuj jeszcze raz."; return; }
+                if (at < .5f - half || at > .5f + half) { status.text = "Poza normą – spróbuj jeszcze raz."; return; }
                 Destroy(dialog); menuDialog = null; measureNeedle = null; CompleteStep();
             });
             MakeMenuButton(dialog.transform, "PRZERWIJ", new Vector2(.34f, .04f), new Vector2(.66f, .14f), () => Destroy(dialog));
         }
 
+        private RectTransform drillHead;
+        private float boring, drillOffset, drillPush, drillDrift;
+        private Text drillStatus;
+
+        // Keep the drill head inside the safe corridor until it surfaces.
+        private void ShowDrillGame()
+        {
+            var dialog = NewDialog("PRZEWIERT POD DROGĄ");
+            drillStatus = Label(dialog.transform, "Koryguj głowicę, aby nie wyszła z korytarza.", 22, FontStyle.Normal, TextAnchor.MiddleCenter, new Vector2(.05f, .74f), new Vector2(.95f, .84f));
+            Panel("Soil", dialog.transform, new Color(.3f, .2f, .12f, 1f), new Vector2(.06f, .32f), new Vector2(.94f, .72f), Vector2.zero, Vector2.zero);
+            Panel("Corridor", dialog.transform, new Color(.45f, .34f, .2f, 1f), new Vector2(.06f, .45f), new Vector2(.94f, .59f), Vector2.zero, Vector2.zero);
+            drillHead = Panel("Head", dialog.transform, new Color(1f, .6f, .1f, 1f), new Vector2(.06f, .5f), new Vector2(.1f, .54f), Vector2.zero, Vector2.zero).GetComponent<RectTransform>();
+            MakeMenuButton(dialog.transform, "▲ W GÓRĘ", new Vector2(.08f, .17f), new Vector2(.46f, .29f), () => drillPush = .11f);
+            MakeMenuButton(dialog.transform, "▼ W DÓŁ", new Vector2(.54f, .17f), new Vector2(.92f, .29f), () => drillPush = -.11f);
+            MakeMenuButton(dialog.transform, "PRZERWIJ", new Vector2(.34f, .03f), new Vector2(.66f, .13f), () => { boring = 0f; drillHead = null; Destroy(dialog); });
+            boring = .001f; drillOffset = 0f; drillPush = 0f; drillDrift = .06f;
+        }
+
+        private void UpdateDrillGame()
+        {
+            if (boring <= 0f) return;
+            if (!drillHead || !DialogOpen) { boring = 0f; return; }
+            boring += Time.deltaTime / 14f;
+            // Stones and layers push the head off line.
+            if (UnityEngine.Random.Range(0, 1000) < 18) drillDrift = (UnityEngine.Random.Range(0, 2) * 2 - 1) * (.05f + Tier * .015f);
+            drillPush = Mathf.MoveTowards(drillPush, 0f, .1f * Time.deltaTime);
+            drillOffset += (drillDrift + drillPush) * Time.deltaTime;
+            if (Mathf.Abs(drillOffset) > .09f)
+            {
+                boring = .001f; drillOffset = 0f; drillPush = 0f;
+                drillStatus.text = "Głowica zeszła z trasy – od początku!";
+                PlaySound(clickClip);
+            }
+            float x = .06f + .84f * Mathf.Clamp01(boring), y = .5f + drillOffset;
+            drillHead.anchorMin = new Vector2(x, y); drillHead.anchorMax = new Vector2(x + .04f, y + .04f);
+            if (boring < 1f) return;
+            boring = 0f; drillHead = null;
+            Destroy(menuDialog); menuDialog = null;
+            CompleteStep();
+        }
+
         private void UpdateMinigame()
         {
+            UpdateDrillGame();
             if (!measureNeedle) return;
             measureTime += Time.deltaTime;
-            float x = .08f + Mathf.PingPong(measureTime * .55f, .825f);
+            float x = .08f + Mathf.PingPong(measureTime * (.45f + Tier * .12f), .825f);
             measureNeedle.anchorMin = new Vector2(x, .41f);
             measureNeedle.anchorMax = new Vector2(x + .015f, .61f);
         }

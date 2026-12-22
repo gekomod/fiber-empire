@@ -59,7 +59,7 @@ namespace FiberEmpire.Gameplay
             MenuTile(1, "people", "Pracownicy", ShowStaff);
             MenuTile(2, "network", "Sieć (FTTH)", ShowBuildNetwork);
             MenuTile(3, "truck", "Zlecenia", ShowJobs);
-            MenuTile(4, "layers", "Inwestycje", ShowInfrastructure);
+            MenuTile(4, "plus", "Sklep", ShowShop);
             MenuTile(5, "coins", "Finanse", ShowFinance);
             MenuTile(6, "chart", "Statystyki", ShowClients);
             MenuTile(7, "star", "Osiągnięcia", ShowAchievements);
@@ -72,7 +72,8 @@ namespace FiberEmpire.Gameplay
             if (reset)
             {
                 money = 25000; subscribers = 128; jobs = 0; missionStage = 0;
-                xp = 0; staff = 0; vanLevel = 0; oltLevel = 0; orderActive = true; orderId = 0;
+                xp = 0; staff = 0; vanLevel = 0; oltLevel = 0; orderActive = true; orderId = 0; story = 0; orderStory = 0; serverBuilt = false; owned = 0; carChoice = 0; hqLevel = 1;
+                bonusShare = 0f; bonusClients = 0;
                 SaveProgress();
             }
             if (menuDialog) Destroy(menuDialog);
@@ -80,6 +81,7 @@ namespace FiberEmpire.Gameplay
             started = true;
             ResetClimb();
             ResetVan();
+            jobTime = 0f; shownStaff = -1; customerMission = null; ShowHqLevel();
             dayTimer = 0f;
             player.enabled = false;
             player.transform.position = SpawnPoint;

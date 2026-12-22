@@ -6,7 +6,7 @@ namespace FiberEmpire.Gameplay
     // Missions: a list of steps at places in the world, plus ladder climbing.
     public sealed partial class FiberEmpireBootstrap
     {
-        private enum StepKind { Drive, Work, Climb, Descend, Splice, Measure, Computer }
+        private enum StepKind { Drive, Work, Climb, Descend, Splice, Measure, Computer, Talk, Dig, Drill }
 
         private sealed class MissionStep
         {
@@ -22,6 +22,9 @@ namespace FiberEmpire.Gameplay
             public string Title;
             public int Reward, Xp, Clients;
             public Vector3 Pole;
+            public Vector3 Along = new Vector3(0, 0, 1), Across = new Vector3(1, 0, 0);
+            public int Look;
+            public float LookYaw;
             public MissionStep[] Steps;
         }
 
@@ -72,10 +75,12 @@ namespace FiberEmpire.Gameplay
                         NewStep(StepKind.Work, "Zamontuj mufę", "Mufa zamontowana.", 4.85f, 6f, 1, true),
                         NewStep(StepKind.Descend, "Zejdź z drabiny", "Zszedłeś z drabiny.", 4.85f, 6f, 4)
                     } },
+                    ServerJob(),
                     HouseJob(Lipiny, Lipiny.Houses[3], 900),
                     CabinetJob(Dabrowa, 1200),
                     PoleJob(Olszyna, Olszyna.Pole, 1500),
-                    TowerJob(Brzozowo, 2500)
+                    TowerJob(Brzozowo, 2500),
+                    DrillJob(Dabrowa, 5200)
                 };
                 return missions;
             }
@@ -96,9 +101,12 @@ namespace FiberEmpire.Gameplay
 
         private bool InRange(MissionStep step)
         {
+            if (step.Kind == StepKind.Drill) return !driving && !onLadder && FlatDistance(player.transform.position, step.At) < 3.4f;
             if (step.Kind == StepKind.Drive)
                 return !driving && FlatDistance(driveVan ? driveVan.position : player.transform.position, step.At) < 9f;
             if (step.Kind == StepKind.Descend) return onLadder;
+            if (step.Kind == StepKind.Dig) return operating && FlatDistance(BucketPoint, step.At) < 2.6f;
+            if (operating) return false;
             if (step.Aloft) return onLadder;
             if (onLadder || driving) return false;
             return FlatDistance(player.transform.position, step.At) < (step.Kind == StepKind.Climb ? 2.8f : 2.4f);
@@ -115,6 +123,8 @@ namespace FiberEmpire.Gameplay
                 return arrived ? "Jesteś na miejscu – wysiądź" : "Wysiądź z auta";
             }
             var step = CurrentStep;
+            if (operating) return InRange(step) ? step.Title : "Wysiądź z koparki";
+            if (step.Kind == StepKind.Dig) return NearMachine() ? "Wsiądź do koparki" : (NearVan() ? "Wsiądź do auta" : "");
             if (step.Aloft && !onLadder)
                 return FlatDistance(player.transform.position, step.At) < 2.8f ? "Wejdź na drabinę" : (NearVan() ? "Wsiądź do auta" : "");
             if (step.Kind != StepKind.Drive && InRange(step)) return step.Title;
@@ -132,6 +142,19 @@ namespace FiberEmpire.Gameplay
                 return;
             }
             var step = CurrentStep;
+            if (operating)
+            {
+                if (InRange(step)) { workLeft = workTotal = 2.6f; armTime = 0f; }
+                else ExitExcavator();
+                return;
+            }
+            if (step.Kind == StepKind.Dig)
+            {
+                if (NearMachine()) EnterExcavator();
+                else if (NearVan()) EnterVan();
+                else Notify("Podejdź do koparki i naciśnij dłoń.");
+                return;
+            }
             if (step.Aloft && !onLadder)
             {
                 if (FlatDistance(player.transform.position, step.At) < 2.8f) StartClimb(1, Current.Pole);
@@ -148,6 +171,8 @@ namespace FiberEmpire.Gameplay
                     case StepKind.Splice: ShowSpliceGame(); break;
                     case StepKind.Measure: ShowMeasureGame(); break;
                     case StepKind.Computer: ShowComputer(); break;
+                    case StepKind.Talk: ShowTalk(); break;
+                    case StepKind.Drill: ShowDrillGame(); break;
                     default: workLeft = workTotal = 2.2f; break;
                 }
                 return;
@@ -160,6 +185,7 @@ namespace FiberEmpire.Gameplay
         private void CompleteStep()
         {
             var step = CurrentStep;
+            if (step.Kind == StepKind.Dig) { AddTrench(step.At, Current.Along); armTime = -1f; }
             PlaySound(step.Kind == StepKind.Splice ? sparkClip : clickClip);
             missionStage++;
             if (missionStage >= Current.Steps.Length) { FinishJob(); return; }
@@ -170,26 +196,40 @@ namespace FiberEmpire.Gameplay
         private void FinishJob()
         {
             var finished = Current;
-            int reward = Reward(finished), before = Level;
+            // Quick work and a happy customer are paid extra.
+            bool quick = jobTime < ParTime(finished);
+            float share = bonusShare + (quick ? .15f : 0f);
+            int reward = Mathf.RoundToInt(Reward(finished) * (1f + share)), before = Level;
+            int clients = finished.Clients + bonusClients;
             money += reward; xp += finished.Xp;
             PlaySound(successClip);
-            subscribers = Mathf.Min(Capacity, subscribers + finished.Clients);
+            subscribers = Mathf.Min(Capacity, subscribers + clients);
+            bool server = orderStory == 1;
+            if (server) serverBuilt = true;
+            if (orderStory >= 0) story = Mathf.Max(story, orderStory + 1);
             jobs++; missionStage = 0; orderActive = false;
+            bonusShare = 0f; bonusClients = 0;
             SaveProgress();
-            string body = finished.Title + "\n\n+" + reward + " zł    +" + finished.Xp + " XP    +" + finished.Clients + " klientów"
+            string body = finished.Title + "\n\n+" + reward + " zł    +" + finished.Xp + " XP    +" + clients + " klientów"
+                + (quick ? "\nPremia za szybką robotę: +15%" : "")
+                + (server ? "\nSerwerownia działa! Możesz rozbudowywać sieć." : "")
                 + (Level > before ? "\nAWANS! Poziom " + Level : "") + "\n\nPo następne zlecenie jedź do siedziby FiberNet.";
             ShowPanel("ZLECENIE WYKONANE", body);
         }
 
+        private float jobTime;
+        private float ParTime(Mission mission) { return 40f + mission.Steps.Length * 28f; }
+
         private void UpdateMission()
         {
+            if (orderActive && !DialogOpen) jobTime += Time.deltaTime;
             if (workLeft > 0f)
             {
                 workLeft -= Time.deltaTime;
                 if (workLeft <= 0f) { workLeft = 0f; CompleteStep(); }
             }
             // The very first job starts at the pole with the van already parked beside it.
-            else if (orderActive && jobs == 0 && missionStage == 0) missionStage = 1;
+            else if (orderActive && orderStory == 0 && missionStage == 0) missionStage = 1;
             // Leaving to the menu or restarting puts the player back on the ground.
             else if (CurrentStep.Kind == StepKind.Descend && !onLadder) CompleteStep();
             // Driving steps finish on their own once the van is parked at the site.
@@ -245,7 +285,7 @@ namespace FiberEmpire.Gameplay
         {
             if (climbDirection != 0)
             {
-                climb = Mathf.Clamp01(climb + climbDirection * Time.deltaTime / 3f);
+                climb = Mathf.Clamp01(climb + climbDirection * Time.deltaTime / (Owns(Item.Harness) ? 1.9f : 3.2f));
                 if (climbDirection > 0 && climb >= 1f)
                 {
                     climbDirection = 0;
@@ -333,17 +373,17 @@ namespace FiberEmpire.Gameplay
             var ontAt = facade - right * .8f;
             var size = new Vector3(.14f, .42f, .34f);
             AddProp(Cable("Drop cable", cableMaterial, .06f, Lipiny.Pole + Vector3.up * 7.9f, boxAt + front * 2f + Vector3.up * 4f,
-                boxAt + Vector3.up * 3.4f, boxAt + Vector3.up * 1.7f), 1, 2);
-            AddProp(Deco(PrimitiveType.Cube, "Wall box", boxAt + Vector3.up * 1.55f, size, white2), 1, 3);
-            AddProp(Deco(PrimitiveType.Cube, "ONT", ontAt + Vector3.up * 1.3f, new Vector3(.12f, .26f, .4f), white2), 1, 4);
-            AddProp(Deco(PrimitiveType.Cube, "ONT light", ontAt + front * .08f + Vector3.up * 1.3f, new Vector3(.06f, .05f, .08f), green), 1, 5);
+                boxAt + Vector3.up * 3.4f, boxAt + Vector3.up * 1.7f), 2, 3);
+            AddProp(Deco(PrimitiveType.Cube, "Wall box", boxAt + Vector3.up * 1.55f, size, white2), 2, 4);
+            AddProp(Deco(PrimitiveType.Cube, "ONT", ontAt + Vector3.up * 1.3f, new Vector3(.12f, .26f, .4f), white2), 2, 5);
+            AddProp(Deco(PrimitiveType.Cube, "ONT light", ontAt + front * .08f + Vector3.up * 1.3f, new Vector3(.06f, .05f, .08f), green), 2, 6);
 
             var pole = Olszyna.Pole;
             foreach (var offset in new[] { new Vector3(-3.4f, .35f, -1.2f), new Vector3(-3.4f, .35f, .2f), new Vector3(-3.4f, .35f, 1.6f) })
-                AddProp(Deco(PrimitiveType.Cylinder, "Placed cone", pole + offset, new Vector3(.26f, .36f, .26f), orange), 3, 2, false, true);
+                AddProp(Deco(PrimitiveType.Cylinder, "Placed cone", pole + offset, new Vector3(.26f, .36f, .26f), orange), 4, 2, false, true);
             // The broken span hangs down until it is spliced.
-            AddProp(Cable("Broken cable", cableMaterial, .08f, pole + new Vector3(-.2f, 6.8f, 0), pole + new Vector3(-.7f, 3.4f, -.8f), pole + new Vector3(-1.4f, .1f, -2.4f)), 3, 4, true);
-            AddProp(Deco(PrimitiveType.Cylinder, "Repair closure", pole + new Vector3(-.32f, 5.2f, 0), new Vector3(.3f, .34f, .3f), orange), 3, 4);
+            AddProp(Cable("Broken cable", cableMaterial, .08f, pole + new Vector3(-.2f, 6.8f, 0), pole + new Vector3(-.7f, 3.4f, -.8f), pole + new Vector3(-1.4f, .1f, -2.4f)), 4, 4, true);
+            AddProp(Deco(PrimitiveType.Cylinder, "Repair closure", pole + new Vector3(-.32f, 5.2f, 0), new Vector3(.3f, .34f, .3f), orange), 4, 4);
         }
 
         private void SyncMissionProps()
@@ -353,7 +393,7 @@ namespace FiberEmpire.Gameplay
                 bool active = prop.MissionIndex == MissionIndex;
                 bool reached = active && missionStage >= prop.FromStep;
                 // A job in progress shows what has been done so far; finished work stays in the world.
-                bool show = prop.OnlyWhilePending ? active && !reached : active ? reached : !prop.Temporary && jobs > prop.MissionIndex;
+                bool show = prop.OnlyWhilePending ? active && !reached : active ? reached : !prop.Temporary && story > prop.MissionIndex;
                 if (prop.Object && prop.Object.activeSelf != show) prop.Object.SetActive(show);
             }
         }
