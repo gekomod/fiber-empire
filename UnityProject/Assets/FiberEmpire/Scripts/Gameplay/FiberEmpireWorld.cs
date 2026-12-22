@@ -7,6 +7,8 @@ namespace FiberEmpire.Gameplay
     public sealed partial class FiberEmpireBootstrap
     {
         private static readonly Vector3 SpawnPoint = new Vector3(5.2f, .1f, -6f);
+        private GameObject[] houseModels;
+        private GameObject drumModel, trenchModel;
         private static readonly Vector3 CabinetPoint = new Vector3(6.2f, 0f, 17f);
         private readonly List<Rect> houseAreas = new List<Rect>();
         private Transform objectiveMarker;
@@ -209,8 +211,8 @@ namespace FiberEmpire.Gameplay
                     }
                 }
 
-            // Extension ladder with a second technician.
-            var foot = new Vector3(5.25f, 0f, 6f); var top = new Vector3(6.8f, 5.4f, 6f);
+            // Extension ladder the player climbs during the job.
+            var foot = LadderFoot; var top = LadderTop;
             var rail = new Vector3(0, 0, .24f);
             Bar("Ladder rail", foot + rail, top + rail, .07f, yellow2);
             Bar("Ladder rail", foot - rail, top - rail, .07f, yellow2);
@@ -219,31 +221,9 @@ namespace FiberEmpire.Gameplay
                 var p = Vector3.Lerp(foot, top, i / 18f);
                 Bar("Ladder rung", p - rail, p + rail, .045f, steel);
             }
-            if (workerModel != null)
-            {
-                var helper = Instantiate(workerModel);
-                helper.name = "Technician on the ladder";
-                helper.transform.position = Vector3.Lerp(foot, top, .5f) + new Vector3(-.3f, 0, 0);
-                helper.transform.rotation = Quaternion.Euler(0, 90, 0);
-                helper.SetActive(true);
-                PoseClimber(helper);
-            }
-
-            // Cable drum next to the trench.
-            var hub = new Vector3(7.9f, .8f, -2.4f);
-            foreach (float side in new[] { -.42f, .42f })
-            {
-                Deco(PrimitiveType.Cylinder, "Drum flange", hub + Vector3.forward * side, new Vector3(1.6f, .05f, 1.6f), wood, new Vector3(90, 0, 0));
-                Deco(PrimitiveType.Cylinder, "Drum hub", hub + Vector3.forward * side * 1.16f, new Vector3(.22f, .03f, .22f), black, new Vector3(90, 0, 0));
-            }
-            Deco(PrimitiveType.Cylinder, "Wound cable", hub, new Vector3(1.05f, .37f, 1.05f), black, new Vector3(90, 0, 0));
-
-            // Open trench with ducts.
-            Deco(PrimitiveType.Cube, "Trench", new Vector3(6.25f, -.02f, 0f), new Vector3(.9f, .05f, 7.5f), soil);
-            BuildSpoilHeap(soil);
-            foreach (float x in new[] { 6.05f, 6.22f, 6.4f })
-                Bar("Cable duct", new Vector3(x, .06f, -3.6f), new Vector3(x + .1f, .06f, 3.6f), .11f, orange);
-            Bar("Fiber cable", hub + new Vector3(-.3f, -.45f, 0), new Vector3(6.25f, .12f, -.6f), .05f, black);
+            PlaceModel(drumModel, "Cable drum", new Vector3(8.9f, 0f, -2.4f), 65f);
+            PlaceModel(trenchModel, "Open trench with ducts", new Vector3(6.25f, 0f, 0f), 180f);
+            Bar("Fiber cable", new Vector3(8.6f, .5f, -2.2f), new Vector3(6.25f, .1f, -.6f), .05f, black);
 
             var rubber = Mat(new Color(.08f, .08f, .09f));
             foreach (var p in new[] { new Vector3(4.35f, 0, -3.5f), new Vector3(4.35f, 0, .5f), new Vector3(4.4f, 0, 4.4f), new Vector3(4.5f, 0, 9.5f) })
@@ -255,8 +235,10 @@ namespace FiberEmpire.Gameplay
             Deco(PrimitiveType.Cube, "Fence rail", new Vector3(11.2f, .95f, -8f), new Vector3(.04f, .05f, 24f), black);
             Deco(PrimitiveType.Cube, "Fence rail", new Vector3(11.2f, .35f, -8f), new Vector3(.04f, .05f, 24f), black);
 
-            // Objective marker above the FTTH cabinet.
-            var marker = Deco(PrimitiveType.Cube, "Objective marker", CabinetPoint + Vector3.up * 2.6f, Vector3.one * .34f, yellow2, new Vector3(45, 0, 45));
+            BuildMissionProps(black, black);
+
+            // Objective marker above the job pole.
+            var marker = Deco(PrimitiveType.Cube, "Objective marker", new Vector3(7f, 9.3f, 6f), Vector3.one * .34f, yellow2, new Vector3(45, 0, 45));
             marker.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             objectiveMarker = marker.transform;
         }

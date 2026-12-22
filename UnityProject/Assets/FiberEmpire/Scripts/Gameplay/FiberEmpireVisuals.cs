@@ -40,7 +40,8 @@ namespace FiberEmpire.Gameplay
                         else
                         {
                             replacement.SetFloat("_Metallic", 0f);
-                            replacement.SetFloat("_Smoothness", .12f);
+                            float shine = name.Contains("glass") ? .8f : name.Contains("paint") ? .45f : name.Contains("metal") ? .5f : .12f;
+                            replacement.SetFloat("_Smoothness", shine);
                         }
                         mats.Add(replacement);
                         convertedMaterials[source] = replacement;
@@ -126,91 +127,8 @@ namespace FiberEmpire.Gameplay
         private void BuildFarVillage()
         {
             var spots = new[] { new Vector3(-24, 0, 90), new Vector3(27, 0, 62), new Vector3(-12, 0, 122), new Vector3(16, 0, 136), new Vector3(-30, 0, 38) };
-            foreach (var p in spots) House(p, new Vector3(10f, 5f, 9f), white);
+            foreach (var p in spots) House(p);
         }
 
-        // Excavated earth: one continuous rough ridge beside the trench.
-        private void BuildSpoilHeap(Material soil)
-        {
-            var random = new System.Random(3);
-            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-            const int steps = 48, points = 7;
-            for (int i = 0; i <= steps; i++)
-            {
-                float z = -3.6f + i * .15f;
-                float taper = Mathf.Clamp01(Mathf.Min(i, steps - i) / 5f);
-                for (int k = 0; k < points; k++)
-                {
-                    float u = k / (float)(points - 1);
-                    float rough = (float)random.NextDouble() * .09f;
-                    float y = Mathf.Sin(u * Mathf.PI) * (.22f + rough) * taper;
-                    v.Add(new Vector3(6.72f + u * .8f, y - .01f, z + rough * .5f));
-                    uv.Add(new Vector2(u, z));
-                }
-                if (i == steps) break;
-                for (int k = 0; k + 1 < points; k++)
-                {
-                    int a = i * points + k, b = a + points;
-                    t.Add(a); t.Add(b); t.Add(a + 1); t.Add(a + 1); t.Add(b); t.Add(b + 1);
-                }
-            }
-            MeshObject("Spoil heap", v, uv, t, soil);
-        }
-
-        // Company lettering on both sides of the service body. The truck body side sits
-        // at about 80% of the half width of its bounds (the mirrors stick out further).
-        private void AddVanLogo(GameObject truck)
-        {
-            var renderers = truck.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0) return;
-            var yaw = truck.transform.rotation;
-            truck.transform.rotation = Quaternion.identity;
-            var bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-            var material = CutoutMat("vanlogo", Color.white);
-            var pivot = truck.transform.position;
-            float length = bounds.size.z, height = bounds.size.y;
-            float width = length * .36f, tall = width * .375f;
-            foreach (float side in new[] { -1f, 1f })
-            {
-                float x = bounds.center.x + side * (bounds.extents.x * .815f);
-                float y = bounds.min.y + height * .46f;
-                float z = bounds.center.z - length * .24f;
-                var centre = new Vector3(x, y, z) - pivot;
-                // Text runs towards +z seen from the +x side and towards -z from the other.
-                var right = Vector3.forward * side * width * .5f;
-                var up = Vector3.up * tall * .5f;
-                var v = new List<Vector3> { centre - right - up, centre + right - up, centre - right + up, centre + right + up };
-                var uv = new List<Vector2> { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
-                var t = new List<int> { 0, 2, 1, 1, 2, 3 };
-                var decal = MeshObject("FiberNet lettering", v, uv, t, material);
-                decal.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                decal.transform.position = pivot;
-                decal.transform.SetParent(truck.transform, true);
-            }
-            truck.transform.rotation = yaw;
-        }
-
-        // A still pose holding on to the ladder instead of standing in mid-air.
-        private void PoseClimber(GameObject helper)
-        {
-            var animation = helper.GetComponentInChildren<Animation>(true);
-            if (animation != null && animation["Idle"] != null)
-            {
-                animation.Play("Idle");
-                animation.Sample();
-                animation.enabled = false;
-            }
-            var bones = new Dictionary<string, Transform>();
-            foreach (var bone in helper.GetComponentsInChildren<Transform>(true)) bones[bone.name] = bone;
-            // Positive angles swing a hanging limb towards the pole (+x).
-            string[] names = { "Bip01 L UpperArm", "Bip01 R UpperArm", "Bip01 L Forearm", "Bip01 R Forearm", "Bip01 L Thigh", "Bip01 L Calf" };
-            float[] angles = { 70f, 55f, 35f, 45f, 48f, -58f };
-            for (int i = 0; i < names.Length; i++)
-            {
-                Transform bone;
-                if (bones.TryGetValue(names[i], out bone)) bone.Rotate(Vector3.forward, angles[i], Space.World);
-            }
-        }
     }
 }

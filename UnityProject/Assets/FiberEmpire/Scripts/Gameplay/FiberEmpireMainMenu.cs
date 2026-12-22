@@ -77,6 +77,7 @@ namespace FiberEmpire.Gameplay
             if (menuDialog) Destroy(menuDialog);
             menuDialog = null; confirmNewGame = false; running = false;
             started = true;
+            ResetClimb();
             player.enabled = false;
             player.transform.position = SpawnPoint;
             player.transform.rotation = Quaternion.identity;
@@ -84,7 +85,7 @@ namespace FiberEmpire.Gameplay
             player.enabled = true;
             menuRoot.SetActive(false);
             gameHud.SetActive(true);
-            Notify("Witaj w FiberNet. Podejdź do zlecenia przy szafie FTTH.", 5);
+            Notify("Witaj w FiberNet. Podejdź do drabiny przy słupie.", 5);
         }
 
         private void ComingSoon() { ShowDialog("WKRÓTCE", "Ta część gry nie jest jeszcze gotowa."); }

@@ -9,8 +9,8 @@ namespace FiberEmpire.Gameplay
     public sealed partial class FiberEmpireBootstrap
     {
         private const float JoystickX = 353f, JoystickY = 795f;
-        private static readonly string[] StageNames = { "Potwierdź lokalizację szafy", "Ułóż kabel przyłączeniowy", "Zespawaj włókno", "Przetestuj tor optyczny", "Aktywuj ONT" };
-        private static readonly int[] StageTool = { 4, 0, 1, 2, 3 };
+        private static readonly string[] StageNames = { "Przygotuj słup", "Wejdź na drabinę", "Zawieś kabel", "Zamontuj mufę", "Zejdź i zgłoś wykonanie" };
+        private static readonly int[] StageTool = { 4, 4, 0, 1, 4 };
         private readonly List<RectTransform> hudBlockers = new List<RectTransform>();
         private readonly Image[] stageBoxes = new Image[5];
         private readonly Image[] stageChecks = new Image[5];
@@ -68,7 +68,7 @@ namespace FiberEmpire.Gameplay
             HudPanel(hud, 1349, 86, 309, 262);
             MenuIcon(hud, "toolbox", Color.white, 1366, 98, 26, 26);
             MenuText(hud, "Aktualne zadanie", 19, FontStyle.Bold, TextAnchor.MiddleLeft, 1402, 96, 240, 28);
-            MenuText(hud, "Przyłącze FTTH u abonenta", 15, FontStyle.Bold, TextAnchor.MiddleLeft, 1366, 132, 280, 22);
+            MenuText(hud, "Wieszenie kabla światłowodowego", 15, FontStyle.Bold, TextAnchor.MiddleLeft, 1366, 132, 280, 22);
             for (int i = 0; i < 5; i++)
             {
                 float y = 164 + i * 29;
@@ -249,7 +249,7 @@ namespace FiberEmpire.Gameplay
         {
             if (objectiveMarker)
             {
-                objectiveMarker.position = CabinetPoint + Vector3.up * (2.6f + Mathf.Sin(Time.time * 3f) * .15f);
+                objectiveMarker.position = new Vector3(7f, 0f, 6f) + Vector3.up * (9.3f + Mathf.Sin(Time.time * 3f) * .15f);
                 objectiveMarker.Rotate(Vector3.up, 90f * Time.deltaTime, Space.World);
             }
             var at = player.transform.position;
@@ -265,7 +265,7 @@ namespace FiberEmpire.Gameplay
                 RenderSettings.fog = fog;
             }
             mapArrow.localRotation = Quaternion.Euler(0, 0, -player.transform.eulerAngles.y);
-            var delta = CabinetPoint - at;
+            var delta = LadderFoot - at;
             var offset = Vector2.ClampMagnitude(new Vector2(delta.x, delta.z) / mapRange * 119f, 108f);
             Place(mapTarget, 134 + offset.x - 13, 760 - offset.y - 13, 26, 26);
         }
