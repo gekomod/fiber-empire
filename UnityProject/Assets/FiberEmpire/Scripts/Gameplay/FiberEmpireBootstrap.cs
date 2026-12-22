@@ -12,7 +12,7 @@ using UnityEngine.InputSystem.UI;
 
 namespace FiberEmpire.Gameplay
 {
-    public sealed class FiberEmpireBootstrap : MonoBehaviour
+    public sealed partial class FiberEmpireBootstrap : MonoBehaviour
     {
         private readonly List<Material> mats = new List<Material>();
         private readonly List<GltfImport> gltfImports = new List<GltfImport>();
@@ -20,6 +20,7 @@ namespace FiberEmpire.Gameplay
         private GameObject workerModel, houseOneModel, houseTwoModel, pineModel, autumnTreeModel, streetlightModel, serviceTruckModel, ftthCabinetModel, telecomTowerModel;
         private CharacterController player;
         private Transform cam;
+        private Animation workerAnimation;
         private float yaw, pitch = 14f;
         private int money = 25000, subscribers = 128, jobs, missionStage;
         private bool started;
@@ -360,14 +361,22 @@ namespace FiberEmpire.Gameplay
             player.height=1.9f; player.radius=.34f; player.center=new Vector3(0,.95f,0);
             if (workerModel != null)
             {
-                var model=SpawnImportedModel(workerModel,"Worker 3D model",go.transform.position,new Vector3(0.95f,1.95f,0.72f),go.transform);
-                if (model != null)
+                // The technician GLB is authored in metres with its origin at the feet,
+                // so it is placed as-is instead of being refitted to renderer bounds.
+                var model = Instantiate(workerModel, go.transform);
+                model.name = "Worker 3D model";
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+                model.SetActive(true);
+                foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    skin.updateWhenOffscreen = true;
+                workerAnimation = model.GetComponentInChildren<Animation>(true);
+                if (workerAnimation != null)
                 {
-                    // Do not reference the legacy Animation component: the Animation module
-                    // is not included in this project's Unity module set. GLB rendering
-                    // remains independent from optional legacy animation playback.
-                    return;
+                    foreach (AnimationState state in workerAnimation) state.wrapMode = WrapMode.Loop;
+                    workerAnimation.Play("Idle");
                 }
+                return;
             }
             Debug.LogError("Fiber Empire: worker model did not load. No capsule/block substitute will be spawned.");
             // Keep the controller operational even if the visual asset fails to load.
@@ -387,6 +396,18 @@ namespace FiberEmpire.Gameplay
                 Make(PrimitiveType.Sphere,"Work glove",root.position+new Vector3(side*.51f,.82f,0),new Vector3(.19f,.17f,.18f),metal,root);
                 Make(PrimitiveType.Cube,"Work boot",root.position+new Vector3(side*.19f,.12f,-.06f),new Vector3(.25f,.22f,.38f),metal,root);
             } */
+        }
+        private void AnimateWorker(float amount)
+        {
+            if (workerAnimation == null) return;
+            // Clip ground speeds: Walk 1.4 m/s, Run 3.07 m/s. Match playback to the
+            // controller speed (4.2 m/s at full stick) so the feet do not slide.
+            float speed = amount * 4.2f;
+            string clip = speed < .15f ? "Idle" : speed < 2.2f ? "Walk" : "Run";
+            var state = workerAnimation[clip];
+            if (state == null) return;
+            state.speed = clip == "Idle" ? 1f : speed / (clip == "Walk" ? 1.4f : 3.07f);
+            workerAnimation.CrossFade(clip, .2f);
         }
         private void BuildCamera()
         {
@@ -485,6 +506,7 @@ namespace FiberEmpire.Gameplay
                 player.Move((move*4.2f+Vector3.down*2f)*Time.deltaTime);
                 if(move.sqrMagnitude>.02f) player.transform.rotation=Quaternion.Slerp(player.transform.rotation,Quaternion.LookRotation(move),Time.deltaTime*10);
             }
+            AnimateWorker(player.enabled ? move.magnitude : 0f);
             FollowCamera();
             RefreshUnityUI();
         }
@@ -494,7 +516,7 @@ namespace FiberEmpire.Gameplay
             var canvasGo=new GameObject("Fiber Empire Unity UI",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             uiCanvas=canvasGo.GetComponent<Canvas>();uiCanvas.renderMode=RenderMode.ScreenSpaceOverlay;uiCanvas.sortingOrder=100;
             var scaler=canvasGo.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
-            uiFont=Resources.GetBuiltinResource<Font>("Arial.ttf");
+            uiFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if(FindObjectOfType<EventSystem>()==null)
             {
                 var eventSystemObject = new GameObject("EventSystem", typeof(EventSystem));
@@ -504,14 +526,7 @@ namespace FiberEmpire.Gameplay
                 eventSystemObject.AddComponent<StandaloneInputModule>();
 #endif
             }
-            menuRoot=Panel("Main Menu Overlay",canvasGo.transform,new Color(.015f,.035f,.06f,.58f),new Vector2(.035f,.055f),new Vector2(.405f,.945f),Vector2.zero,Vector2.zero);
-            Label(menuRoot.transform,"FIBERNET  /  PRESENTS",17,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.84f),new Vector2(.9f,.92f));
-            Label(menuRoot.transform,"FIBER\nEMPIRE",68,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.08f,.61f),new Vector2(.94f,.84f));
-            Label(menuRoot.transform,"ZBUDUJ SIEĆ, KTÓRA ŁĄCZY LUDZI.",18,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.09f,.53f),new Vector2(.92f,.61f));
-            Label(menuRoot.transform,"Wejdź do świata telekomunikacji. Rozwijaj firmę,\nrealizuj zlecenia i buduj własną sieć światłowodową.",15,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(.09f,.40f),new Vector2(.92f,.51f));
-            MakeMenuButton(menuRoot.transform,"ROZPOCZNIJ GRĘ",new Vector2(.09f,.275f),new Vector2(.91f,.365f),()=>{started=true;player.enabled=true;player.transform.position=new Vector3(0,0,-4);menuRoot.SetActive(false);gameHud.SetActive(true);Notify("Witaj w FiberNet. Podejdź do pierwszego zlecenia.",5);});
-            MakeMenuButton(menuRoot.transform,"KONTYNUUJ",new Vector2(.09f,.165f),new Vector2(.91f,.255f),()=>{started=true;player.enabled=true;menuRoot.SetActive(false);gameHud.SetActive(true);});
-            Label(menuRoot.transform,"FIBERNET STUDIOS     •     2026",13,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(.09f,.045f),new Vector2(.91f,.105f));
+            BuildMainMenu(canvasGo.transform);
             gameHud=Panel("Gameplay HUD",canvasGo.transform,new Color(0,0,0,0),Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
             var topLeft=Panel("Operations panel",gameHud.transform,new Color(.025f,.055f,.09f,.9f),new Vector2(.012f,.87f),new Vector2(.34f,.985f),Vector2.zero,Vector2.zero);
             Label(topLeft.transform,"FIBERNET  /  FIELD OPERATIONS",24,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(.04f,.52f),new Vector2(.96f,.9f));
