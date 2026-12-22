@@ -396,7 +396,7 @@ namespace FiberEmpire.Gameplay
         {
             // Reconfigure every scene camera: some Android builds retained the serialized
             // placeholder camera settings instead of the runtime camera selected by Camera.main.
-            var cameras=FindObjectsOfType<Camera>();
+            var cameras=FindObjectsByType<Camera>(FindObjectsSortMode.None);
             Camera c=null;
             foreach(var candidate in cameras)
             {
@@ -501,7 +501,7 @@ namespace FiberEmpire.Gameplay
             uiCanvas=canvasGo.GetComponent<Canvas>();uiCanvas.renderMode=RenderMode.ScreenSpaceOverlay;uiCanvas.sortingOrder=100;
             var scaler=canvasGo.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
             uiFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if(FindObjectOfType<EventSystem>()==null)
+            if(FindAnyObjectByType<EventSystem>()==null)
             {
                 var eventSystemObject = new GameObject("EventSystem", typeof(EventSystem));
 #if ENABLE_INPUT_SYSTEM

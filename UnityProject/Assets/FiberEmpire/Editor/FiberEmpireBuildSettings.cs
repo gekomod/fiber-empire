@@ -12,7 +12,7 @@ namespace FiberEmpire.Editor
         {
             PlayerSettings.productName = "Fiber Empire";
             PlayerSettings.companyName = "FiberNet";
-            PlayerSettings.applicationIdentifier = "com.gekomod.fiberempire";
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.gekomod.fiberempire");
             PlayerSettings.bundleVersion = "0.1.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait = false;

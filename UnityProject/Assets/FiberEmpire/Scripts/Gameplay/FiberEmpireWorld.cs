@@ -56,7 +56,7 @@ namespace FiberEmpire.Gameplay
             QualitySettings.shadowDistance = 45f;
             QualitySettings.antiAliasing = 2;
             QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
-            foreach (var existing in FindObjectsOfType<Light>()) existing.enabled = false;
+            foreach (var existing in FindObjectsByType<Light>(FindObjectsSortMode.None)) existing.enabled = false;
             var sun = new GameObject("Fiber Empire sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1f, .93f, .80f); sun.intensity = 1.15f;
