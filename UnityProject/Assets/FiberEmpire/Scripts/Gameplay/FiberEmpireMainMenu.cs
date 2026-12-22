@@ -41,28 +41,28 @@ namespace FiberEmpire.Gameplay
             });
             MenuRow("folder", "Wczytaj grę", null, 62, 317, 340, 58, false, () => { if (hasSave) StartGame(false); else Toast("Brak zapisanej gry."); });
             MenuRow("gear", "Ustawienia", null, 62, 381, 340, 58, false, ShowSettingsDialog);
-            MenuRow("trophy", "Osiągnięcia", null, 63, 445, 339, 58, false, ComingSoon);
-            MenuRow("layers", "Dodatki (DLC)", null, 63, 509, 339, 58, false, ComingSoon);
+            MenuRow("trophy", "Osiągnięcia", null, 63, 445, 339, 58, false, ShowAchievements);
+            MenuRow("layers", "Dodatki (DLC)", null, 63, 509, 339, 58, false, () => ShowDialog("DODATKI", "Brak zainstalowanych dodatków."));
             MenuRow("info", "Autorzy", null, 64, 573, 338, 56, false, () => ShowDialog("AUTORZY", "Fiber Empire\n\nTechnik: Microsoft Rocketbox (MIT)\nModele: patrz ASSET_CREDITS.md"));
             MenuRow("power", "Wyjście", null, 64, 633, 338, 57, false, Application.Quit);
 
             var company = MenuBox(menuRoot.transform, MenuPanelColor, 1019, 19, 637, 84);
             MenuIcon(company.transform.parent, "building", MenuAccentColor, 1040, 36, 52, 52);
             MenuText(menuRoot.transform, "FiberNet Sp. z o.o.", 23, FontStyle.Bold, TextAnchor.MiddleLeft, 1117, 27, 300, 30);
-            MenuText(menuRoot.transform, "Poziom " + (1 + jobs / 3), 17, FontStyle.Normal, TextAnchor.MiddleLeft, 1117, 57, 160, 24);
+            MenuText(menuRoot.transform, "Poziom " + Level, 17, FontStyle.Normal, TextAnchor.MiddleLeft, 1117, 57, 160, 24);
             MenuBox(menuRoot.transform, new Color(1f, 1f, 1f, .18f), 1117, 85, 301, 8);
-            if (jobs % 3 > 0) MenuBox(menuRoot.transform, MenuAccentColor, 1117, 85, 301f * (jobs % 3) / 3f, 8);
+            if (xp % 300 > 0) MenuBox(menuRoot.transform, MenuAccentColor, 1117, 85, 301f * (xp % 300) / 300f, 8);
             MenuIcon(menuRoot.transform, "layers", new Color(.45f, .9f, .35f), 1460, 38, 46, 46);
             MenuText(menuRoot.transform, money.ToString("N0") + " zł", 25, FontStyle.Bold, TextAnchor.MiddleRight, 1505, 42, 130, 36);
 
-            MenuTile(0, "building", "Firma", () => ShowDialog("FIRMA", "FiberNet Sp. z o.o.\nPoziom " + (1 + jobs / 3) + "\nAbonenci: " + subscribers));
-            MenuTile(1, "people", "Pracownicy", ComingSoon);
-            MenuTile(2, "network", "Sieć (FTTH)", () => ShowDialog("SIEĆ FTTH", "Aktywni abonenci: " + subscribers));
-            MenuTile(3, "truck", "Zlecenia", () => ShowDialog("ZLECENIA", "Wykonane: " + jobs + " z 12\nNastępny etap: " + MissionLabel()));
-            MenuTile(4, "layers", "Inwestycje", ComingSoon);
-            MenuTile(5, "coins", "Finanse", () => ShowDialog("FINANSE", "Saldo: " + money.ToString("N0") + " zł"));
-            MenuTile(6, "chart", "Statystyki", () => ShowDialog("STATYSTYKI", "Wykonane zlecenia: " + jobs + "\nAbonenci: " + subscribers));
-            MenuTile(7, "star", "Osiągnięcia", ComingSoon);
+            MenuTile(0, "building", "Firma", ShowCompany);
+            MenuTile(1, "people", "Pracownicy", ShowStaff);
+            MenuTile(2, "network", "Sieć (FTTH)", ShowBuildNetwork);
+            MenuTile(3, "truck", "Zlecenia", ShowJobs);
+            MenuTile(4, "layers", "Inwestycje", ShowInfrastructure);
+            MenuTile(5, "coins", "Finanse", ShowFinance);
+            MenuTile(6, "chart", "Statystyki", ShowClients);
+            MenuTile(7, "star", "Osiągnięcia", ShowAchievements);
 
             MenuText(menuRoot.transform, "v" + Application.version + " (Early Access)", 14, FontStyle.Normal, TextAnchor.MiddleLeft, 28, 902, 260, 24);
         }
@@ -72,12 +72,15 @@ namespace FiberEmpire.Gameplay
             if (reset)
             {
                 money = 25000; subscribers = 128; jobs = 0; missionStage = 0;
+                xp = 0; staff = 0; vanLevel = 0; oltLevel = 0;
                 SaveProgress();
             }
             if (menuDialog) Destroy(menuDialog);
             menuDialog = null; confirmNewGame = false; running = false;
             started = true;
             ResetClimb();
+            ResetVan();
+            dayTimer = 0f;
             player.enabled = false;
             player.transform.position = SpawnPoint;
             player.transform.rotation = Quaternion.identity;
@@ -85,10 +88,9 @@ namespace FiberEmpire.Gameplay
             player.enabled = true;
             menuRoot.SetActive(false);
             gameHud.SetActive(true);
-            Notify("Witaj w FiberNet. Podejdź do drabiny przy słupie.", 5);
+            Notify("Witaj w FiberNet. Idź za żółtą strzałką.", 6);
         }
 
-        private void ComingSoon() { ShowDialog("WKRÓTCE", "Ta część gry nie jest jeszcze gotowa."); }
         private void Toast(string text) { ShowDialog("FIBER EMPIRE", text); }
 
         private void ShowSettingsDialog()

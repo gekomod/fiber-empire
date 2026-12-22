@@ -12,6 +12,7 @@ namespace FiberEmpire.Gameplay
         private static readonly Vector3 CabinetPoint = new Vector3(6.2f, 0f, 17f);
         private readonly List<Rect> houseAreas = new List<Rect>();
         private Transform objectiveMarker;
+        private LineRenderer markerRing;
 
         private static float RoadBend(float z) { return Mathf.Sin(z * .018f) * 2.1f; }
 
@@ -193,6 +194,7 @@ namespace FiberEmpire.Gameplay
             float[] poles = { 6f, 31f, 56f, 81f };
             foreach (float z in poles)
             {
+                Block(new GameObject("Pole footing").transform, new Vector3(7f, 2f, z), new Vector3(.4f, 4f, .4f));
                 Deco(PrimitiveType.Cylinder, "Wooden utility pole", new Vector3(7f, 4.2f, z), new Vector3(.3f, 4.2f, .3f), poleWood);
                 Deco(PrimitiveType.Cube, "Crossarm", new Vector3(7f, 7.9f, z), new Vector3(1.4f, .1f, .1f), black);
                 Deco(PrimitiveType.Cube, "Splice box", new Vector3(6.72f, 5.6f, z), new Vector3(.22f, .5f, .36f), black);
@@ -211,15 +213,18 @@ namespace FiberEmpire.Gameplay
                     }
                 }
 
-            // Extension ladder the player climbs during the job.
-            var foot = LadderFoot; var top = LadderTop;
-            var rail = new Vector3(0, 0, .24f);
-            Bar("Ladder rail", foot + rail, top + rail, .07f, yellow2);
-            Bar("Ladder rail", foot - rail, top - rail, .07f, yellow2);
-            for (int i = 1; i < 18; i++)
+            // Extension ladders at the two job poles.
+            foreach (float ladderAt in new[] { 6f, 81f })
             {
-                var p = Vector3.Lerp(foot, top, i / 18f);
-                Bar("Ladder rung", p - rail, p + rail, .045f, steel);
+                var foot = LadderFoot(ladderAt); var top = LadderTop(ladderAt);
+                var rail = new Vector3(0, 0, .24f);
+                Bar("Ladder rail", foot + rail, top + rail, .07f, yellow2);
+                Bar("Ladder rail", foot - rail, top - rail, .07f, yellow2);
+                for (int i = 1; i < 21; i++)
+                {
+                    var p = Vector3.Lerp(foot, top, i / 21f);
+                    Bar("Ladder rung", p - rail, p + rail, .045f, steel);
+                }
             }
             PlaceModel(drumModel, "Cable drum", new Vector3(8.9f, 0f, -2.4f), 65f);
             PlaceModel(trenchModel, "Open trench with ducts", new Vector3(6.25f, 0f, 0f), 180f);
@@ -237,10 +242,7 @@ namespace FiberEmpire.Gameplay
 
             BuildMissionProps(black, black);
 
-            // Objective marker above the job pole.
-            var marker = Deco(PrimitiveType.Cube, "Objective marker", new Vector3(7f, 9.3f, 6f), Vector3.one * .34f, yellow2, new Vector3(45, 0, 45));
-            marker.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            objectiveMarker = marker.transform;
+            BuildMarker(yellow2);
         }
 
         private void BuildCabinet(Vector3 p)
@@ -290,6 +292,24 @@ namespace FiberEmpire.Gameplay
         {
             int i = index % 4;
             return new Vector3(i == 0 || i == 3 ? -half : half, 0, i < 2 ? -half : half);
+        }
+
+        // Yellow arrow over the spot and a ring on the ground where the player should stand.
+        private void BuildMarker(Material material)
+        {
+            var root = new GameObject("Objective marker").transform;
+            var v = new List<Vector3>(); var t = new List<int>();
+            AddFrustum(v, t, new Vector3(0, -.45f, 0), 0f, .38f, .5f, 12);
+            AddFrustum(v, t, new Vector3(0, .05f, 0), .38f, 0f, .02f, 12);
+            AddFrustum(v, t, new Vector3(0, .07f, 0), .14f, .14f, .5f, 10);
+            var arrow = MeshObject("Marker arrow", v, null, t, material);
+            arrow.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            arrow.transform.SetParent(root, false);
+            objectiveMarker = root;
+            markerRing = new GameObject("Marker ring").AddComponent<LineRenderer>();
+            markerRing.sharedMaterial = material;
+            markerRing.startWidth = markerRing.endWidth = .14f;
+            markerRing.positionCount = 33;
         }
     }
 }

@@ -9,12 +9,11 @@ namespace FiberEmpire.Gameplay
     public sealed partial class FiberEmpireBootstrap
     {
         private const float JoystickX = 353f, JoystickY = 795f;
-        private static readonly string[] StageNames = { "Przygotuj słup", "Wejdź na drabinę", "Zawieś kabel", "Zamontuj mufę", "Zejdź i zgłoś wykonanie" };
-        private static readonly int[] StageTool = { 4, 4, 0, 1, 4 };
+        private const int StageRows = 6;
         private readonly List<RectTransform> hudBlockers = new List<RectTransform>();
-        private readonly Image[] stageBoxes = new Image[5];
-        private readonly Image[] stageChecks = new Image[5];
-        private readonly Text[] stageTexts = new Text[5];
+        private readonly Image[] stageBoxes = new Image[StageRows];
+        private readonly Image[] stageChecks = new Image[StageRows];
+        private readonly Text[] stageTexts = new Text[StageRows];
         private readonly Image[] toolFrames = new Image[5];
         private Text clockText, levelText, jobsText, badgeText, profileLevelText;
         private Image levelFill, runButtonImage;
@@ -24,6 +23,9 @@ namespace FiberEmpire.Gameplay
         private float mapRange = 26f, nextMapRender;
         private bool running, farCamera;
         private Sprite circleSprite;
+        private Text missionTitle, rewardText, promptText, pinText;
+        private Image handImage, workBack, workFill, pin;
+        private readonly List<Image> vanButton = new List<Image>();
 
         private void BuildHud(Transform canvas)
         {
@@ -54,31 +56,32 @@ namespace FiberEmpire.Gameplay
             MenuBox(hud, new Color(1f, 1f, 1f, .18f), 86, 173, 130, 10);
             levelFill = MenuBox(hud, MenuAccentColor, 86, 173, 130, 10).GetComponent<Image>();
 
-            SideRow(hud, 0, "toolbox", "Zlecenia", () => ShowDialog("ZLECENIA", "Wykonane: " + jobs + " z 12\nNastępny etap: " + MissionLabel()));
-            SideRow(hud, 1, "network", "Budowa sieci", ComingSoon);
-            SideRow(hud, 2, "people", "Klienci", () => ShowDialog("KLIENCI", "Aktywni abonenci: " + subscribers));
-            SideRow(hud, 3, "layers", "Infrastruktura", ComingSoon);
-            SideRow(hud, 4, "people", "Pracownicy", ComingSoon);
-            SideRow(hud, 5, "truck", "Flota", ComingSoon);
-            SideRow(hud, 6, "coins", "Finanse", () => ShowDialog("FINANSE", "Saldo: " + money.ToString("N0") + " zł"));
-            SideRow(hud, 7, "chart", "Rozwój firmy", ComingSoon);
+            SideRow(hud, 0, "toolbox", "Zlecenia", ShowJobs);
+            SideRow(hud, 1, "network", "Budowa sieci", ShowBuildNetwork);
+            SideRow(hud, 2, "people", "Klienci", ShowClients);
+            SideRow(hud, 3, "layers", "Infrastruktura", ShowInfrastructure);
+            SideRow(hud, 4, "people", "Pracownicy", ShowStaff);
+            SideRow(hud, 5, "truck", "Flota", ShowFleet);
+            SideRow(hud, 6, "coins", "Finanse", ShowFinance);
+            SideRow(hud, 7, "chart", "Rozwój firmy", ShowCompany);
             MenuBox(hud, new Color(.9f, .16f, .14f), 180, 212, 28, 28);
             badgeText = HudLabel(hud, 15, TextAnchor.MiddleCenter, 180, 212, 28, 28);
 
-            HudPanel(hud, 1349, 86, 309, 262);
+            HudPanel(hud, 1349, 86, 309, 296);
             MenuIcon(hud, "toolbox", Color.white, 1366, 98, 26, 26);
             MenuText(hud, "Aktualne zadanie", 19, FontStyle.Bold, TextAnchor.MiddleLeft, 1402, 96, 240, 28);
-            MenuText(hud, "Wieszenie kabla światłowodowego", 15, FontStyle.Bold, TextAnchor.MiddleLeft, 1366, 132, 280, 22);
-            for (int i = 0; i < 5; i++)
+            missionTitle = HudLabel(hud, 14, TextAnchor.MiddleLeft, 1366, 130, 290, 26);
+            missionTitle.fontStyle = FontStyle.Bold;
+            for (int i = 0; i < StageRows; i++)
             {
                 float y = 164 + i * 29;
                 stageBoxes[i] = MenuBox(hud, new Color(1f, 1f, 1f, .2f), 1366, y, 20, 20).GetComponent<Image>();
                 MenuIcon(hud, "check", Color.white, 1368, y + 2, 16, 16);
                 stageChecks[i] = hud.GetChild(hud.childCount - 1).GetComponent<Image>();
-                stageTexts[i] = HudLabel(hud, 14, TextAnchor.MiddleLeft, 1396, y - 3, 258, 26);
-                stageTexts[i].text = StageNames[i];
+                stageTexts[i] = HudLabel(hud, 13, TextAnchor.MiddleLeft, 1396, y - 3, 260, 26);
             }
-            MenuText(hud, "Nagroda:  <color=#FFC928>450 zł</color>", 16, FontStyle.Bold, TextAnchor.MiddleLeft, 1366, 312, 280, 28);
+            rewardText = HudLabel(hud, 16, TextAnchor.MiddleLeft, 1366, 344, 280, 28);
+            rewardText.fontStyle = FontStyle.Bold;
 
             BuildMinimap(hud);
             BuildJoystick(hud);
@@ -95,10 +98,25 @@ namespace FiberEmpire.Gameplay
                 MenuText(hud, toolNames[i], 14, FontStyle.Bold, TextAnchor.MiddleCenter, x, 882, 135, 26);
             }
 
-            RoundButton(hud, "phone", 1610, 490, 40, () => ShowDialog("ZLECENIA", "Następny etap: " + MissionLabel()));
+            RoundButton(hud, "phone", 1610, 490, 40, ShowJobs);
             RoundButton(hud, "camera", 1610, 580, 40, () => farCamera = !farCamera);
             runButtonImage = RoundButton(hud, "run", 1467, 694, 44, () => running = !running);
-            RoundButton(hud, "hand", 1583, 800, 70, Contract);
+            handImage = RoundButton(hud, "hand", 1583, 800, 70, Contract);
+            int first = hud.childCount;
+            RoundButton(hud, "truck", 1467, 580, 44, ToggleVan);
+            for (int i = first; i < hud.childCount; i++) vanButton.Add(hud.GetChild(i).GetComponent<Image>());
+
+            promptText = HudLabel(hud, 20, TextAnchor.MiddleCenter, 430, 745, 800, 40);
+            promptText.fontStyle = FontStyle.Bold;
+            var promptOutline = promptText.gameObject.AddComponent<Outline>();
+            promptOutline.effectColor = new Color(0, 0, 0, .9f); promptOutline.effectDistance = new Vector2(2, -2);
+            workBack = MenuBox(hud, new Color(0, 0, 0, .7f), 636, 700, 400, 22).GetComponent<Image>();
+            workFill = MenuBox(hud, new Color(.2f, .8f, .3f), 640, 704, 392, 14).GetComponent<Image>();
+            pin = Circle(hud, new Color(1f, .75f, .05f, .95f), 836, 470, 14);
+            pinText = HudLabel(hud, 16, TextAnchor.MiddleCenter, 776, 486, 120, 26);
+            pinText.fontStyle = FontStyle.Bold;
+            var pinOutline = pinText.gameObject.AddComponent<Outline>();
+            pinOutline.effectColor = new Color(0, 0, 0, .9f); pinOutline.effectDistance = new Vector2(2, -2);
 
             noticeText = HudLabel(hud, 20, TextAnchor.MiddleCenter, 430, 90, 800, 60);
             noticeText.fontStyle = FontStyle.Bold;
@@ -211,6 +229,7 @@ namespace FiberEmpire.Gameplay
                 SaveProgress();
                 Destroy(menuDialog);
                 started = false; running = false;
+                ResetClimb(); ResetVan();
                 gameHud.SetActive(false);
                 Destroy(menuRoot);
                 BuildMainMenu(uiCanvas.transform);
@@ -222,36 +241,92 @@ namespace FiberEmpire.Gameplay
         {
             if (balanceText) balanceText.text = money.ToString("N0") + " zł";
             if (subscriberText) subscriberText.text = subscribers.ToString("N0") + " klientów";
-            if (jobsText) jobsText.text = "Zlecenia: " + jobs + "/12";
-            int level = 1 + jobs / 3;
-            levelText.text = "Poziom " + level;
-            profileLevelText.text = "Poziom " + level;
+            if (jobsText) jobsText.text = "Zlecenia: " + jobs;
+            levelText.text = "Poziom " + Level;
+            profileLevelText.text = "Poziom " + Level;
             var fill = levelFill.rectTransform;
-            levelFill.enabled = jobs % 3 > 0;
-            fill.anchorMax = new Vector2((86f + 130f * (jobs % 3) / 3f) / DesignWidth, fill.anchorMax.y);
-            badgeText.text = Mathf.Max(0, 12 - jobs).ToString();
+            levelFill.enabled = xp % 300 > 0;
+            fill.anchorMax = new Vector2((86f + 130f * (xp % 300) / 300f) / DesignWidth, fill.anchorMax.y);
+            badgeText.text = (Missions.Length - MissionIndex).ToString();
             clockText.text = DateTime.Now.ToString("dd.MM.yyyy") + "\n<b>" + DateTime.Now.ToString("HH:mm") + "</b>";
-            bool finished = jobs >= 12;
-            for (int i = 0; i < 5; i++)
+
+            missionTitle.text = Current.Title;
+            rewardText.text = "Nagroda:  <color=#FFC928>" + Reward(Current) + " zł</color>";
+            for (int i = 0; i < StageRows; i++)
             {
-                bool done = finished || i < missionStage;
+                bool used = i < Current.Steps.Length, done = used && i < missionStage;
+                stageBoxes[i].enabled = used;
                 stageChecks[i].enabled = done;
+                stageTexts[i].text = used ? Current.Steps[i].Title : "";
                 stageBoxes[i].color = done ? new Color(.25f, .75f, .2f) : new Color(1f, 1f, 1f, .2f);
                 stageTexts[i].color = !done && i == missionStage ? new Color(1f, .82f, .25f) : Color.white;
-                toolFrames[i].enabled = !finished && StageTool[Mathf.Clamp(missionStage, 0, 4)] == i;
             }
+            for (int i = 0; i < 5; i++) toolFrames[i].enabled = CurrentStep.Tool == i;
+
+            var prompt = ActionPrompt();
+            promptText.text = prompt.Length > 0 ? "Naciśnij DŁOŃ: " + prompt : "";
+            handImage.color = prompt.Length > 0 && Mathf.Repeat(Time.time, .9f) < .45f ? new Color(.05f, .5f, .85f, .95f) : new Color(.05f, .08f, .12f, .82f);
+            bool showVan = driving || NearVan();
+            foreach (var part in vanButton) if (part) part.enabled = showVan;
+            workBack.enabled = workFill.enabled = Working;
+            if (Working) workFill.rectTransform.anchorMax = new Vector2((640f + 392f * (1f - workLeft / workTotal)) / DesignWidth, workFill.rectTransform.anchorMax.y);
+
             runButtonImage.color = running ? new Color(.05f, .45f, .75f, .95f) : new Color(.05f, .08f, .12f, .82f);
             noticeText.text = Time.time < noticeUntil ? notice : "";
+            RefreshMarker();
             RefreshMinimap();
+        }
+
+        // Where the player has to go next: the van first when the step is a drive.
+        private Vector3 TargetPoint()
+        {
+            var step = CurrentStep;
+            var at = step.At;
+            if (step.Kind == StepKind.Drive && !driving && driveVan) at = driveVan.position;
+            at.y = GroundHeight(at.x, at.z);
+            return at;
+        }
+
+        private void RefreshMarker()
+        {
+            var step = CurrentStep;
+            var target = TargetPoint();
+            bool aloft = onLadder && (step.Aloft || step.Kind == StepKind.Descend);
+            float height = step.Kind == StepKind.Drive && !driving ? 4.2f : 2.7f;
+            if (step.Aloft || step.Kind == StepKind.Climb) height = 8.6f;
+            if (objectiveMarker)
+            {
+                var over = step.Aloft || step.Kind == StepKind.Climb ? new Vector3(1.6f, 0, 0) : Vector3.zero;
+                objectiveMarker.position = target + over + Vector3.up * (height + Mathf.Sin(Time.time * 4f) * .2f);
+                objectiveMarker.Rotate(Vector3.up, 90f * Time.deltaTime, Space.World);
+            }
+            if (markerRing)
+            {
+                markerRing.enabled = !aloft;
+                float radius = step.Kind == StepKind.Drive && driving ? 3.5f : .8f;
+                for (int i = 0; i <= 32; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 32f;
+                    markerRing.SetPosition(i, target + new Vector3(Mathf.Cos(a) * radius, .12f, Mathf.Sin(a) * radius));
+                }
+            }
+
+            // Screen pin with the distance, held at the edge when the target is out of view.
+            var view = cam.GetComponent<Camera>().WorldToViewportPoint(target + Vector3.up * 1.6f);
+            if (view.z < 0f) { view.x = view.x < .5f ? .95f : .05f; view.y = .5f; }
+            float x = Mathf.Clamp(view.x, .2f, .76f) * DesignWidth;
+            float y = Mathf.Clamp(1f - view.y, .16f, .7f) * DesignHeight;
+            float distance = FlatDistance(player.transform.position, target);
+            bool show = !aloft && distance > 3f;
+            pin.enabled = show;
+            pinText.enabled = show;
+            Place(pin.rectTransform, x - 14, y - 14, 28, 28);
+            Place(pinText.rectTransform, x - 60, y + 16, 120, 26);
+            pinText.text = Mathf.RoundToInt(distance) + " m";
         }
 
         private void RefreshMinimap()
         {
-            if (objectiveMarker)
-            {
-                objectiveMarker.position = new Vector3(7f, 0f, 6f) + Vector3.up * (9.3f + Mathf.Sin(Time.time * 3f) * .15f);
-                objectiveMarker.Rotate(Vector3.up, 90f * Time.deltaTime, Space.World);
-            }
             var at = player.transform.position;
             if (Time.time >= nextMapRender)
             {
@@ -265,7 +340,7 @@ namespace FiberEmpire.Gameplay
                 RenderSettings.fog = fog;
             }
             mapArrow.localRotation = Quaternion.Euler(0, 0, -player.transform.eulerAngles.y);
-            var delta = LadderFoot - at;
+            var delta = TargetPoint() - at;
             var offset = Vector2.ClampMagnitude(new Vector2(delta.x, delta.z) / mapRange * 119f, 108f);
             Place(mapTarget, 134 + offset.x - 13, 760 - offset.y - 13, 26, 26);
         }

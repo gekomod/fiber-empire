@@ -202,7 +202,7 @@ namespace FiberEmpire.Gameplay
             for(int z=-28;z<125;z+=13){Tree(new Vector3(-8.6f,0,z));if(z+5<-14||z+5>22)Tree(new Vector3(9.4f,0,z+5));}
             for(int z=2;z<=102;z+=20) Pole(new Vector3(-6.2f,0,z));
             Cabinet(new Vector3(6.2f,0,17)); Cabinet(new Vector3(6.2f,0,57));
-            House(new Vector3(30,0,17),1.3f); Van(new Vector3(1.9f,0,11f),-24); Van(new Vector3(22,0,42),90);
+            House(new Vector3(30,0,17),1.3f); Van(VanStart,VanStartYaw); Van(new Vector3(22,0,42),90);
             TelecomTower(new Vector3(53,0,78)); BuildFiberLines();
             BuildFarVillage();
             BuildScenery();
@@ -305,6 +305,7 @@ namespace FiberEmpire.Gameplay
         }
         private void Pole(Vector3 p)
         {
+            Block(new GameObject("Streetlight footing").transform, p + Vector3.up * 2f, new Vector3(.4f, 4f, .4f));
             if (SpawnImportedModel(streetlightModel, "Detailed roadside telecom pole", p,
                 new Vector3(1.05f, 10.2f, 1.05f)) == null)
                 Debug.LogError("Fiber Empire: Streetlight GLB missing; pole omitted instead of spawning primitives.");
@@ -318,7 +319,9 @@ namespace FiberEmpire.Gameplay
         private void Van(Vector3 p, float rot)
         {
             var van = PlaceModel(serviceTruckModel, "FiberNet service van", p, rot);
-            if (van) Block(van.transform, new Vector3(0, 1.3f, 0), new Vector3(2.2f, 2.4f, 5.4f));
+            if (!van) return;
+            Block(van.transform, new Vector3(0, 1.3f, 0), new Vector3(2.2f, 2.4f, 5.4f));
+            if (!driveVan) driveVan = van.transform;
         }
         private void TelecomTower(Vector3 p)
         {
@@ -462,17 +465,27 @@ namespace FiberEmpire.Gameplay
             float keyX = Input.GetAxisRaw("Horizontal"), keyY = Input.GetAxisRaw("Vertical");
             if (keyX != 0f || keyY != 0f) { h = keyX; v = keyY; }
 #endif
-            if(menuDialog && menuDialog.activeInHierarchy){h=0f;v=0f;}
+            if(DialogOpen || Working){h=0f;v=0f;}
+            UpdateMinigame();
+            UpdateEconomy();
+            if(driving)
+            {
+                UpdateDriving(h, v);
+                UpdateMission();
+                FollowVan();
+                RefreshUnityUI();
+                return;
+            }
             var move=Quaternion.Euler(0,yaw,0)*new Vector3(h,0,v);
             if(move.sqrMagnitude>1) move.Normalize();
-            if(player.enabled)
+            if(player.enabled && !onLadder)
             {
                 player.Move((move*(running?6.5f:4.2f)+Vector3.down*2f)*Time.deltaTime);
                 if(move.sqrMagnitude>.02f) player.transform.rotation=Quaternion.Slerp(player.transform.rotation,Quaternion.LookRotation(move),Time.deltaTime*10);
             }
             if (onLadder) UpdateClimb();
             else AnimateWorker(player.enabled ? move.magnitude * (running ? 6.5f : 4.2f) : 0f);
-            SyncMissionProps();
+            UpdateMission();
             FollowCamera();
             RefreshUnityUI();
         }
@@ -556,18 +569,16 @@ namespace FiberEmpire.Gameplay
             if(!gameHud||!started)return;
             RefreshHud();
         }
-        private void Step(float x,float z){if(!started || !player)return;var d=Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z);player.Move(d.normalized*4.2f*Time.deltaTime*2.5f);if(d.sqrMagnitude>.01f)player.transform.rotation=Quaternion.LookRotation(d);}
-        private string MissionLabel()
-        {
-            string[] stages={"Przygotuj słup","Wejdź na drabinę","Zawieś kabel","Zamontuj mufę","Zejdź i zgłoś wykonanie"};
-            return jobs>=12?"BRAK NOWYCH ZLECEŃ":stages[Mathf.Clamp(missionStage,0,4)];
-        }
         private void LoadProgress()
         {
             money=PlayerPrefs.GetInt("fe_money",25000);
             subscribers=PlayerPrefs.GetInt("fe_subscribers",128);
             jobs=PlayerPrefs.GetInt("fe_jobs",0);
             missionStage=PlayerPrefs.GetInt("fe_mission_stage",0);
+            xp=PlayerPrefs.GetInt("fe_xp",jobs*100);
+            staff=PlayerPrefs.GetInt("fe_staff",0);
+            vanLevel=PlayerPrefs.GetInt("fe_van",0);
+            oltLevel=PlayerPrefs.GetInt("fe_olt",0);
         }
         private void SaveProgress()
         {
@@ -575,6 +586,10 @@ namespace FiberEmpire.Gameplay
             PlayerPrefs.SetInt("fe_subscribers",subscribers);
             PlayerPrefs.SetInt("fe_jobs",jobs);
             PlayerPrefs.SetInt("fe_mission_stage",missionStage);
+            PlayerPrefs.SetInt("fe_xp",xp);
+            PlayerPrefs.SetInt("fe_staff",staff);
+            PlayerPrefs.SetInt("fe_van",vanLevel);
+            PlayerPrefs.SetInt("fe_olt",oltLevel);
             PlayerPrefs.Save();
         }
         private void OnDestroy()
