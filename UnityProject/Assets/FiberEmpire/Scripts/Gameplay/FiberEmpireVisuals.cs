@@ -84,42 +84,55 @@ namespace FiberEmpire.Gameplay
             g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
+        private static bool OpenGround(float x, float z)
+        {
+            if (z > MainRoadStart - 10f && z < MainRoadEnd + 10f && Mathf.Abs(x - RoadBend(z)) < 14f) return true;
+            if (Mathf.Abs(x) < CrossRoadHalf + 10f && Mathf.Abs(z - CrossRoadZ(x)) < 14f) return true;
+            if (x > -42f && x < 68f && z > -50f && z < 165f) return true;   // Brzozowo and the headquarters
+            foreach (var village in Villages)
+                if (Mathf.Abs(x - village.Centre.x) < 52f && Mathf.Abs(z - village.Centre.z) < 52f) return true;
+            return Mathf.Abs(x - DabrowaTower.x) < 12f && Mathf.Abs(z - DabrowaTower.z) < 12f;
+        }
+
         private void BuildForest()
         {
             var random = new System.Random(5);
             var textures = new[] { "conifer", "broadleaf", "conifer" };
             var tints = new[] { new Color(.82f, .9f, .86f), Color.white, new Color(.95f, 1f, .82f) };
+            var materials = new Material[textures.Length];
+            for (int c = 0; c < textures.Length; c++) materials[c] = CutoutMat(textures[c], tints[c]);
+
+            // Woods are built in square patches so the phone can skip the ones out of view.
+            const float patch = 160f;
+            for (float px = -320f; px < 320f; px += patch)
+            for (float pz = -120f; pz < 440f; pz += patch)
             for (int c = 0; c < textures.Length; c++)
             {
                 var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-                for (int i = 0; i < 520; i++)
+                for (int i = 0; i < 230; i++)
                 {
-                    float angle = (float)random.NextDouble() * Mathf.PI * 2f;
-                    float radius = 72f + (float)random.NextDouble() * 75f;
-                    float x = Mathf.Cos(angle) * radius, z = 35f + Mathf.Sin(angle) * radius;
-                    if (Mathf.Abs(x - RoadBend(z)) < 9f) continue;
-                    if (Mathf.Abs(x - HqCentre.x) < 18f && Mathf.Abs(z - HqCentre.z) < 14f) continue;
-                    // The ground rises towards the edge to form wooded hills on the horizon.
-                    float hill = Mathf.Max(0f, radius - 100f) * .28f;
-                    float height = 5f + (float)random.NextDouble() * 5f;
-                    AddCross(v, uv, t, new Vector3(x, GroundHeight(x, z) - .4f + hill, z), height * .6f, height, (float)random.NextDouble() * 3f);
+                    float x = px + (float)random.NextDouble() * patch, z = pz + (float)random.NextDouble() * patch;
+                    float height = 5f + (float)random.NextDouble() * 5f, turn = (float)random.NextDouble() * 3f;
+                    bool edge = Mathf.Abs(x) > 270f || z < -80f || z > 420f;
+                    if (x > 320f || z > 440f || OpenGround(x, z)) continue;
+                    if (!edge && Mathf.PerlinNoise(x * .02f + 40f, z * .02f + 40f) < .45f) continue;   // fields between woods
+                    AddCross(v, uv, t, new Vector3(x, GroundHeight(x, z) - .4f, z), height * .6f, height, turn);
                 }
-                FoliageMesh("Distant forest", v, uv, t, CutoutMat(textures[c], tints[c]));
+                if (t.Count > 0) FoliageMesh("Forest patch", v, uv, t, materials[c]);
             }
 
-            // Hill slope under the outer trees.
+            // A wooded rise closes the horizon around the map.
             var hv = new List<Vector3>(); var ht = new List<int>();
-            const int segments = 72;
-            for (int i = 0; i <= segments; i++)
+            var inner = new[] { new Vector3(-300, -1.5f, -100), new Vector3(-300, -1.5f, 420), new Vector3(300, -1.5f, 420), new Vector3(300, -1.5f, -100) };
+            var outer = new[] { new Vector3(-350, 18, -150), new Vector3(-350, 18, 470), new Vector3(350, 18, 470), new Vector3(350, 18, -150) };
+            for (int i = 0; i <= 4; i++)
             {
-                float a = i * Mathf.PI * 2f / segments;
-                var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                var centre = new Vector3(0, 0, 35f);
-                hv.Add(centre + dir * 100f + Vector3.down * 1.5f);
-                hv.Add(centre + dir * 148f + Vector3.up * 13f);
-                if (i == segments) break;
+                hv.Add(inner[i % 4]); hv.Add(outer[i % 4]);
+                if (i == 4) break;
                 int n = i * 2;
                 ht.Add(n); ht.Add(n + 2); ht.Add(n + 1); ht.Add(n + 1); ht.Add(n + 2); ht.Add(n + 3);
+                // Seen from inside the square whichever way the faces wind.
+                ht.Add(n); ht.Add(n + 1); ht.Add(n + 2); ht.Add(n + 1); ht.Add(n + 3); ht.Add(n + 2);
             }
             var hills = MeshObject("Wooded hills", hv, null, ht, Mat(new Color(.17f, .30f, .16f)));
             hills.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -128,7 +141,7 @@ namespace FiberEmpire.Gameplay
         private void BuildFarVillage()
         {
             var spots = new[] { new Vector3(-24, 0, 90), new Vector3(27, 0, 62), new Vector3(-12, 0, 122), new Vector3(16, 0, 136), new Vector3(-30, 0, 38) };
-            foreach (var p in spots) House(p);
+            foreach (var p in spots) House(p, p.x < 0 ? 90f : -90f);
         }
 
     }

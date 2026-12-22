@@ -21,7 +21,7 @@ namespace FiberEmpire.Gameplay
         {
             public string Title;
             public int Reward, Xp, Clients;
-            public float LadderZ = -1f;
+            public Vector3 Pole;
             public MissionStep[] Steps;
         }
 
@@ -39,16 +39,17 @@ namespace FiberEmpire.Gameplay
         private bool onLadder;
         private int climbDirection;
         private float climb;
-        private float ladderZ = 6f;
+        private Vector3 ladderPole;
         private float workLeft, workTotal;
         private Animation climbAnimation;
         private readonly Dictionary<string, Transform> climbBones = new Dictionary<string, Transform>();
         private readonly Dictionary<Transform, Quaternion> climbRest = new Dictionary<Transform, Quaternion>();
 
-        private static Vector3 LadderFoot(float z) { return new Vector3(5.25f, 0f, z); }
-        private static Vector3 LadderTop(float z) { return new Vector3(6.8f, 6.2f, z); }
-        private static Vector3 LadderApproach(float z) { return new Vector3(4.85f, .08f, z); }
-        private static Vector3 LadderStand(float z) { return Vector3.Lerp(LadderFoot(z), LadderTop(z), LadderStandHeight) + new Vector3(-.3f, 0, 0); }
+        // Ladders lean against a pole from its -x side.
+        private static Vector3 LadderFoot(Vector3 pole) { return pole + new Vector3(-1.75f, 0f, 0f); }
+        private static Vector3 LadderTop(Vector3 pole) { return pole + new Vector3(-.2f, 6.2f, 0f); }
+        private static Vector3 LadderApproach(Vector3 pole) { return pole + new Vector3(-2.15f, .08f, 0f); }
+        private static Vector3 LadderStand(Vector3 pole) { return Vector3.Lerp(LadderFoot(pole), LadderTop(pole), LadderStandHeight) + new Vector3(-.3f, 0, 0); }
 
         private static MissionStep NewStep(StepKind kind, string title, string done, float x, float z, int tool, bool aloft = false)
         {
@@ -62,7 +63,7 @@ namespace FiberEmpire.Gameplay
                 if (missions != null) return missions;
                 missions = new[]
                 {
-                    new Mission { Title = "Wieszenie kabla światłowodowego", Reward = 450, Xp = 100, Clients = 4, LadderZ = 6f, Steps = new[]
+                    new Mission { Title = "Brzozowo: wieszenie kabla", Reward = 450, Xp = 100, Clients = 4, Pole = new Vector3(7, 0, 6), Steps = new[]
                     {
                         NewStep(StepKind.Drive, "Dojedź autem na miejsce", "Jesteś na miejscu.", .4f, 8f, 4),
                         NewStep(StepKind.Work, "Zabezpiecz słup", "Słup zabezpieczony.", 4.85f, 6f, 4),
@@ -71,38 +72,10 @@ namespace FiberEmpire.Gameplay
                         NewStep(StepKind.Work, "Zamontuj mufę", "Mufa zamontowana.", 4.85f, 6f, 1, true),
                         NewStep(StepKind.Descend, "Zejdź z drabiny", "Zszedłeś z drabiny.", 4.85f, 6f, 4)
                     } },
-                    new Mission { Title = "Przyłącze domu abonenta", Reward = 900, Xp = 150, Clients = 1, Steps = new[]
-                    {
-                        NewStep(StepKind.Drive, "Jedź do abonenta", "Jesteś u abonenta.", 1.1f, 30f, 4),
-                        NewStep(StepKind.Work, "Rozwiń kabel od słupa", "Kabel doprowadzony do domu.", 8f, 31f, 0),
-                        NewStep(StepKind.Work, "Zamontuj puszkę na elewacji", "Puszka zamontowana.", 11f, 29.6f, 1),
-                        NewStep(StepKind.Work, "Zainstaluj ONT", "ONT zainstalowany.", 10.8f, 31.8f, 3),
-                        NewStep(StepKind.Measure, "Zmierz sygnał", "Sygnał w normie. Abonent online!", 10.8f, 31.8f, 4)
-                    } },
-                    new Mission { Title = "Spawanie w szafie FTTH", Reward = 1200, Xp = 200, Clients = 12, Steps = new[]
-                    {
-                        NewStep(StepKind.Drive, "Jedź do szafy FTTH", "Szafa przed Tobą.", 1.7f, 55f, 4),
-                        NewStep(StepKind.Work, "Otwórz szafę", "Szafa otwarta.", 5f, 57f, 4),
-                        NewStep(StepKind.Splice, "Zespawaj włókna", "Spawy wykonane.", 5f, 57f, 2),
-                        NewStep(StepKind.Measure, "Zmierz tłumienie", "Tłumienie w normie.", 5f, 57f, 4),
-                        NewStep(StepKind.Work, "Zamknij szafę", "Szafa zamknięta.", 5f, 57f, 4)
-                    } },
-                    new Mission { Title = "Awaria: zerwany kabel", Reward = 1500, Xp = 250, Clients = 6, LadderZ = 81f, Steps = new[]
-                    {
-                        NewStep(StepKind.Drive, "Jedź na miejsce awarii", "Widzisz zerwany kabel.", 2f, 79f, 4),
-                        NewStep(StepKind.Work, "Ustaw pachołki", "Teren zabezpieczony.", 4.3f, 78.5f, 4),
-                        NewStep(StepKind.Climb, "Wejdź na drabinę", "Jesteś na górze.", 4.85f, 81f, 4),
-                        NewStep(StepKind.Splice, "Zespawaj zerwany kabel", "Kabel naprawiony.", 4.85f, 81f, 2, true),
-                        NewStep(StepKind.Descend, "Zejdź z drabiny", "Zszedłeś z drabiny.", 4.85f, 81f, 4),
-                        NewStep(StepKind.Measure, "Sprawdź łącze", "Usługa przywrócona.", 4.3f, 78.5f, 4)
-                    } },
-                    new Mission { Title = "Serwis masztu radiowego", Reward = 2500, Xp = 300, Clients = 25, Steps = new[]
-                    {
-                        NewStep(StepKind.Drive, "Jedź pod maszt", "Maszt przed Tobą.", 44f, 74f, 4),
-                        NewStep(StepKind.Work, "Sprawdź uziemienie", "Uziemienie sprawne.", 49.5f, 76f, 4),
-                        NewStep(StepKind.Work, "Wyreguluj antenę sektorową", "Antena ustawiona.", 49.5f, 80f, 4),
-                        NewStep(StepKind.Measure, "Test łącza radiowego", "Łącze działa z pełną mocą.", 49.5f, 80f, 4)
-                    } }
+                    HouseJob(Lipiny, Lipiny.Houses[3], 900),
+                    CabinetJob(Dabrowa, 1200),
+                    PoleJob(Olszyna, Olszyna.Pole, 1500),
+                    TowerJob(Brzozowo, 2500)
                 };
                 return missions;
             }
@@ -161,7 +134,7 @@ namespace FiberEmpire.Gameplay
             var step = CurrentStep;
             if (step.Aloft && !onLadder)
             {
-                if (FlatDistance(player.transform.position, step.At) < 2.8f) StartClimb(1, Current.LadderZ);
+                if (FlatDistance(player.transform.position, step.At) < 2.8f) StartClimb(1, Current.Pole);
                 else if (NearVan()) EnterVan();
                 else Notify("Idź do znacznika przy drabinie.");
                 return;
@@ -170,8 +143,8 @@ namespace FiberEmpire.Gameplay
             {
                 switch (step.Kind)
                 {
-                    case StepKind.Climb: StartClimb(1, Current.LadderZ); break;
-                    case StepKind.Descend: StartClimb(-1, ladderZ); break;
+                    case StepKind.Climb: StartClimb(1, Current.Pole); break;
+                    case StepKind.Descend: StartClimb(-1, ladderPole); break;
                     case StepKind.Splice: ShowSpliceGame(); break;
                     case StepKind.Measure: ShowMeasureGame(); break;
                     case StepKind.Computer: ShowComputer(); break;
@@ -179,7 +152,7 @@ namespace FiberEmpire.Gameplay
                 }
                 return;
             }
-            if (onLadder) { StartClimb(-1, ladderZ); return; }
+            if (onLadder) { StartClimb(-1, ladderPole); return; }
             if (NearVan()) { EnterVan(); return; }
             Notify(step.Kind == StepKind.Drive ? "Podejdź do furgonetki i naciśnij dłoń." : "Idź do żółtego znacznika.");
         }
@@ -222,13 +195,13 @@ namespace FiberEmpire.Gameplay
             SyncMissionProps();
         }
 
-        private void StartClimb(int direction, float z)
+        private void StartClimb(int direction, Vector3 pole)
         {
             climbDirection = direction;
             running = false;
             if (!onLadder)
             {
-                ladderZ = z;
+                ladderPole = pole;
                 onLadder = true;
                 climb = 0f;
                 player.enabled = false;
@@ -279,13 +252,13 @@ namespace FiberEmpire.Gameplay
                 else if (climbDirection < 0 && climb <= 0f)
                 {
                     EndClimb();
-                    player.transform.position = LadderApproach(ladderZ);
+                    player.transform.position = LadderApproach(ladderPole);
                     player.enabled = true;
                     if (CurrentStep.Kind == StepKind.Descend) CompleteStep();
                     return;
                 }
             }
-            player.transform.position = Vector3.Lerp(LadderApproach(ladderZ), LadderStand(ladderZ), climb);
+            player.transform.position = Vector3.Lerp(LadderApproach(ladderPole), LadderStand(ladderPole), climb);
             player.transform.rotation = Quaternion.Euler(0, 90, 0);
         }
 
@@ -319,7 +292,7 @@ namespace FiberEmpire.Gameplay
             workLeft = 0f;
             if (!onLadder) return;
             EndClimb();
-            player.transform.position = LadderApproach(ladderZ);
+            player.transform.position = LadderApproach(ladderPole);
             player.enabled = true;
         }
 
@@ -349,16 +322,26 @@ namespace FiberEmpire.Gameplay
                 new Vector3(6.78f, 5.4f, 6f), new Vector3(6.8f, 6.8f, 6.4f), new Vector3(6.9f, 7.1f, 19f), new Vector3(7f, 7.4f, 31f)), 0, 4);
             AddProp(Deco(PrimitiveType.Cylinder, "Fiber closure", new Vector3(6.68f, 4.75f, 6f), new Vector3(.3f, .34f, .3f), boxMaterial), 0, 5);
 
-            AddProp(Cable("Drop cable", cableMaterial, .06f, new Vector3(7f, 7.4f, 31f), new Vector3(9.8f, 4.6f, 30.4f), new Vector3(12.42f, 3.4f, 29.6f), new Vector3(12.42f, 1.7f, 29.6f)), 1, 2);
-            AddProp(Deco(PrimitiveType.Cube, "Wall box", new Vector3(12.4f, 1.55f, 29.6f), new Vector3(.14f, .42f, .34f), white2), 1, 3);
-            AddProp(Deco(PrimitiveType.Cube, "ONT", new Vector3(12.4f, 1.3f, 31.8f), new Vector3(.12f, .26f, .4f), white2), 1, 4);
-            AddProp(Deco(PrimitiveType.Cube, "ONT light", new Vector3(12.32f, 1.3f, 31.8f), new Vector3(.03f, .05f, .08f), green), 1, 5);
+            // Lipiny: the drop cable and the equipment on the customer's wall.
+            var home = Lipiny.Houses[3];
+            var front = Quaternion.Euler(0, home.Yaw, 0) * Vector3.forward;
+            var right = new Vector3(front.z, 0, -front.x);
+            var facade = home.At + front * 3.55f;
+            var boxAt = facade + right * 1.4f;
+            var ontAt = facade - right * .8f;
+            var size = new Vector3(.14f, .42f, .34f);
+            AddProp(Cable("Drop cable", cableMaterial, .06f, Lipiny.Pole + Vector3.up * 7.9f, boxAt + front * 2f + Vector3.up * 4f,
+                boxAt + Vector3.up * 3.4f, boxAt + Vector3.up * 1.7f), 1, 2);
+            AddProp(Deco(PrimitiveType.Cube, "Wall box", boxAt + Vector3.up * 1.55f, size, white2), 1, 3);
+            AddProp(Deco(PrimitiveType.Cube, "ONT", ontAt + Vector3.up * 1.3f, new Vector3(.12f, .26f, .4f), white2), 1, 4);
+            AddProp(Deco(PrimitiveType.Cube, "ONT light", ontAt + front * .08f + Vector3.up * 1.3f, new Vector3(.06f, .05f, .08f), green), 1, 5);
 
-            foreach (var p in new[] { new Vector3(4.3f, .35f, 77.5f), new Vector3(4.3f, .35f, 79.2f), new Vector3(4.3f, .35f, 83f) })
-                AddProp(Deco(PrimitiveType.Cylinder, "Placed cone", p, new Vector3(.26f, .36f, .26f), orange), 3, 2, false, true);
+            var pole = Olszyna.Pole;
+            foreach (var offset in new[] { new Vector3(-3.4f, .35f, -1.2f), new Vector3(-3.4f, .35f, .2f), new Vector3(-3.4f, .35f, 1.6f) })
+                AddProp(Deco(PrimitiveType.Cylinder, "Placed cone", pole + offset, new Vector3(.26f, .36f, .26f), orange), 3, 2, false, true);
             // The broken span hangs down until it is spliced.
-            AddProp(Cable("Broken cable", cableMaterial, .08f, new Vector3(6.8f, 6.8f, 81f), new Vector3(6.3f, 3.4f, 80.2f), new Vector3(5.6f, .1f, 78.6f)), 3, 4, true);
-            AddProp(Deco(PrimitiveType.Cylinder, "Repair closure", new Vector3(6.68f, 5.2f, 81f), new Vector3(.3f, .34f, .3f), orange), 3, 4);
+            AddProp(Cable("Broken cable", cableMaterial, .08f, pole + new Vector3(-.2f, 6.8f, 0), pole + new Vector3(-.7f, 3.4f, -.8f), pole + new Vector3(-1.4f, .1f, -2.4f)), 3, 4, true);
+            AddProp(Deco(PrimitiveType.Cylinder, "Repair closure", pole + new Vector3(-.32f, 5.2f, 0), new Vector3(.3f, .34f, .3f), orange), 3, 4);
         }
 
         private void SyncMissionProps()

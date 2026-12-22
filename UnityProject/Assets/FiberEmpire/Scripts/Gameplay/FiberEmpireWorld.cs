@@ -20,7 +20,8 @@ namespace FiberEmpire.Gameplay
         {
             float broad = Mathf.PerlinNoise((wx + 310f) * .018f, (wz + 170f) * .018f);
             float detail = Mathf.PerlinNoise((wx + 80f) * .075f, (wz + 90f) * .075f);
-            float roadDistance = Mathf.Abs(wx - RoadBend(wz));
+            float roadDistance = wz > MainRoadStart - 20f && wz < MainRoadEnd + 20f ? Mathf.Abs(wx - RoadBend(wz)) : 1000f;
+            if (Mathf.Abs(wx) < CrossRoadHalf + 20f) roadDistance = Mathf.Min(roadDistance, Mathf.Abs(wz - CrossRoadZ(wx)));
             // Flat around the village street, rolling further out.
             float hills = Mathf.Clamp01((roadDistance - 24f) / 20f);
             // And flat under the headquarters.
@@ -217,9 +218,11 @@ namespace FiberEmpire.Gameplay
                 }
 
             // An extension ladder waits at every pole.
-            foreach (float ladderAt in poles)
+            var ladderPoles = new List<Vector3> { Lipiny.Pole, Dabrowa.Pole, Olszyna.Pole };
+            foreach (float z in poles) ladderPoles.Add(new Vector3(7f, 0f, z));
+            foreach (var pole in ladderPoles)
             {
-                var foot = LadderFoot(ladderAt); var top = LadderTop(ladderAt);
+                var foot = LadderFoot(pole); var top = LadderTop(pole);
                 var rail = new Vector3(0, 0, .24f);
                 Bar("Ladder rail", foot + rail, top + rail, .07f, yellow2);
                 Bar("Ladder rail", foot - rail, top - rail, .07f, yellow2);

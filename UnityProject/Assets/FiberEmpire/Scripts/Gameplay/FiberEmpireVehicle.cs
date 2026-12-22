@@ -12,7 +12,7 @@ namespace FiberEmpire.Gameplay
         private bool driving;
         private float vanSpeed, vanYaw, chaseYaw;
 
-        private float TopSpeed { get { return 14f + vanLevel * 4f; } }
+        private float TopSpeed { get { return 18f + vanLevel * 4f; } }
 
         private bool NearVan()
         {
@@ -78,8 +78,8 @@ namespace FiberEmpire.Gameplay
             float grip = Mathf.Clamp(vanSpeed / 5f, -1f, 1f);
             float heading = vanYaw + steer * 70f * grip * Time.deltaTime;
             var position = driveVan.position + Quaternion.Euler(0, heading, 0) * Vector3.forward * (vanSpeed * Time.deltaTime);
-            position.x = Mathf.Clamp(position.x, -55f, 70f);
-            position.z = Mathf.Clamp(position.z, -38f, 135f);
+            position.x = Mathf.Clamp(position.x, -290f, 290f);
+            position.z = Mathf.Clamp(position.z, -90f, 410f);
             position.y = GroundHeight(position.x, position.z);
 
             // Never trap a van that is already touching something.

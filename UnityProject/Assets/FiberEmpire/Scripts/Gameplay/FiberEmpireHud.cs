@@ -217,7 +217,7 @@ namespace FiberEmpire.Gameplay
         private void MapZoomButton(Transform hud, string caption, float y, float factor)
         {
             var box = HudPanel(hud, 246, y, 40, 40);
-            MakeClickable(box, () => { mapRange = Mathf.Clamp(mapRange * factor, 14f, 60f); nextMapRender = 0f; });
+            MakeClickable(box, () => { mapRange = Mathf.Clamp(mapRange * factor, 14f, 320f); nextMapRender = 0f; });
             MenuText(hud, caption, 24, FontStyle.Bold, TextAnchor.MiddleCenter, 246, y, 40, 40);
         }
 
@@ -325,13 +325,16 @@ namespace FiberEmpire.Gameplay
             pinText.text = Mathf.RoundToInt(distance) + " m";
         }
 
+        // A wider view at the wheel, unless the player has already zoomed further out.
+        private float MapView { get { return driving ? Mathf.Max(mapRange, 60f) : mapRange; } }
+
         private void RefreshMinimap()
         {
             var at = player.transform.position;
             if (Time.time >= nextMapRender)
             {
                 nextMapRender = Time.time + .25f;
-                mapCamera.orthographicSize = mapRange;
+                mapCamera.orthographicSize = MapView;
                 mapCamera.transform.position = at + Vector3.up * 90f;
                 mapCamera.transform.rotation = Quaternion.Euler(90, 0, 0);
                 bool fog = RenderSettings.fog;
@@ -341,7 +344,7 @@ namespace FiberEmpire.Gameplay
             }
             mapArrow.localRotation = Quaternion.Euler(0, 0, -player.transform.eulerAngles.y);
             var delta = TargetPoint() - at;
-            var offset = Vector2.ClampMagnitude(new Vector2(delta.x, delta.z) / mapRange * 119f, 108f);
+            var offset = Vector2.ClampMagnitude(new Vector2(delta.x, delta.z) / MapView * 119f, 108f);
             Place(mapTarget, 134 + offset.x - 13, 760 - offset.y - 13, 26, 26);
         }
 

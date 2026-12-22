@@ -191,47 +191,47 @@ namespace FiberEmpire.Gameplay
         {
             SetUpAtmosphere();
             BuildTerrain();
-            House(new Vector3(-10.5f,0,3));
-            House(new Vector3(11.8f,0,13));
+            House(new Vector3(-10.5f,0,3), 90f);
+            House(new Vector3(11.8f,0,13), -90f);
             BuildRoad();
-            House(new Vector3(-16,0,15));
-            House(new Vector3(16,0,31));
-            House(new Vector3(-17,0,58));
-            House(new Vector3(17,0,82));
-            House(new Vector3(30,0,106));
-            for(int z=-28;z<125;z+=13){if(z<95||z>120)Tree(new Vector3(-8.6f,0,z));if(z+5<-14||z+5>22)Tree(new Vector3(9.4f,0,z+5));}
+            House(new Vector3(-16,0,15), 90f);
+            House(new Vector3(16,0,31), -90f);
+            House(new Vector3(-17,0,58), 90f);
+            House(new Vector3(17,0,82), -90f);
+            House(new Vector3(30,0,106), -90f);
+            for(int z=-28;z<125;z+=13){Tree(new Vector3(-8.6f,0,z));if(z+5<-14||z+5>22)Tree(new Vector3(9.4f,0,z+5));}
             for(int z=2;z<=102;z+=20) Pole(new Vector3(-6.2f,0,z));
             Cabinet(new Vector3(6.2f,0,17)); Cabinet(new Vector3(6.2f,0,57));
-            House(new Vector3(30,0,17),1.3f); Van(VanStart,VanStartYaw); Van(new Vector3(22,0,42),90);
+            House(new Vector3(30,0,17), -90f, 1.3f); Van(VanStart,VanStartYaw); Van(new Vector3(22,0,42),90);
             TelecomTower(new Vector3(53,0,78)); BuildFiberLines();
             BuildFarVillage();
+            BuildRegion();
             BuildHeadquarters();
             BuildScenery();
         }
         private void BuildTerrain()
         {
-            // A continuous rolling terrain mesh replaces the giant flat cube.
-            const int cells = 100;
-            const float step = 2.8f;
+            // A continuous rolling terrain mesh covering the whole region.
+            const int cellsX = 160, cellsZ = 140;
+            const float step = 4f;
             var mesh = new Mesh();
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            var vertices = new Vector3[(cells + 1) * (cells + 1)];
+            var vertices = new Vector3[(cellsX + 1) * (cellsZ + 1)];
             var uv = new Vector2[vertices.Length];
-           
-            int[] triangles = new int[cells * cells * 6];
-            for (int z = 0; z <= cells; z++)
-            for (int x = 0; x <= cells; x++)
+            int[] triangles = new int[cellsX * cellsZ * 6];
+            for (int z = 0; z <= cellsZ; z++)
+            for (int x = 0; x <= cellsX; x++)
             {
-                float wx = (x - cells * .5f) * step;
-                float wz = (z - cells * .5f) * step + 35f;
-                int index = z * (cells + 1) + x;
+                float wx = (x - cellsX * .5f) * step;
+                float wz = (z - cellsZ * .5f) * step + 160f;
+                int index = z * (cellsX + 1) + x;
                 vertices[index] = new Vector3(wx, GroundHeight(wx, wz), wz);
                 uv[index] = new Vector2(wx / 3.5f, wz / 3.5f);
-                if (x < cells && z < cells)
+                if (x < cellsX && z < cellsZ)
                 {
-                    int t = (z * cells + x) * 6;
-                    triangles[t] = index; triangles[t + 1] = index + cells + 1; triangles[t + 2] = index + 1;
-                    triangles[t + 3] = index + 1; triangles[t + 4] = index + cells + 1; triangles[t + 5] = index + cells + 2;
+                    int t = (z * cellsX + x) * 6;
+                    triangles[t] = index; triangles[t + 1] = index + cellsX + 1; triangles[t + 2] = index + 1;
+                    triangles[t + 3] = index + 1; triangles[t + 4] = index + cellsX + 1; triangles[t + 5] = index + cellsX + 2;
                 }
             }
             mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
@@ -244,15 +244,42 @@ namespace FiberEmpire.Gameplay
 
         private void BuildRoad()
         {
-            var road = new GameObject("Main village asphalt road");
+            var main = new List<Vector3>();
+            for (float z = MainRoadStart; z <= MainRoadEnd + .1f; z += 9f) main.Add(new Vector3(RoadBend(z), .015f, z));
+            RoadStrip("Main village asphalt road", main, new Vector3(RoadHalfWidth, 0, 0));
+            var cross = new List<Vector3>();
+            for (float x = -CrossRoadHalf; x <= CrossRoadHalf + .1f; x += 10f) cross.Add(new Vector3(x, .022f, CrossRoadZ(x)));
+            RoadStrip("East-west asphalt road", cross, new Vector3(0, 0, -RoadHalfWidth));
+            for (float z = -40f; z < MainRoadEnd; z += 12f)
+                Make(PrimitiveType.Cube, "Road center marking", new Vector3(RoadBend(z), .045f, z), new Vector3(.13f, .025f, 5.2f), yellow);
+            for (float x = -CrossRoadHalf + 5f; x < CrossRoadHalf; x += 12f)
+                if (Mathf.Abs(x) > 7f) Make(PrimitiveType.Cube, "Road center marking", new Vector3(x, .05f, CrossRoadZ(x)), new Vector3(5.2f, .025f, .13f), yellow);
+            for (int side = -1; side <= 1; side += 2)
+                for (int z = -40; z < 140; z += 18)
+                    Make(PrimitiveType.Cube, "Roadside reflector", new Vector3(RoadBend(z) + side * 4.55f, .25f, z), new Vector3(.12f, .5f, .12f), white);
+        }
+
+        // across points from the centre line to one edge; it decides which way the faces wind.
+        private void RoadStrip(string name, List<Vector3> centre, Vector3 across)
+        {
+            var road = new GameObject(name);
             var mesh = new Mesh();
-            var vertices = new Vector3[42]; var uv = new Vector2[42]; var triangles = new int[120];
-            for(int i=0;i<21;i++){float z=-45+i*9f;float bend=Mathf.Sin(z*.018f)*2.1f;vertices[i*2]=new Vector3(bend-4.1f,.015f,z);vertices[i*2+1]=new Vector3(bend+4.1f,.015f,z);uv[i*2]=new Vector2(0,i);uv[i*2+1]=new Vector2(1,i);}
-            int t=0;for(int i=0;i<20;i++){int a=i*2;triangles[t++]=a;triangles[t++]=a+2;triangles[t++]=a+1;triangles[t++]=a+1;triangles[t++]=a+2;triangles[t++]=a+3;}
-            mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;mesh.RecalculateNormals();
-            road.AddComponent<MeshFilter>().sharedMesh=mesh;road.AddComponent<MeshRenderer>().sharedMaterial=asphalt;
-            for(int z=-40;z<140;z+=12) Make(PrimitiveType.Cube,"Road center marking",new Vector3(Mathf.Sin(z*.018f)*2.1f,.045f,z),new Vector3(.13f,.025f,5.2f),yellow);
-            for(int side=-1;side<=1;side+=2) for(int z=-40;z<140;z+=18) Make(PrimitiveType.Cube,"Roadside reflector",new Vector3(Mathf.Sin(z*.018f)*2.1f+side*4.55f,.25f,z),new Vector3(.12f,.5f,.12f),white);
+            var vertices = new Vector3[centre.Count * 2]; var uv = new Vector2[vertices.Length];
+            var triangles = new int[(centre.Count - 1) * 6];
+            for (int i = 0; i < centre.Count; i++)
+            {
+                vertices[i * 2] = centre[i] - across; vertices[i * 2 + 1] = centre[i] + across;
+                uv[i * 2] = new Vector2(0, i); uv[i * 2 + 1] = new Vector2(1, i);
+            }
+            int t = 0;
+            for (int i = 0; i + 1 < centre.Count; i++)
+            {
+                int a = i * 2;
+                triangles[t++] = a; triangles[t++] = a + 2; triangles[t++] = a + 1;
+                triangles[t++] = a + 1; triangles[t++] = a + 2; triangles[t++] = a + 3;
+            }
+            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles; mesh.RecalculateNormals();
+            road.AddComponent<MeshFilter>().sharedMesh = mesh; road.AddComponent<MeshRenderer>().sharedMaterial = asphalt;
         }
         private void BuildFiberLines()
         {
@@ -290,12 +317,12 @@ namespace FiberEmpire.Gameplay
             box.transform.localPosition = centre;
             box.size = size;
         }
-        private void House(Vector3 p, float scale = 1f)
+        private void House(Vector3 p, float yaw, float scale = 1f)
         {
             // Front door faces the street.
             houseAreas.Add(new Rect(p.x - 4.6f * scale, p.z - 5f * scale, 9.2f * scale, 10f * scale));
             int variant = houseAreas.Count % 3;
-            var house = PlaceModel(houseModels != null ? houseModels[variant] : null, "Village house", p, p.x < 0 ? 90f : -90f, scale);
+            var house = PlaceModel(houseModels != null ? houseModels[variant] : null, "Village house", p, yaw, scale);
             if (house) Block(house.transform, new Vector3(0, 3f, 0), new Vector3(8.4f, 6f, 7f));
         }
         private void Tree(Vector3 p)
@@ -468,6 +495,7 @@ namespace FiberEmpire.Gameplay
 #endif
             if(DialogOpen || Working){h=0f;v=0f;}
             UpdateMinigame();
+            UpdateLocation();
             UpdateEconomy();
             if(driving)
             {

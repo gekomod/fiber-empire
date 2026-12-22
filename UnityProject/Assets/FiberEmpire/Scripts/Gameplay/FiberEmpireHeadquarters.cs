@@ -5,7 +5,7 @@ namespace FiberEmpire.Gameplay
     // FiberNet headquarters and the orders handed out on its computer.
     public sealed partial class FiberEmpireBootstrap
     {
-        private static readonly Vector3 HqCentre = new Vector3(-20f, 0f, 108f);
+        private static readonly Vector3 HqCentre = new Vector3(-21f, 0f, 146f);
 
         private bool orderActive = true;
         private int orderId;
@@ -20,8 +20,8 @@ namespace FiberEmpire.Gameplay
                 if (returnMission == null)
                     returnMission = new Mission { Title = "Powrót do siedziby", Steps = new[]
                     {
-                        NewStep(StepKind.Drive, "Jedź do siedziby FiberNet", "Jesteś pod siedzibą.", -10f, 108f, 4),
-                        NewStep(StepKind.Computer, "Odbierz zlecenie na komputerze", "", -20.4f, 108f, 4)
+                        NewStep(StepKind.Drive, "Jedź do siedziby FiberNet", "Jesteś pod siedzibą.", HqCentre.x + 13f, HqCentre.z, 4),
+                        NewStep(StepKind.Computer, "Odbierz zlecenie na komputerze", "", HqCentre.x - .4f, HqCentre.z, 4)
                     } };
                 return returnMission;
             }
@@ -45,57 +45,20 @@ namespace FiberEmpire.Gameplay
         // The hand-made mission whose props are in play, or -1.
         private int MissionIndex { get { return orderActive && jobs < Missions.Length ? jobs : -1; } }
 
-        // New jobs after the first five: the kind of work and the address both come from the order number.
+        // New jobs after the first five: the order number picks the kind of work and the village.
         private static Mission CreateOrder(int id)
         {
             int kind = id % 4, place = id / 4 + id;
-            if (kind == 0)
-            {
-                var houses = new[] { new Vector3(-17, 0, 58), new Vector3(11.8f, 0, 13), new Vector3(-16, 0, 15), new Vector3(17, 0, 82), new Vector3(-10.5f, 0, 3) };
-                var streets = new[] { "ul. Lipowa 8", "ul. Polna 4", "ul. Ogrodowa 2", "ul. Leśna 15", "ul. Krótka 1" };
-                var p = houses[place % houses.Length];
-                float side = Mathf.Sign(p.x), wall = p.x - side * 3.5f;
-                return new Mission { Title = "Przyłącze: " + streets[place % streets.Length], Reward = 950, Xp = 150, Clients = 1, Steps = new[]
-                {
-                    NewStep(StepKind.Drive, "Jedź do abonenta", "Jesteś u abonenta.", wall - side * 6f, p.z - 1f, 4),
-                    NewStep(StepKind.Work, "Rozwiń kabel", "Kabel doprowadzony.", wall - side * 3.5f, p.z, 0),
-                    NewStep(StepKind.Work, "Zamontuj puszkę na elewacji", "Puszka zamontowana.", wall - side * 1.3f, p.z - 1.4f, 1),
-                    NewStep(StepKind.Work, "Zainstaluj ONT", "ONT zainstalowany.", wall - side * 1.5f, p.z + .8f, 3),
-                    NewStep(StepKind.Measure, "Zmierz sygnał", "Abonent online!", wall - side * 1.5f, p.z + .8f, 4)
-                } };
-            }
-            if (kind == 1)
-            {
-                float z = place % 2 == 0 ? 17f : 57f;
-                return new Mission { Title = "Przegląd szafy nr " + (place % 2 + 1), Reward = 1300, Xp = 200, Clients = 8, Steps = new[]
-                {
-                    NewStep(StepKind.Drive, "Jedź do szafy FTTH", "Szafa przed Tobą.", 1.6f, z - 2f, 4),
-                    NewStep(StepKind.Work, "Otwórz szafę", "Szafa otwarta.", 5f, z, 4),
-                    NewStep(StepKind.Splice, "Zespawaj nowe włókna", "Spawy wykonane.", 5f, z, 2),
-                    NewStep(StepKind.Measure, "Zmierz tłumienie", "Tłumienie w normie.", 5f, z, 4),
-                    NewStep(StepKind.Work, "Zamknij szafę", "Szafa zamknięta.", 5f, z, 4)
-                } };
-            }
+            var village = Villages[place % Villages.Length];
+            if (kind == 0) return HouseJob(village, village.Houses[(id / 4) % village.Houses.Length], 950);
+            if (kind == 1) return CabinetJob(village, 1300);
             if (kind == 2)
             {
-                var poles = new[] { 31f, 56f, 6f, 81f };
-                float z = poles[place % poles.Length];
-                return new Mission { Title = "Awaria na słupie nr " + (place % poles.Length + 1), Reward = 1600, Xp = 250, Clients = 5, LadderZ = z, Steps = new[]
-                {
-                    NewStep(StepKind.Drive, "Jedź na miejsce awarii", "Jesteś przy słupie.", 2f, z - 2f, 4),
-                    NewStep(StepKind.Climb, "Wejdź na drabinę", "Jesteś na górze.", 4.85f, z, 4),
-                    NewStep(StepKind.Splice, "Napraw włókna", "Kabel naprawiony.", 4.85f, z, 2, true),
-                    NewStep(StepKind.Descend, "Zejdź z drabiny", "Zszedłeś z drabiny.", 4.85f, z, 4),
-                    NewStep(StepKind.Measure, "Sprawdź łącze", "Usługa przywrócona.", 4.3f, z - 2.5f, 4)
-                } };
+                var brzozowoPoles = new[] { 31f, 56f, 6f, 81f };
+                var pole = village == Brzozowo ? new Vector3(7, 0, brzozowoPoles[(id / 4) % 4]) : village.Pole;
+                return PoleJob(village, pole, 1600);
             }
-            return new Mission { Title = "Maszt: nowy sektor " + (place % 3 + 1), Reward = 2600, Xp = 300, Clients = 20, Steps = new[]
-            {
-                NewStep(StepKind.Drive, "Jedź pod maszt", "Maszt przed Tobą.", 44f, 74f, 4),
-                NewStep(StepKind.Work, "Sprawdź zasilanie", "Zasilanie sprawne.", 49.5f, 76f, 4),
-                NewStep(StepKind.Work, "Podłącz nową antenę", "Antena podłączona.", 49.5f, 80f, 1),
-                NewStep(StepKind.Measure, "Test łącza radiowego", "Sektor działa.", 49.5f, 80f, 4)
-            } };
+            return TowerJob(place % 2 == 0 ? Brzozowo : Dabrowa, 2600);
         }
 
         private void ShowComputer()
@@ -183,7 +146,7 @@ namespace FiberEmpire.Gameplay
         }
 
         // Lettering that reads correctly from the street side.
-        private void Sign(string text, Vector3 position, float size, Color color)
+        private void Sign(string text, Vector3 position, float size, Color color, float yaw = -90f)
         {
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var label = new GameObject("Sign " + text).AddComponent<TextMesh>();
@@ -195,7 +158,7 @@ namespace FiberEmpire.Gameplay
             label.anchor = TextAnchor.MiddleCenter;
             label.color = color;
             label.transform.position = position;
-            label.transform.rotation = Quaternion.Euler(0, -90f, 0);
+            label.transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
     }
 }
