@@ -199,12 +199,13 @@ namespace FiberEmpire.Gameplay
             House(new Vector3(-17,0,58));
             House(new Vector3(17,0,82));
             House(new Vector3(30,0,106));
-            for(int z=-28;z<125;z+=13){Tree(new Vector3(-8.6f,0,z));if(z+5<-14||z+5>22)Tree(new Vector3(9.4f,0,z+5));}
+            for(int z=-28;z<125;z+=13){if(z<95||z>120)Tree(new Vector3(-8.6f,0,z));if(z+5<-14||z+5>22)Tree(new Vector3(9.4f,0,z+5));}
             for(int z=2;z<=102;z+=20) Pole(new Vector3(-6.2f,0,z));
             Cabinet(new Vector3(6.2f,0,17)); Cabinet(new Vector3(6.2f,0,57));
             House(new Vector3(30,0,17),1.3f); Van(VanStart,VanStartYaw); Van(new Vector3(22,0,42),90);
             TelecomTower(new Vector3(53,0,78)); BuildFiberLines();
             BuildFarVillage();
+            BuildHeadquarters();
             BuildScenery();
         }
         private void BuildTerrain()
@@ -579,6 +580,9 @@ namespace FiberEmpire.Gameplay
             staff=PlayerPrefs.GetInt("fe_staff",0);
             vanLevel=PlayerPrefs.GetInt("fe_van",0);
             oltLevel=PlayerPrefs.GetInt("fe_olt",0);
+            // Saves from before the headquarters: between jobs means "report to the office".
+            orderActive=PlayerPrefs.GetInt("fe_order",jobs==0||missionStage>0?1:0)==1;
+            orderId=PlayerPrefs.GetInt("fe_order_id",0);
         }
         private void SaveProgress()
         {
@@ -590,6 +594,8 @@ namespace FiberEmpire.Gameplay
             PlayerPrefs.SetInt("fe_staff",staff);
             PlayerPrefs.SetInt("fe_van",vanLevel);
             PlayerPrefs.SetInt("fe_olt",oltLevel);
+            PlayerPrefs.SetInt("fe_order",orderActive?1:0);
+            PlayerPrefs.SetInt("fe_order_id",orderId);
             PlayerPrefs.Save();
         }
         private void OnDestroy()

@@ -247,11 +247,11 @@ namespace FiberEmpire.Gameplay
             var fill = levelFill.rectTransform;
             levelFill.enabled = xp % 300 > 0;
             fill.anchorMax = new Vector2((86f + 130f * (xp % 300) / 300f) / DesignWidth, fill.anchorMax.y);
-            badgeText.text = (Missions.Length - MissionIndex).ToString();
+            badgeText.text = orderActive ? "1" : "!";
             clockText.text = DateTime.Now.ToString("dd.MM.yyyy") + "\n<b>" + DateTime.Now.ToString("HH:mm") + "</b>";
 
             missionTitle.text = Current.Title;
-            rewardText.text = "Nagroda:  <color=#FFC928>" + Reward(Current) + " zł</color>";
+            rewardText.text = orderActive ? "Nagroda:  <color=#FFC928>" + Reward(Current) + " zł</color>" : "<color=#FFC928>Nowe zlecenie czeka w biurze</color>";
             for (int i = 0; i < StageRows; i++)
             {
                 bool used = i < Current.Steps.Length, done = used && i < missionStage;

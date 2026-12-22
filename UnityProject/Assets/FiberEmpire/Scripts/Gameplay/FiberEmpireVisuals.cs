@@ -98,6 +98,7 @@ namespace FiberEmpire.Gameplay
                     float radius = 72f + (float)random.NextDouble() * 75f;
                     float x = Mathf.Cos(angle) * radius, z = 35f + Mathf.Sin(angle) * radius;
                     if (Mathf.Abs(x - RoadBend(z)) < 9f) continue;
+                    if (Mathf.Abs(x - HqCentre.x) < 18f && Mathf.Abs(z - HqCentre.z) < 14f) continue;
                     // The ground rises towards the edge to form wooded hills on the horizon.
                     float hill = Mathf.Max(0f, radius - 100f) * .28f;
                     float height = 5f + (float)random.NextDouble() * 5f;

@@ -23,6 +23,9 @@ namespace FiberEmpire.Gameplay
             float roadDistance = Mathf.Abs(wx - RoadBend(wz));
             // Flat around the village street, rolling further out.
             float hills = Mathf.Clamp01((roadDistance - 24f) / 20f);
+            // And flat under the headquarters.
+            float fromHq = Mathf.Sqrt((wx - HqCentre.x) * (wx - HqCentre.x) + (wz - HqCentre.z) * (wz - HqCentre.z));
+            hills *= Mathf.Clamp01((fromHq - 16f) / 8f);
             return ((broad - .5f) * 3f + (detail - .5f) * .24f) * hills - .03f;
         }
 
@@ -213,8 +216,8 @@ namespace FiberEmpire.Gameplay
                     }
                 }
 
-            // Extension ladders at the two job poles.
-            foreach (float ladderAt in new[] { 6f, 81f })
+            // An extension ladder waits at every pole.
+            foreach (float ladderAt in poles)
             {
                 var foot = LadderFoot(ladderAt); var top = LadderTop(ladderAt);
                 var rail = new Vector3(0, 0, .24f);

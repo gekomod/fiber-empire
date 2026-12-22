@@ -67,10 +67,10 @@ namespace FiberEmpire.Gameplay
 
         private void ShowJobs()
         {
-            var text = Current.Title + "  (nagroda " + Reward(Current) + " zł)\n\n";
+            var text = Current.Title + (orderActive ? "  (nagroda " + Reward(Current) + " zł)" : "") + "\n\n";
             for (int i = 0; i < Current.Steps.Length; i++)
                 text += (i < missionStage ? "[x] " : i == missionStage ? "> " : "- ") + Current.Steps[i].Title + "\n";
-            text += "\nKolejne: " + Missions[(jobs + 1) % Missions.Length].Title;
+            if (!orderActive) text += "\nZlecenia przyjmujesz na komputerze w siedzibie.";
             ShowPanel("ZLECENIA", text);
         }
 
@@ -141,7 +141,7 @@ namespace FiberEmpire.Gameplay
             var list = new List<KeyValuePair<string, bool>>
             {
                 new KeyValuePair<string, bool>("Pierwsze zlecenie", jobs >= 1),
-                new KeyValuePair<string, bool>("Pełna runda: 5 zleceń", jobs >= 5),
+                new KeyValuePair<string, bool>("5 wykonanych zleceń", jobs >= 5),
                 new KeyValuePair<string, bool>("250 abonentów", subscribers >= 250),
                 new KeyValuePair<string, bool>("Pierwszy pracownik", staff >= 1),
                 new KeyValuePair<string, bool>("Szybsza furgonetka", vanLevel >= 1),

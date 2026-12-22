@@ -72,7 +72,7 @@ namespace FiberEmpire.Gameplay
             if (reset)
             {
                 money = 25000; subscribers = 128; jobs = 0; missionStage = 0;
-                xp = 0; staff = 0; vanLevel = 0; oltLevel = 0;
+                xp = 0; staff = 0; vanLevel = 0; oltLevel = 0; orderActive = true; orderId = 0;
                 SaveProgress();
             }
             if (menuDialog) Destroy(menuDialog);

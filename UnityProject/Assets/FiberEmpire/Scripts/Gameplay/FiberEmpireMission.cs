@@ -6,7 +6,7 @@ namespace FiberEmpire.Gameplay
     // Missions: a list of steps at places in the world, plus ladder climbing.
     public sealed partial class FiberEmpireBootstrap
     {
-        private enum StepKind { Drive, Work, Climb, Descend, Splice, Measure }
+        private enum StepKind { Drive, Work, Climb, Descend, Splice, Measure, Computer }
 
         private sealed class MissionStep
         {
@@ -108,8 +108,6 @@ namespace FiberEmpire.Gameplay
             }
         }
 
-        private int MissionIndex { get { return jobs % Missions.Length; } }
-        private Mission Current { get { return Missions[MissionIndex]; } }
         private int StepIndex { get { return Mathf.Clamp(missionStage, 0, Current.Steps.Length - 1); } }
         private MissionStep CurrentStep { get { return Current.Steps[StepIndex]; } }
         private int Reward(Mission mission) { return mission.Reward + jobs / Missions.Length * mission.Reward / 4; }
@@ -176,6 +174,7 @@ namespace FiberEmpire.Gameplay
                     case StepKind.Descend: StartClimb(-1, ladderZ); break;
                     case StepKind.Splice: ShowSpliceGame(); break;
                     case StepKind.Measure: ShowMeasureGame(); break;
+                    case StepKind.Computer: ShowComputer(); break;
                     default: workLeft = workTotal = 2.2f; break;
                 }
                 return;
@@ -200,10 +199,10 @@ namespace FiberEmpire.Gameplay
             int reward = Reward(finished), before = Level;
             money += reward; xp += finished.Xp;
             subscribers = Mathf.Min(Capacity, subscribers + finished.Clients);
-            jobs++; missionStage = 0;
+            jobs++; missionStage = 0; orderActive = false;
             SaveProgress();
             string body = finished.Title + "\n\n+" + reward + " zł    +" + finished.Xp + " XP    +" + finished.Clients + " klientów"
-                + (Level > before ? "\nAWANS! Poziom " + Level : "") + "\n\nNastępne zlecenie:\n" + Current.Title;
+                + (Level > before ? "\nAWANS! Poziom " + Level : "") + "\n\nPo następne zlecenie jedź do siedziby FiberNet.";
             ShowPanel("ZLECENIE WYKONANE", body);
         }
 
@@ -215,7 +214,7 @@ namespace FiberEmpire.Gameplay
                 if (workLeft <= 0f) { workLeft = 0f; CompleteStep(); }
             }
             // The very first job starts at the pole with the van already parked beside it.
-            else if (jobs == 0 && missionStage == 0) missionStage = 1;
+            else if (orderActive && jobs == 0 && missionStage == 0) missionStage = 1;
             // Leaving to the menu or restarting puts the player back on the ground.
             else if (CurrentStep.Kind == StepKind.Descend && !onLadder) CompleteStep();
             // Driving steps finish on their own once the van is parked at the site.
