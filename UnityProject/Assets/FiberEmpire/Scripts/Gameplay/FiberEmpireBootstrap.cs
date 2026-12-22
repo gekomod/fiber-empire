@@ -149,8 +149,14 @@ namespace FiberEmpire.Gameplay
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
             var size = bounds.size;
             if (size.x < .001f || size.y < .001f || size.z < .001f) { Destroy(instance); return null; }
-            // Preserve the authored proportions of every imported mesh. Never stretch a model independently on X/Y/Z.
-            float uniformScale = Mathf.Min(targetSize.x / size.x, targetSize.y / size.y, targetSize.z / size.z);
+            // Characters must be sized by their standing height, not their T-pose arm span.
+            // A human rig imported in T-pose can be almost twice as wide as it is tall;
+            // fitting that width into targetSize.x shrinks the entire technician to half height.
+            bool isCharacter = objectName.IndexOf("worker", StringComparison.OrdinalIgnoreCase) >= 0
+                || objectName.IndexOf("technician", StringComparison.OrdinalIgnoreCase) >= 0;
+            float uniformScale = isCharacter
+                ? targetSize.y / size.y
+                : Mathf.Min(targetSize.x / size.x, targetSize.y / size.y, targetSize.z / size.z);
             instance.transform.localScale *= uniformScale;
             renderers = instance.GetComponentsInChildren<Renderer>(true);
             bounds = renderers[0].bounds;
@@ -171,26 +177,12 @@ namespace FiberEmpire.Gameplay
                 foreach (var material in renderer.materials)
                 {
                     if (material == null) continue;
-                    // Preserve authored albedo maps; remove accidental dark/brown vertex tint.
-                    if (material.HasProperty("_Color"))
-                    {
-                        var tint = material.color;
-                        tint.r = Mathf.Max(tint.r, .82f);
-                        tint.g = Mathf.Max(tint.g, .82f);
-                        tint.b = Mathf.Max(tint.b, .82f);
-                        material.color = tint;
-                    }
-                    if (material.HasProperty("_BaseColor"))
-                    {
-                        var tint = material.GetColor("_BaseColor");
-                        tint.r = Mathf.Max(tint.r, .82f);
-                        tint.g = Mathf.Max(tint.g, .82f);
-                        tint.b = Mathf.Max(tint.b, .82f);
-                        material.SetColor("_BaseColor", tint);
-                    }
+                    // Keep the model-authored material colors and PBR textures intact.
+                    // Global brightening here previously destroyed authored albedo and made
+                    // houses/vehicles look uniformly beige or washed out.
                 }
             }
-            Debug.Log($"Fiber Empire model validation: {objectName}, renderers={renderers.Length}, bounds={bounds.size}, uniformScale={uniformScale:F3}");
+            Debug.Log($"Fiber Empire model validation: {objectName}, renderers={renderers.Length}, sourceBounds={size}, finalBounds={bounds.size}, uniformScale={uniformScale:F3}, heightFit={isCharacter}");
             return instance;
         }
 
