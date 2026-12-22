@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: fiber-empire-unity-android
@@ -107,11 +107,16 @@ jobs:
           test -s release/FiberEmpire-Unity.apk
           ls -lh release/FiberEmpire-Unity.apk
 
-      - name: Upload Unity Android APK
+      - name: Publish APK to GitHub Releases
         if: steps.license.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
+        uses: softprops/action-gh-release@v2
         with:
-          name: Fiber-Empire-Unity-Android
-          path: release/FiberEmpire-Unity.apk
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: android-build-${{ github.run_number }}
+          name: Fiber Empire Android #${{ github.run_number }}
+          body: |
+            Automatyczny build Android z commita ${{ github.sha }}.
+            APK: FiberEmpire-Unity.apk
+          files: release/FiberEmpire-Unity.apk
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: true
