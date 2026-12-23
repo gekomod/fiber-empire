@@ -118,7 +118,7 @@ namespace FiberEmpire.Gameplay
         {
             var random = new System.Random(5);
             var textures = new[] { "conifer", "broadleaf", "conifer" };
-            var tints = new[] { new Color(.82f, .9f, .86f), Color.white, new Color(.95f, 1f, .82f) };
+            var tints = new[] { new Color(.56f, .66f, .62f), new Color(.66f, .7f, .56f), new Color(.64f, .72f, .58f) };
             var materials = new Material[textures.Length];
             for (int c = 0; c < textures.Length; c++) materials[c] = CutoutMat(textures[c], tints[c]);
 
