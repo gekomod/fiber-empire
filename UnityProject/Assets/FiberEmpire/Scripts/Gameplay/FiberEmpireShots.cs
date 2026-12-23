@@ -8,6 +8,15 @@ namespace FiberEmpire.Gameplay
     // Automatic screenshots for the build server: started with "-fe-shots <folder>", otherwise inactive.
     public sealed partial class FiberEmpireBootstrap
     {
+        // A virtual display never gives the window focus, so the player must not pause without it.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void KeepRunningForShots()
+        {
+            if (ShotFolder() == null) return;
+            Application.runInBackground = true;
+            Debug.Log("Fiber Empire: screenshot run");
+        }
+
         private static string ShotFolder()
         {
             var args = Environment.GetCommandLineArgs();
