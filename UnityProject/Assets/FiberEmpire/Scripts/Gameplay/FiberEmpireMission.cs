@@ -105,7 +105,7 @@ namespace FiberEmpire.Gameplay
             if (step.Kind == StepKind.Drive)
                 return !driving && FlatDistance(driveVan ? driveVan.position : player.transform.position, step.At) < 9f;
             if (step.Kind == StepKind.Descend) return onLadder;
-            if (step.Kind == StepKind.Dig) return operating && FlatDistance(BucketPoint, step.At) < 2.6f;
+            if (step.Kind == StepKind.Dig) return operating && FlatDistance(BucketPoint, step.At) < 3.2f;
             if (operating) return false;
             if (step.Aloft) return onLadder;
             if (onLadder || driving) return false;
@@ -123,12 +123,13 @@ namespace FiberEmpire.Gameplay
                 return arrived ? "Jesteś na miejscu – wysiądź" : "Wysiądź z auta";
             }
             var step = CurrentStep;
-            if (operating) return InRange(step) ? step.Title : "Wysiądź z koparki";
+            if (operating) return OnDigStep && !InRange(step) ? "" : (OnDigStep ? step.Title : "Kop tutaj");
             if (step.Kind == StepKind.Dig) return NearMachine() ? "Wsiądź do koparki" : (NearVan() ? "Wsiądź do auta" : "");
             if (step.Aloft && !onLadder)
                 return FlatDistance(player.transform.position, step.At) < 2.8f ? "Wejdź na drabinę" : (NearVan() ? "Wsiądź do auta" : "");
             if (step.Kind != StepKind.Drive && InRange(step)) return step.Title;
             if (onLadder) return "Zejdź z drabiny";
+            if (NearMachine()) return "Wsiądź do koparki";
             return NearVan() ? "Wsiądź do auta" : "";
         }
 
@@ -142,12 +143,7 @@ namespace FiberEmpire.Gameplay
                 return;
             }
             var step = CurrentStep;
-            if (operating)
-            {
-                if (InRange(step)) { workLeft = workTotal = 2.6f; armTime = 0f; }
-                else ExitExcavator();
-                return;
-            }
+            if (operating) { Dig(); return; }
             if (step.Kind == StepKind.Dig)
             {
                 if (NearMachine()) EnterExcavator();
@@ -173,11 +169,15 @@ namespace FiberEmpire.Gameplay
                     case StepKind.Computer: ShowComputer(); break;
                     case StepKind.Talk: ShowTalk(); break;
                     case StepKind.Drill: ShowDrillGame(); break;
-                    default: workLeft = workTotal = 2.2f; break;
+                    default:
+                        if (step.Tool == 3) ShowOnt(true);
+                        else workLeft = workTotal = 2.2f;
+                        break;
                 }
                 return;
             }
             if (onLadder) { StartClimb(-1, ladderPole); return; }
+            if (NearMachine()) { EnterExcavator(); return; }
             if (NearVan()) { EnterVan(); return; }
             Notify(step.Kind == StepKind.Drive ? "Podejdź do furgonetki i naciśnij dłoń." : "Idź do żółtego znacznika.");
         }
@@ -226,7 +226,7 @@ namespace FiberEmpire.Gameplay
             if (workLeft > 0f)
             {
                 workLeft -= Time.deltaTime;
-                if (workLeft <= 0f) { workLeft = 0f; CompleteStep(); }
+                if (workLeft <= 0f) { workLeft = 0f; if (digging) FinishDig(); else CompleteStep(); }
             }
             // The very first job starts at the pole with the van already parked beside it.
             else if (orderActive && orderStory == 0 && missionStage == 0) missionStage = 1;

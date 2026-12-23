@@ -3,11 +3,11 @@ using UnityEngine;
 
 namespace FiberEmpire.Gameplay
 {
-    // Real grass blades in a ring of tiles that follows the player.
+    // Dense tufts of grass in a ring of tiles that follows the player.
     public sealed partial class FiberEmpireBootstrap
     {
-        private const float TileSize = 14f;
-        private const int TileRing = 2, ClumpsPerTile = 520;
+        private const float TileSize = 10f;
+        private const int TileRing = 2, ClumpsPerTile = 750;
 
         private sealed class GrassTile
         {
@@ -32,6 +32,13 @@ namespace FiberEmpire.Gameplay
             return false;
         }
 
+        private void RefreshGrass(Vector3 at)
+        {
+            foreach (var tile in grassTiles)
+                if (at.x > tile.X * TileSize - 4f && at.x < (tile.X + 1) * TileSize + 4f && at.z > tile.Z * TileSize - 4f && at.z < (tile.Z + 1) * TileSize + 4f)
+                    tile.Used = false;
+        }
+
         private void UpdateGrass()
         {
             if (bladeMaterial == null)
@@ -39,6 +46,9 @@ namespace FiberEmpire.Gameplay
                 var shader = Resources.Load<Shader>("FiberEmpire/Shaders/Grass");
                 if (shader == null) return;
                 bladeMaterial = new Material(shader); mats.Add(bladeMaterial);
+                var card = Resources.Load<Texture2D>("FiberEmpire/Textures/tuft_card");
+                if (card) card.wrapMode = TextureWrapMode.Clamp;
+                bladeMaterial.SetTexture("_MainTex", card);
                 for (int i = 0; i < (TileRing * 2 + 1) * (TileRing * 2 + 1); i++)
                 {
                     var tile = new GrassTile { Mesh = new Mesh(), Object = new GameObject("Grass tile") };
@@ -50,7 +60,7 @@ namespace FiberEmpire.Gameplay
                 }
             }
             // Centre the ring a little ahead of the camera.
-            var focus = cam.position + cam.forward * 14f;
+            var focus = cam.position + cam.forward * 12f;
             int cx = Mathf.FloorToInt(focus.x / TileSize), cz = Mathf.FloorToInt(focus.z / TileSize);
             for (int dx = -TileRing; dx <= TileRing; dx++)
                 for (int dz = -TileRing; dz <= TileRing; dz++)
@@ -79,25 +89,25 @@ namespace FiberEmpire.Gameplay
                 float px = x0 + (float)random.NextDouble() * TileSize, pz = z0 + (float)random.NextDouble() * TileSize;
                 float dry = Mathf.PerlinNoise(px * .09f + 7f, pz * .09f + 3f) * 2.2f - .9f;
                 float lush = Mathf.PerlinNoise(px * .17f, pz * .17f);
-                if (Paved(px, pz) || near.Exists(r => r.Contains(new Vector2(px, pz)))) continue;
+                if (Paved(px, pz) || DugGround(px, pz) || near.Exists(r => r.Contains(new Vector2(px, pz)))) continue;
                 var root = new Vector3(px, GroundHeight(px, pz), pz);
-                for (int blade = 0; blade < 3; blade++)
+                float height = (.09f + (float)random.NextDouble() * .09f) * (.6f + lush);
+                float width = .38f + (float)random.NextDouble() * .18f;
+                float angle = (float)random.NextDouble() * Mathf.PI;
+                float tint = dry * .8f;
+                // Two crossed cards per tuft, leaning a little so they read from above.
+                for (int card = 0; card < 2; card++)
                 {
-                    float height = (.09f + (float)random.NextDouble() * .17f) * (.55f + lush);
-                    float angle = (float)random.NextDouble() * Mathf.PI * 2f;
-                    var out2 = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
-                    var side = new Vector3(-out2.z, 0, out2.x) * .022f;
-                    var foot = root + out2 * .06f;
-                    var mid = foot + Vector3.up * height * .65f + out2 * height * .18f;
-                    var tip = foot + Vector3.up * height + out2 * height * .55f;
+                    float a = angle + card * Mathf.PI * .5f;
+                    var half = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (width * .5f);
+                    var lean = new Vector3(-half.z, 0, half.x) * .3f;
                     int n = v.Count;
-                    v.Add(foot - side); v.Add(foot + side); v.Add(mid - side * .7f); v.Add(mid + side * .7f); v.Add(tip);
-                    float tint = dry + (float)random.NextDouble() * .25f;
-                    uv.Add(new Vector2(tint, 0)); uv.Add(new Vector2(tint, 0)); uv.Add(new Vector2(tint, .65f)); uv.Add(new Vector2(tint, .65f)); uv.Add(new Vector2(tint, 1));
-                    tall.Add(Vector2.zero); tall.Add(Vector2.zero);
-                    tall.Add(new Vector2(height * .65f, 0)); tall.Add(new Vector2(height * .65f, 0)); tall.Add(new Vector2(height, 0));
-                    for (int k = 0; k < 5; k++) normals.Add(Vector3.up);
-                    t.Add(n); t.Add(n + 2); t.Add(n + 1); t.Add(n + 1); t.Add(n + 2); t.Add(n + 3); t.Add(n + 2); t.Add(n + 4); t.Add(n + 3);
+                    v.Add(root - half); v.Add(root + half);
+                    v.Add(root + half + lean + Vector3.up * height); v.Add(root - half + lean + Vector3.up * height);
+                    uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(1, 1)); uv.Add(new Vector2(0, 1));
+                    tall.Add(new Vector2(0, tint)); tall.Add(new Vector2(0, tint)); tall.Add(new Vector2(height, tint)); tall.Add(new Vector2(height, tint));
+                    for (int k = 0; k < 4; k++) normals.Add(Vector3.up);
+                    t.Add(n); t.Add(n + 2); t.Add(n + 1); t.Add(n); t.Add(n + 3); t.Add(n + 2);
                 }
             }
             tile.Mesh.Clear();

@@ -49,7 +49,8 @@ namespace FiberEmpire.Gameplay
 
         private void ToggleVan()
         {
-            if (Working || onLadder || operating) return;
+            if (Working || onLadder) return;
+            if (operating) { ExitExcavator(); return; }
             if (driving)
             {
                 if (Mathf.Abs(vanSpeed) < 1.5f) ExitVan();

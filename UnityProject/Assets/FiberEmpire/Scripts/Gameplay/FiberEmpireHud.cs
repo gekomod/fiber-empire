@@ -92,8 +92,9 @@ namespace FiberEmpire.Gameplay
             {
                 float x = 493 + i * 143;
                 toolFrames[i] = MenuBox(hud, MenuAccentColor, x - 3, 795, 141, 124).GetComponent<Image>();
-                HudPanel(hud, x, 798, 135, 118);
-                MenuIcon(hud, toolIcons[i], Color.white, x + 38, 814, 60, 60);
+                int slot = i;
+                MakeClickable(HudPanel(hud, x, 798, 135, 118), () => ShowItem(slot));
+                Picture(hud, toolIcons[i], x + 30, 806, 76, 76);
                 MenuText(hud, (i + 1).ToString(), 14, FontStyle.Normal, TextAnchor.MiddleLeft, x + 8, 802, 20, 20);
                 MenuText(hud, toolNames[i], 14, FontStyle.Bold, TextAnchor.MiddleCenter, x, 882, 135, 26);
             }
@@ -269,7 +270,7 @@ namespace FiberEmpire.Gameplay
             var prompt = ActionPrompt();
             promptText.text = prompt.Length > 0 ? "Naciśnij DŁOŃ: " + prompt : "";
             handImage.color = prompt.Length > 0 && Mathf.Repeat(Time.time, .9f) < .45f ? new Color(.05f, .5f, .85f, .95f) : new Color(.05f, .08f, .12f, .82f);
-            bool showVan = driving || NearVan() && !operating;
+            bool showVan = driving || operating || NearVan();
             foreach (var part in vanButton) if (part) part.enabled = showVan;
             workBack.enabled = workFill.enabled = Working;
             if (Working) workFill.rectTransform.anchorMax = new Vector2((640f + 392f * (1f - workLeft / workTotal)) / DesignWidth, workFill.rectTransform.anchorMax.y);

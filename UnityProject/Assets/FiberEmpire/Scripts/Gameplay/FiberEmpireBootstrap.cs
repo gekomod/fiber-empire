@@ -103,7 +103,8 @@ namespace FiberEmpire.Gameplay
         {
             var uri = Application.streamingAssetsPath + "/Models/" + relativePath;
             var importer = new GltfImport();
-            bool loaded = await importer.Load(uri);
+            // Without mipmaps brick and roof tiles shimmer into noise at a distance.
+            bool loaded = await importer.Load(uri, new ImportSettings { GenerateMipMaps = true, AnisotropicFilterLevel = 4 });
             if (!loaded)
             {
                 importer.Dispose();

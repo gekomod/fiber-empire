@@ -15,7 +15,12 @@ namespace FiberEmpire.Gameplay
         private readonly List<Quaternion> armRest = new List<Quaternion>();
         private Transform drillRod;
         private Material soilMaterial, trenchMaterial;
-        private readonly List<GameObject> trenches = new List<GameObject>();
+        private readonly List<GameObject> trenches = new List<GameObject>(), ownTrenches = new List<GameObject>();
+        // Dug ground (centre, direction) where no grass may stand in the trench.
+        private readonly List<Vector3> dugAt = new List<Vector3>(), dugAlong = new List<Vector3>();
+        private int jobDug;
+        private bool digging;
+        private Vector3 diggingAt, diggingAlong;
 
         private Vector3 ExcavatorYard { get { return new Vector3(HqCentre.x + 9f, 0, HqCentre.z - 13f); } }
         private Vector3 DrillYard { get { return new Vector3(HqCentre.x + 4f, 0, HqCentre.z - 13f); } }
@@ -82,6 +87,7 @@ namespace FiberEmpire.Gameplay
             machineMission = mission;
             foreach (var old in trenches) if (old) Destroy(old);
             trenches.Clear();
+            ClearDug(0, jobDug); jobDug = 0;
 
             var dig = StepOfKind(mission, StepKind.Dig);
             if (excavator)
@@ -120,7 +126,7 @@ namespace FiberEmpire.Gameplay
             operating = true; running = false;
             machineYaw = chaseYaw = excavator.eulerAngles.y;
             player.gameObject.SetActive(false);
-            Notify("Joystick: jazda i obrót. Podjedź łyżką do znacznika i naciśnij dłoń.", 6);
+            Notify("Joystick: jazda i obrót. DŁOŃ kopie, przycisk auta wysiada.", 6);
         }
 
         private void ExitExcavator()
@@ -183,19 +189,82 @@ namespace FiberEmpire.Gameplay
                 drillRod.localRotation = drillRod.localRotation * Quaternion.Euler(0, 0, 540f * Time.deltaTime);
         }
 
-        private void AddTrench(Vector3 at, Vector3 along)
+        private void AddTrench(Vector3 at, Vector3 along, bool own = false)
         {
-            var turn = new Vector3(0, Mathf.Abs(along.x) > .5f ? 90f : 0f, 0);
+            var list = own ? ownTrenches : trenches;
+            var turn = new Vector3(0, Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg, 0);
             var side = new Vector3(along.z, 0, -along.x);
             var ground = Grounded(at);
-            trenches.Add(Deco(PrimitiveType.Cube, "Dug trench", ground + Vector3.up * .05f, new Vector3(.8f, .06f, 4.2f), trenchMaterial, turn));
+            list.Add(Deco(PrimitiveType.Cube, "Dug trench", ground + Vector3.up * .05f, new Vector3(.8f, .06f, 4.2f), trenchMaterial, turn));
             for (int i = -1; i <= 1; i++)
-                trenches.Add(Deco(PrimitiveType.Sphere, "Spoil", ground + side * .95f + along * (i * 1.3f) + Vector3.up * .05f, new Vector3(1.1f, .6f, 1.3f), soilMaterial, turn));
+                list.Add(Deco(PrimitiveType.Sphere, "Spoil", ground + side * .95f + along * (i * 1.3f) + Vector3.up * .05f, new Vector3(1.1f, .6f, 1.3f), soilMaterial, turn));
+            // Job trenches sit at the front of the list so they can be cleared on their own.
+            if (own) { dugAt.Add(at); dugAlong.Add(along); }
+            else { dugAt.Insert(jobDug, at); dugAlong.Insert(jobDug, along); jobDug++; }
+            RefreshGrass(at);
+            // Free digging keeps the latest thirty trenches.
+            if (own && dugAt.Count - jobDug > 30)
+            {
+                for (int i = 0; i < 4; i++) { Destroy(ownTrenches[0]); ownTrenches.RemoveAt(0); }
+                ClearDug(jobDug, 1);
+            }
+        }
+
+        private void ClearDug(int from, int count)
+        {
+            for (int i = 0; i < count && from < dugAt.Count; i++)
+            {
+                var at = dugAt[from];
+                dugAt.RemoveAt(from); dugAlong.RemoveAt(from);
+                RefreshGrass(at);
+            }
+        }
+
+        private bool DugGround(float x, float z)
+        {
+            for (int i = 0; i < dugAt.Count; i++)
+            {
+                float dx = x - dugAt[i].x, dz = z - dugAt[i].z;
+                float along = dx * dugAlong[i].x + dz * dugAlong[i].z, across = dx * dugAlong[i].z - dz * dugAlong[i].x;
+                if (Mathf.Abs(along) < 2.3f && across > -.7f && across < 1.7f) return true;
+            }
+            return false;
+        }
+
+        private bool OnDigStep { get { return CurrentStep.Kind == StepKind.Dig; } }
+
+        // The hand button inside the excavator: a job mark first, otherwise any open ground.
+        private void Dig()
+        {
+            if (OnDigStep)
+            {
+                if (InRange(CurrentStep)) { workLeft = workTotal = 2.6f; armTime = 0f; }
+                else Notify("Podjedź łyżką do żółtego znacznika.");
+                return;
+            }
+            var at = BucketPoint;
+            if (Paved(at.x, at.z) || houseAreas.Exists(r => r.Contains(new Vector2(at.x, at.z))))
+            {
+                Notify("Tu nie można kopać – wyjedź łyżką na trawę.");
+                return;
+            }
+            digging = true; diggingAt = at; diggingAlong = excavator.forward;
+            workLeft = workTotal = 2.6f; armTime = 0f;
+        }
+
+        private void FinishDig()
+        {
+            digging = false; armTime = -1f;
+            AddTrench(diggingAt, diggingAlong, true);
+            PlaySound(clickClip);
         }
 
         private void ResetMachines()
         {
-            operating = false; armTime = -1f; machineMission = null;
+            operating = false; digging = false; workLeft = 0f; armTime = -1f; machineMission = null;
+            foreach (var old in ownTrenches) if (old) Destroy(old);
+            ownTrenches.Clear();
+            ClearDug(jobDug, dugAt.Count - jobDug);
             if (player) player.gameObject.SetActive(true);
         }
     }

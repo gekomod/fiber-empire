@@ -2,14 +2,17 @@ using UnityEngine;
 
 namespace FiberEmpire.Gameplay
 {
-    // Every sound is synthesised at start-up, so the game ships without audio files.
+    // Engines and effects are synthesised at start-up; footsteps are Kenney's CC0 recordings.
     public sealed partial class FiberEmpireBootstrap
     {
         private const int Rate = 22050;
         private AudioSource ambientAudio, engineAudio, workAudio, effectAudio;
-        private AudioClip vanClip, dieselClip, drillClip, stepClip, successClip, clickClip, sparkClip, coinClip;
+        private AudioClip vanClip, dieselClip, drillClip, successClip, clickClip, sparkClip, coinClip;
         private bool soundOn = true;
         private float stepDistance;
+        private AudioSource stepAudio;
+        private readonly AudioClip[] grassSteps = new AudioClip[5], hardSteps = new AudioClip[5];
+        private int stepIndex;
         private Vector3 lastStepAt;
 
         private static AudioClip MakeClip(string name, float seconds, System.Func<float, System.Random, float> wave)
@@ -55,8 +58,6 @@ namespace FiberEmpire.Gameplay
                 return Tone(t, 32f) * .4f + Tone(t, 64f) * .2f + rumble * (.15f + knock * .8f);
             });
             drillClip = MakeClip("drill", .5f, (t, r) => (Tone(t, 176f) * .3f + Tone(t, 352f) * .18f + Noise(r) * .25f) * (.7f + .3f * Tone(t, 28f)));
-            float dull = 0f;
-            stepClip = MakeClip("step", .14f, (t, r) => { dull += (Noise(r) - dull) * .18f; return dull * Mathf.Exp(-t * 38f) * 1.6f; });
             successClip = MakeClip("success", .9f, (t, r) =>
             {
                 float[] notes = { 523f, 659f, 784f, 1047f };
@@ -93,6 +94,12 @@ namespace FiberEmpire.Gameplay
             engineAudio = Source(true, .5f, vanClip);
             workAudio = Source(true, .25f, drillClip);
             effectAudio = Source(false, .8f);
+            stepAudio = Source(false, .45f);
+            for (int i = 0; i < 5; i++)
+            {
+                grassSteps[i] = Resources.Load<AudioClip>("FiberEmpire/Sounds/step_grass_" + i);
+                hardSteps[i] = Resources.Load<AudioClip>("FiberEmpire/Sounds/step_concrete_" + i);
+            }
             ApplySound();
         }
 
@@ -144,7 +151,13 @@ namespace FiberEmpire.Gameplay
             lastStepAt = at;
             if (moved.magnitude > 1f) return;   // teleport
             stepDistance += moved.magnitude;
-            if (stepDistance > (running ? 1.15f : .85f)) { stepDistance = 0f; PlaySound(stepClip); }
+            if (stepDistance < (running ? 1.25f : .78f)) return;
+            stepDistance = 0f;
+            var bank = Paved(at.x, at.z) ? hardSteps : grassSteps;
+            // Never the same recording twice in a row, with a slightly different pitch.
+            stepIndex = (stepIndex + 1 + UnityEngine.Random.Range(0, 3)) % bank.Length;
+            stepAudio.pitch = .92f + UnityEngine.Random.Range(0, 100) * .0016f;
+            if (bank[stepIndex]) stepAudio.PlayOneShot(bank[stepIndex]);
         }
     }
 }

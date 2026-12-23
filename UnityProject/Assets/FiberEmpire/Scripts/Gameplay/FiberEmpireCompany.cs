@@ -40,7 +40,7 @@ namespace FiberEmpire.Gameplay
         private GameObject NewDialog(string title)
         {
             if (menuDialog) Destroy(menuDialog);
-            measureNeedle = null; drillHead = null; boring = 0f;
+            measureNeedle = null; drillHead = null; boring = 0f; ontRoot = null;
             if (customer != null) customer.Talking = false;
             var host = started ? gameHud.transform : menuRoot.transform;
             menuDialog = Panel("Company dialog", host, new Color(.03f, .07f, .11f, .97f), new Vector2(.22f, .12f), new Vector2(.78f, .88f), Vector2.zero, Vector2.zero);
@@ -272,6 +272,7 @@ namespace FiberEmpire.Gameplay
         private void UpdateMinigame()
         {
             UpdateDrillGame();
+            UpdateOnt();
             if (!measureNeedle) return;
             measureTime += Time.deltaTime;
             float x = .08f + Mathf.PingPong(measureTime * (.45f + Tier * .12f), .825f);
