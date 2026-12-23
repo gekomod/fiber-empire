@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'UnityProject/**'
+      - '.github/scripts/**'
       - '.github/workflows/unity-screenshots.yml'
   workflow_dispatch:
 
@@ -26,6 +27,9 @@ jobs:
 
       - name: Free runner disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+
+      - name: Download pinned realistic CC0 environment models
+        run: bash .github/scripts/download-models.sh
 
       - name: Build Linux player
         uses: game-ci/unity-builder@v4

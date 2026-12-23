@@ -302,11 +302,12 @@ namespace FiberEmpire.Gameplay
             float height = step.Kind == StepKind.Drive && !driving ? 4.2f : 2.7f;
             if (step.Aloft || step.Kind == StepKind.Climb) height = 8.6f;
             if (step.Kind == StepKind.Dig && !operating) height = 4.8f;
-            if (target.x > InteriorEdge) height = 2.05f;
+            if (target.x > InteriorEdge) height = 2.3f;
             if (objectiveMarker)
             {
                 var over = step.Aloft || step.Kind == StepKind.Climb ? new Vector3(1.6f, 0, 0) : Vector3.zero;
                 objectiveMarker.position = target + over + Vector3.up * (height + Mathf.Sin(Time.time * 4f) * .2f);
+                objectiveMarker.localScale = Vector3.one * (target.x > InteriorEdge ? .28f : 1f);
                 objectiveMarker.Rotate(Vector3.up, 90f * Time.deltaTime, Space.World);
             }
             if (markerRing)

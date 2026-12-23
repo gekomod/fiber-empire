@@ -20,7 +20,7 @@ Shader "FiberEmpire/Ground"
             float wide = tex2D(_MainTex, turned * 0.011 + 0.2).g;
             float tone = saturate((broad + wide - 0.55) * 2.2 + 0.5);
             c *= lerp(fixed3(1.14, 1.02, 0.80), fixed3(0.82, 0.96, 0.90), tone);
-            o.Albedo = c;
+            o.Albedo = c * fixed3(0.93, 0.87, 0.82);
         }
         ENDCG
     }

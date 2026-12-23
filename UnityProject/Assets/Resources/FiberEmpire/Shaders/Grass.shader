@@ -26,7 +26,7 @@ Shader "FiberEmpire/Grass"
         {
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex);
             clip(c.a - 0.4);
-            o.Albedo = c.rgb * lerp(fixed3(1.0, 1.0, 1.0), fixed3(1.16, 1.03, 0.8), saturate(IN.dry));
+            o.Albedo = c.rgb * fixed3(0.93, 0.87, 0.82) * lerp(fixed3(1.0, 1.0, 1.0), fixed3(1.16, 1.03, 0.8), saturate(IN.dry));
         }
         ENDCG
     }

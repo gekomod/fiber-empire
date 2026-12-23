@@ -356,6 +356,7 @@ namespace FiberEmpire.Gameplay
         private void House(Vector3 p, float yaw, float scale = 1f)
         {
             // Front door faces the street.
+            if (scale == 1f) plots.Add(new HousePlot { At = p, Yaw = yaw });
             houseAreas.Add(new Rect(p.x - 4.6f * scale, p.z - 5f * scale, 9.2f * scale, 10f * scale));
             int variant = houseAreas.Count % 3;
             var house = PlaceModel(houseModels != null ? houseModels[variant] : null, "Village house", p, yaw, scale);
@@ -466,7 +467,7 @@ namespace FiberEmpire.Gameplay
                 candidate.targetTexture=null;
                 candidate.rect=new Rect(0,0,1,1);
                 candidate.nearClipPlane=.05f;
-                candidate.farClipPlane=500f;
+                candidate.farClipPlane=750f;
                 candidate.fieldOfView=55f;
                 candidate.clearFlags=CameraClearFlags.Skybox;
                 candidate.backgroundColor=new Color(.48f,.62f,.72f,1f);
@@ -476,7 +477,7 @@ namespace FiberEmpire.Gameplay
             {
                 var g=new GameObject("Fiber Empire Runtime Camera");
                 g.tag="MainCamera"; c=g.AddComponent<Camera>();
-                c.cullingMask=~0; c.nearClipPlane=.05f; c.farClipPlane=500f;
+                c.cullingMask=~0; c.nearClipPlane=.05f; c.farClipPlane=750f;
                 c.fieldOfView=55f; c.clearFlags=CameraClearFlags.Skybox;
                 c.backgroundColor=new Color(.48f,.62f,.72f,1f);
             }

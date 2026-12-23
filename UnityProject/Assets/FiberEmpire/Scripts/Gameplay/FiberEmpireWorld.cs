@@ -63,7 +63,7 @@ namespace FiberEmpire.Gameplay
             RenderSettings.ambientGroundColor = new Color(.30f, .28f, .24f);
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(.72f, .82f, .91f);
-            RenderSettings.fogStartDistance = 55f; RenderSettings.fogEndDistance = 260f;
+            RenderSettings.fogStartDistance = 80f; RenderSettings.fogEndDistance = 620f;
             QualitySettings.shadows = ShadowQuality.All;
             QualitySettings.shadowResolution = ShadowResolution.High;
             QualitySettings.shadowDistance = 45f;
@@ -127,6 +127,7 @@ namespace FiberEmpire.Gameplay
             BuildSidewalk();
             BuildForest();
             BuildWorkSite();
+            BuildGardens();
         }
 
         private void BuildSidewalk()

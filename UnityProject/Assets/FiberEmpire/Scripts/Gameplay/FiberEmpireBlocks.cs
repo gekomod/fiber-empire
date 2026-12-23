@@ -91,7 +91,7 @@ namespace FiberEmpire.Gameplay
                 Solid(block.Name, block.At + Vector3.up * (block.Height * .5f), new Vector3(block.Depth + .2f, block.Height, block.Width + .2f));
                 houseAreas.Add(new Rect(block.At.x - block.Depth / 2f - 1f, block.At.z - block.Width / 2f - 1f, block.Depth + 2f, block.Width + 2f));
             }
-            Sign("OSIEDLE SŁONECZNE", new Vector3(5f, 3.1f, 209f), .1f, Color.white, 0f);
+            Sign("OSIEDLE SŁONECZNE", new Vector3(5f, 3.1f, 209f), .045f, Color.white, 0f);
             Deco(PrimitiveType.Cube, "Estate sign", new Vector3(5f, 3.1f, 209.1f), new Vector3(7f, .9f, .12f), Mat(new Color(.07f, .25f, .5f)));
             foreach (float x in new[] { 2.2f, 7.8f })
                 Deco(PrimitiveType.Cylinder, "Estate sign post", new Vector3(x + .2f, 1.4f, 209.1f), new Vector3(.12f, 1.4f, .12f), paving);

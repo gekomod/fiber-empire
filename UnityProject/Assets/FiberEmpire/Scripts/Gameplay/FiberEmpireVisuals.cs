@@ -141,21 +141,7 @@ namespace FiberEmpire.Gameplay
                 if (t.Count > 0) FoliageMesh("Forest patch", v, uv, t, materials[c]);
             }
 
-            // A wooded rise closes the horizon around the map.
-            var hv = new List<Vector3>(); var ht = new List<int>();
-            var inner = new[] { new Vector3(-300, -1.5f, -100), new Vector3(-300, -1.5f, 420), new Vector3(300, -1.5f, 420), new Vector3(300, -1.5f, -100) };
-            var outer = new[] { new Vector3(-350, 18, -150), new Vector3(-350, 18, 470), new Vector3(350, 18, 470), new Vector3(350, 18, -150) };
-            for (int i = 0; i <= 4; i++)
-            {
-                hv.Add(inner[i % 4]); hv.Add(outer[i % 4]);
-                if (i == 4) break;
-                int n = i * 2;
-                ht.Add(n); ht.Add(n + 2); ht.Add(n + 1); ht.Add(n + 1); ht.Add(n + 2); ht.Add(n + 3);
-                // Seen from inside the square whichever way the faces wind.
-                ht.Add(n); ht.Add(n + 1); ht.Add(n + 2); ht.Add(n + 1); ht.Add(n + 3); ht.Add(n + 2);
-            }
-            var hills = MeshObject("Wooded hills", hv, null, ht, Mat(new Color(.17f, .30f, .16f)));
-            hills.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            BuildHorizon(materials);
         }
 
         private void BuildFarVillage()
