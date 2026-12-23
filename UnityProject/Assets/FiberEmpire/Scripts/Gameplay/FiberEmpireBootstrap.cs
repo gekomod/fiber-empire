@@ -157,6 +157,9 @@ namespace FiberEmpire.Gameplay
             streetlightModel = await LoadArtModelAsync("props/Streetlight.glb");
             serviceTruckModel = await LoadArtModelAsync("vehicles/FiberVan.glb");
             ftthCabinetModel = await LoadArtModelAsync("props/FTTHCabinet.glb");
+            hqModel = await LoadArtModelAsync("buildings/HQ.glb");
+            serverModel = await LoadArtModelAsync("buildings/ServerRoom.glb");
+            ShadeHouse(ftthCabinetModel, "FTTHCabinet"); ShadeHouse(hqModel, "HQ"); ShadeHouse(serverModel, "ServerRoom");
             telecomTowerModel = await LoadArtModelAsync("infrastructure/TelecomTower.glb");
             Debug.Log($"Fiber Empire runtime GLB status: worker={workerModel != null}, houses={houseModels != null}, pine={pineModel != null}, autumn={autumnTreeModel != null}, truck={serviceTruckModel != null}, cabinet={ftthCabinetModel != null}, tower={telecomTowerModel != null}, pole={streetlightModel != null}");
         }
@@ -362,9 +365,12 @@ namespace FiberEmpire.Gameplay
         }
         private void Cabinet(Vector3 p)
         {
-            if (SpawnImportedModel(ftthCabinetModel, "Real FTTH street distribution cabinet", p,
-                new Vector3(1.3f, 1.34f, .5f)) == null)
-                BuildCabinet(p);
+            if (ftthCabinetModel == null) { BuildCabinet(p); return; }
+            // The door faces the side the technician stands on.
+            var cabinet = PlaceModel(ftthCabinetModel, "FTTH cabinet", p, -90f);
+            Block(cabinet.transform, new Vector3(0, .75f, 0), new Vector3(1.34f, 1.5f, .56f));
+            var door = Part(cabinet, "door");
+            if (door) { cabinetDoors.Add(door); cabinetSpots.Add(p); doorAngles.Add(0f); doorRests.Add(door.localRotation); }
         }
         private GameObject pickupModel, excavatorModel, drillModel;
         private void Van(Vector3 p, float rot)
@@ -478,6 +484,11 @@ namespace FiberEmpire.Gameplay
             var target=player.transform.position+Vector3.up*1.5f;
             var rot=Quaternion.Euler(pitch,yaw,0);
             cam.position=target+rot*(farCamera?new Vector3(0f,1.4f,-9f):new Vector3(.6f,.18f,-3.3f));
+            var feet=player.transform.position;
+            bool indoors=Mathf.Abs(feet.x-HqCentre.x)<4.5f&&Mathf.Abs(feet.z-HqCentre.z)<6f||serverBuilt&&Mathf.Abs(feet.x-ServerCentre.x)<4f&&Mathf.Abs(feet.z-ServerCentre.z)<4f;
+            RaycastHit wallHit;
+            if(indoors&&Physics.Linecast(target,cam.position,out wallHit))cam.position=Vector3.Lerp(target,wallHit.point,.85f);
+            if(indoors)cam.position=new Vector3(cam.position.x,Mathf.Min(cam.position.y,3.3f),cam.position.z);
             cam.rotation=Quaternion.Euler(farCamera?pitch+4f:pitch,yaw,0);
         }
         private void Update()

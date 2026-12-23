@@ -129,6 +129,7 @@ namespace FiberEmpire.Gameplay
                 DriveTo(village, village.Cabinet),
                 At(StepKind.Work, "Otwórz szafę", "Szafa otwarta.", at, 4),
                 At(StepKind.Splice, "Zespawaj włókna", "Spawy wykonane.", at, 2),
+                At(StepKind.Patch, "Wepnij klientów w splitter", "Klienci podłączeni.", at, 2),
                 At(StepKind.Measure, "Zmierz tłumienie", "Tłumienie w normie.", at, 4),
                 At(StepKind.Work, "Zamknij szafę", "Szafa zamknięta.", at, 4)
             } };

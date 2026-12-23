@@ -66,59 +66,37 @@ namespace FiberEmpire.Gameplay
             return DrillJob(outer, 5600);
         }
 
-        private void BuildHeadquarters()
+        private GameObject hqModel, serverModel, hqBuilding;
+
+        private static Transform Part(GameObject root, string name)
         {
-            var c = HqCentre;
-            var wall = TexMat("concrete", new Color(.9f, .92f, .95f), new Vector2(3, 1), .15f);
-            var floor = TexMat("paving", new Color(.8f, .8f, .82f), new Vector2(6, 6));
-            var yard = TexMat("paving", Color.white, new Vector2(8, 6));
-            var navy = Mat(new Color(.03f, .13f, .26f), .2f);
-            var blue2 = Mat(new Color(.02f, .5f, .85f), .2f);
-            var wood = TexMat("wood", Color.white, Vector2.one);
-            var dark = Mat(new Color(.07f, .08f, .1f), .4f);
-            var screen = Mat(new Color(.25f, .75f, 1f));
-            var green = Mat(new Color(.15f, .9f, .3f));
-
-            Deco(PrimitiveType.Cube, "HQ floor", c + new Vector3(0, .02f, 0), new Vector3(9f, .08f, 12f), floor);
-            // Driveway from the street to the open front.
-            Deco(PrimitiveType.Cube, "HQ yard", new Vector3(-10f, .0f, c.z), new Vector3(11f, .06f, 13f), yard);
-
-            HqWall("HQ back wall", c + new Vector3(-4.5f, 2.3f, 0), new Vector3(.3f, 4.6f, 12.3f), wall);
-            HqWall("HQ side wall", c + new Vector3(0, 2.3f, -6f), new Vector3(9f, 4.6f, .3f), wall);
-            HqWall("HQ side wall", c + new Vector3(0, 2.3f, 6f), new Vector3(9f, 4.6f, .3f), wall);
-            Deco(PrimitiveType.Cube, "HQ roof", c + new Vector3(-2.5f, 4.7f, 0), new Vector3(4.6f, .2f, 12.8f), navy);
-            foreach (float z in new[] { -6f, 6f })
-                Deco(PrimitiveType.Cube, "HQ front post", c + new Vector3(4.5f, 2.3f, z), new Vector3(.3f, 4.6f, .3f), navy);
-            Deco(PrimitiveType.Cube, "HQ sign board", c + new Vector3(4.5f, 4.55f, 0), new Vector3(.3f, 1.1f, 12.8f), navy);
-            Deco(PrimitiveType.Cube, "HQ sign stripe", c + new Vector3(4.67f, 4.05f, 0), new Vector3(.04f, .12f, 12.8f), blue2);
-            Sign("FiberNet", c + new Vector3(4.69f, 4.6f, 0), .13f, Color.white);
-            Deco(PrimitiveType.Cube, "HQ wall stripe", c + new Vector3(-4.32f, 3.3f, 0), new Vector3(.04f, .18f, 11.7f), blue2);
-            Sign("CENTRUM ZLECEŃ", c + new Vector3(-4.3f, 2.8f, 0), .055f, new Color(.03f, .13f, .26f));
-
-            // Dispatch desk with the computer.
-            var desk = c + new Vector3(-2.3f, 0, 0);
-            HqWall("Desk top", desk + new Vector3(0, .8f, 0), new Vector3(.9f, .08f, 2.4f), wood);
-            foreach (float z in new[] { -1.1f, 1.1f })
-                Deco(PrimitiveType.Cube, "Desk leg", desk + new Vector3(0, .4f, z), new Vector3(.8f, .76f, .08f), dark);
-            Deco(PrimitiveType.Cube, "Monitor stand", desk + new Vector3(-.15f, .95f, 0), new Vector3(.08f, .24f, .12f), dark);
-            Deco(PrimitiveType.Cube, "Monitor", desk + new Vector3(-.17f, 1.35f, 0), new Vector3(.08f, .62f, 1.05f), dark);
-            Deco(PrimitiveType.Cube, "Screen", desk + new Vector3(-.12f, 1.35f, 0), new Vector3(.02f, .53f, .96f), screen);
-            Deco(PrimitiveType.Cube, "Keyboard", desk + new Vector3(.2f, .87f, 0), new Vector3(.22f, .04f, .6f), dark);
-
-            // Server rack and spare cable drums.
-            var rack = c + new Vector3(-3.7f, 0, 4.4f);
-            HqWall("Server rack", rack + new Vector3(0, 1.1f, 0), new Vector3(.9f, 2.2f, 1.1f), dark);
-            for (int i = 0; i < 8; i++)
-                Deco(PrimitiveType.Cube, "Rack light", rack + new Vector3(.47f, .4f + i * .22f, -.3f), new Vector3(.02f, .04f, .1f), green);
-            PlaceModel(drumModel, "Spare cable drum", c + new Vector3(-3f, .05f, -4.3f), 30f);
+            if (!root) return null;
+            foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                if (child.name == name) return child;
+            return null;
         }
 
-        private void HqWall(string name, Vector3 position, Vector3 size, Material material)
+        // An invisible solid box; it follows its parent, so hidden parts of a building do not collide.
+        private void Solid(string name, Vector3 position, Vector3 size, Transform parent = null)
         {
-            Deco(PrimitiveType.Cube, name, position, size, material);
             var holder = new GameObject(name + " footing").transform;
             holder.position = position;
             Block(holder, Vector3.zero, size);
+            if (parent) holder.SetParent(parent, true);
+        }
+
+        private void BuildHeadquarters()
+        {
+            var c = HqCentre;
+            if (hqModel != null) hqBuilding = PlaceModel(hqModel, "FiberNet headquarters", c, 0f);
+            Solid("HQ back wall", c + new Vector3(-4.5f, 2.3f, 0), new Vector3(.3f, 4.6f, 12.3f));
+            Solid("HQ side wall", c + new Vector3(0, 2.3f, -6f), new Vector3(9f, 4.6f, .3f));
+            Solid("HQ side wall", c + new Vector3(0, 2.3f, 6f), new Vector3(9f, 4.6f, .3f));
+            foreach (float z in new[] { -4.65f, 4.65f })
+                Solid("HQ front glazing", c + new Vector3(4.45f, 2f, z), new Vector3(.2f, 4f, 2.5f));
+            Solid("Desk", c + new Vector3(-2.3f, .8f, 0), new Vector3(.9f, .2f, 2.6f));
+            Solid("Office rack", c + new Vector3(-3.7f, 1.1f, 4.4f), new Vector3(.9f, 2.2f, 1.1f));
+            Solid("Office shelves", c + new Vector3(-3.9f, 1.1f, -4.6f), new Vector3(.75f, 2.2f, 2.3f));
         }
 
         // Lettering that reads correctly from the street side.

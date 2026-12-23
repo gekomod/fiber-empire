@@ -6,7 +6,7 @@ namespace FiberEmpire.Gameplay
     // Missions: a list of steps at places in the world, plus ladder climbing.
     public sealed partial class FiberEmpireBootstrap
     {
-        private enum StepKind { Drive, Work, Climb, Descend, Splice, Measure, Computer, Talk, Dig, Drill }
+        private enum StepKind { Drive, Work, Climb, Descend, Splice, Measure, Computer, Talk, Dig, Drill, Patch }
 
         private sealed class MissionStep
         {
@@ -169,6 +169,7 @@ namespace FiberEmpire.Gameplay
                     case StepKind.Computer: ShowComputer(); break;
                     case StepKind.Talk: ShowTalk(); break;
                     case StepKind.Drill: ShowDrillGame(); break;
+                    case StepKind.Patch: ShowPatch(); break;
                     default:
                         if (step.Tool == 3) ShowOnt(true);
                         else workLeft = workTotal = 2.2f;

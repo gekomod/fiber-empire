@@ -61,6 +61,70 @@ namespace FiberEmpire.Gameplay
             MakeMenuButton(host, "ZAMKNIJ", new Vector2(.34f, .03f), new Vector2(.66f, .13f), () => Destroy(dialog));
         }
 
+        // ---- patching in the FTTH cabinet ----
+        // Sockets in the close-up picture: eight per row; these eight have a patchcord drawn for them.
+        private static readonly int[] CordPorts = { 1, 4, 6, 9, 12, 15, 18, 21 };
+        private static float PortX(int port) { return .2013f + port % 8 * .08534f; }
+        private static float PortY(int port) { return .76f - port / 8 * .12f; }
+
+        private void ShowPatch()
+        {
+            var dialog = NewDialog("");
+            var rt = dialog.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(.02f, .01f); rt.anchorMax = new Vector2(.98f, .99f);
+            var frame = Panel("Frame", dialog.transform, new Color(.1f, .17f, .25f, 1f), new Vector2(.015f, .02f), new Vector2(.64f, .98f), Vector2.zero, Vector2.zero);
+            var cabinet = PictureOn(frame.transform, "cabinet_open", Vector2.zero, Vector2.one);
+            var fit = cabinet.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = 1200f / 1280f;
+
+            int count = Mathf.Clamp(3 + Tier, 3, 6);
+            var order = new int[CordPorts.Length];
+            for (int i = 0; i < order.Length; i++) order[i] = i;
+            for (int i = order.Length - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1), keep = order[i];
+                order[i] = order[j]; order[j] = keep;
+            }
+            var cords = new GameObject[CordPorts.Length];
+            for (int i = 0; i < cords.Length; i++)
+            {
+                cords[i] = PictureOn(cabinet.transform, "cord" + i, Vector2.zero, Vector2.one).gameObject;
+                cords[i].SetActive(false);
+            }
+
+            Label(dialog.transform, "SZAFA FTTH\nKROSOWANIE", 32, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(.66f, .8f), new Vector2(.98f, .96f));
+            string list = "";
+            for (int i = 0; i < count; i++) list += (i > 0 ? "  →  " : "") + (CordPorts[order[i]] + 1);
+            Label(dialog.transform, "Dotknij portów w kolejności:\n\n" + list, 26, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(.66f, .5f), new Vector2(.98f, .78f));
+            var status = Label(dialog.transform, "Patchcordy: 0 / " + count, 22, FontStyle.Normal, TextAnchor.MiddleCenter, new Vector2(.66f, .34f), new Vector2(.98f, .48f));
+            var done = MakeMenuButton(dialog.transform, "GOTOWE", new Vector2(.69f, .18f), new Vector2(.95f, .3f), () =>
+            {
+                Destroy(dialog); menuDialog = null; CompleteStep();
+            }).gameObject;
+            done.SetActive(false);
+            MakeMenuButton(dialog.transform, "PRZERWIJ", new Vector2(.72f, .04f), new Vector2(.92f, .13f), () => Destroy(dialog));
+
+            int progress = 0;
+            for (int i = 0; i < 24; i++)
+            {
+                int port = i;
+                var spot = Panel("Port", cabinet.transform, new Color(0, 0, 0, 0), new Vector2(PortX(port) - .042f, PortY(port) - .058f), new Vector2(PortX(port) + .042f, PortY(port) + .058f), Vector2.zero, Vector2.zero);
+                MakeClickable(spot, () =>
+                {
+                    if (progress >= count) return;
+                    if (port != CordPorts[order[progress]]) { status.text = "To port " + (port + 1) + " – potrzebny " + (CordPorts[order[progress]] + 1) + "."; PlaySound(clickClip); return; }
+                    cords[order[progress]].SetActive(true);
+                    progress++;
+                    PlaySound(sparkClip);
+                    status.text = "Patchcordy: " + progress + " / " + count;
+                    if (progress < count) return;
+                    status.text = "Wszyscy klienci wpięci!";
+                    done.SetActive(true);
+                });
+            }
+        }
+
         // ---- ONT ----
         private RectTransform ontRoot;
         private Text ontStatus;
