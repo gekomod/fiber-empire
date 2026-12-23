@@ -122,6 +122,8 @@ namespace FiberEmpire.Gameplay
                 bool arrived = CurrentStep.Kind == StepKind.Drive && FlatDistance(driveVan.position, CurrentStep.At) < 9f;
                 return arrived ? "Jesteś na miejscu – wysiądź" : "Wysiądź z auta";
             }
+            var door = DoorPrompt();
+            if (door != null) return door;
             var step = CurrentStep;
             if (operating) return OnDigStep && !InRange(step) ? "" : (OnDigStep ? step.Title : "Kop tutaj");
             if (step.Kind == StepKind.Dig) return NearMachine() ? "Wsiądź do koparki" : (NearVan() ? "Wsiądź do auta" : "");
@@ -142,6 +144,7 @@ namespace FiberEmpire.Gameplay
                 else Notify("Zatrzymaj auto, aby wysiąść.");
                 return;
             }
+            if (DoorPrompt() != null) { UseDoor(); return; }
             var step = CurrentStep;
             if (operating) { Dig(); return; }
             if (step.Kind == StepKind.Dig)
@@ -207,6 +210,7 @@ namespace FiberEmpire.Gameplay
             subscribers = Mathf.Min(Capacity, subscribers + clients);
             bool server = orderStory == 1;
             if (server) serverBuilt = true;
+            if (orderStory < 0 && orderId >= BlockOrder) blocksWired |= 1 << (orderId - BlockOrder);
             if (orderStory >= 0) story = Mathf.Max(story, orderStory + 1);
             jobs++; missionStage = 0; orderActive = false;
             bonusShare = 0f; bonusClients = 0;

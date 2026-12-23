@@ -288,7 +288,9 @@ namespace FiberEmpire.Gameplay
             var at = step.At;
             if (step.Kind == StepKind.Dig && !operating && excavator) at = excavator.position;
             if (step.Kind == StepKind.Drive && !driving && driveVan) at = driveVan.position;
-            at.y = GroundHeight(at.x, at.z);
+            Vector3 door;
+            if (!driving && !operating && DoorTowards(at, out door)) at = door;
+            at.y = at.x < InteriorEdge ? GroundHeight(at.x, at.z) : LobbyOrigin.y;
             return at;
         }
 
@@ -300,6 +302,7 @@ namespace FiberEmpire.Gameplay
             float height = step.Kind == StepKind.Drive && !driving ? 4.2f : 2.7f;
             if (step.Aloft || step.Kind == StepKind.Climb) height = 8.6f;
             if (step.Kind == StepKind.Dig && !operating) height = 4.8f;
+            if (target.x > InteriorEdge) height = 2.05f;
             if (objectiveMarker)
             {
                 var over = step.Aloft || step.Kind == StepKind.Climb ? new Vector3(1.6f, 0, 0) : Vector3.zero;

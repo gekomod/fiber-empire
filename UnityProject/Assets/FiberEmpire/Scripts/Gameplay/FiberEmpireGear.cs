@@ -93,7 +93,7 @@ namespace FiberEmpire.Gameplay
                 cords[i].SetActive(false);
             }
 
-            Label(dialog.transform, "SZAFA FTTH\nKROSOWANIE", 32, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(.66f, .8f), new Vector2(.98f, .96f));
+            Label(dialog.transform, Interior == 2 ? "SERWEROWNIA BLOKU\nKROSOWANIE" : "SZAFA FTTH\nKROSOWANIE", 32, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(.66f, .8f), new Vector2(.98f, .96f));
             string list = "";
             for (int i = 0; i < count; i++) list += (i > 0 ? "  →  " : "") + (CordPorts[order[i]] + 1);
             Label(dialog.transform, "Dotknij portów w kolejności:\n\n" + list, 26, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(.66f, .5f), new Vector2(.98f, .78f));

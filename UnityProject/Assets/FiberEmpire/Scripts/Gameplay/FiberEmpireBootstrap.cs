@@ -159,6 +159,14 @@ namespace FiberEmpire.Gameplay
             ftthCabinetModel = await LoadArtModelAsync("props/FTTHCabinet.glb");
             hqModel = await LoadArtModelAsync("buildings/HQ.glb");
             serverModel = await LoadArtModelAsync("buildings/ServerRoom.glb");
+            blockModel = await LoadArtModelAsync("buildings/Blok.glb");
+            towerModel = await LoadArtModelAsync("buildings/Wiezowiec.glb");
+            lobbyModel = await LoadArtModelAsync("buildings/Lobby.glb");
+            basementModel = await LoadArtModelAsync("buildings/Basement.glb");
+            ShadeHouse(blockModel, "Blok");
+            ShadeHouse(towerModel, "Wiezowiec");
+            ApplyBake(lobbyModel, "Lobby");
+            ApplyBake(basementModel, "Basement");
             ShadeHouse(ftthCabinetModel, "FTTHCabinet"); ShadeHouse(hqModel, "HQ"); ShadeHouse(serverModel, "ServerRoom");
             telecomTowerModel = await LoadArtModelAsync("infrastructure/TelecomTower.glb");
             Debug.Log($"Fiber Empire runtime GLB status: worker={workerModel != null}, houses={houseModels != null}, pine={pineModel != null}, autumn={autumnTreeModel != null}, truck={serviceTruckModel != null}, cabinet={ftthCabinetModel != null}, tower={telecomTowerModel != null}, pole={streetlightModel != null}");
@@ -226,6 +234,7 @@ namespace FiberEmpire.Gameplay
             BuildHeadquarters();
             BuildHqLevels();
             BuildServerRoom();
+            BuildEstate();
             BuildMachines();
             BuildScenery();
         }
@@ -483,19 +492,22 @@ namespace FiberEmpire.Gameplay
             }
             var target=player.transform.position+Vector3.up*1.5f;
             var rot=Quaternion.Euler(pitch,yaw,0);
-            cam.position=target+rot*(farCamera?new Vector3(0f,1.4f,-9f):new Vector3(.6f,.18f,-3.3f));
+            int inside=Interior;
+            cam.position=target+rot*(inside>0?new Vector3(.3f,.35f,-2.7f):farCamera?new Vector3(0f,1.4f,-9f):new Vector3(.6f,.18f,-3.3f));
             var feet=player.transform.position;
             bool indoors=Mathf.Abs(feet.x-HqCentre.x)<4.5f&&Mathf.Abs(feet.z-HqCentre.z)<6f||serverBuilt&&Mathf.Abs(feet.x-ServerCentre.x)<4f&&Mathf.Abs(feet.z-ServerCentre.z)<4f;
             RaycastHit wallHit;
-            if(indoors&&Physics.Linecast(target,cam.position,out wallHit))cam.position=Vector3.Lerp(target,wallHit.point,.85f);
+            if((indoors||inside>0)&&Physics.Linecast(target,cam.position,out wallHit))cam.position=Vector3.Lerp(target,wallHit.point,.85f);
             if(indoors)cam.position=new Vector3(cam.position.x,Mathf.Min(cam.position.y,3.3f),cam.position.z);
-            cam.rotation=Quaternion.Euler(farCamera?pitch+4f:pitch,yaw,0);
+            if(inside>0)cam.position=new Vector3(cam.position.x,Mathf.Min(cam.position.y,LobbyOrigin.y+2.5f),cam.position.z);
+            cam.rotation=Quaternion.Euler(farCamera&&inside==0?pitch+4f:pitch,yaw,0);
         }
         private void Update()
         {
             if(!player || !started)return;
             UpdateAudio();
-            UpdateGrass();
+            if(Interior==0) UpdateGrass();
+            UpdateBlocks();
             UpdatePeople();
             UpdateWorld();
             float h=0f,v=0f;
@@ -660,6 +672,7 @@ namespace FiberEmpire.Gameplay
             story=PlayerPrefs.GetInt("fe_story",jobs>0?1:0);
             orderStory=PlayerPrefs.GetInt("fe_order_story",jobs==0?0:-1);
             serverBuilt=PlayerPrefs.GetInt("fe_server",0)==1;
+            blocksWired=PlayerPrefs.GetInt("fe_blocks",0);
             // Older saves had a different job order: send them to the office for the next one.
             if(jobs>0&&!PlayerPrefs.HasKey("fe_story")){orderActive=false;orderStory=-1;missionStage=0;}
             owned=PlayerPrefs.GetInt("fe_owned",0);
@@ -681,6 +694,7 @@ namespace FiberEmpire.Gameplay
             PlayerPrefs.SetInt("fe_story",story);
             PlayerPrefs.SetInt("fe_order_story",orderStory);
             PlayerPrefs.SetInt("fe_server",serverBuilt?1:0);
+            PlayerPrefs.SetInt("fe_blocks",blocksWired);
             PlayerPrefs.SetInt("fe_owned",owned);
             PlayerPrefs.SetInt("fe_car",carChoice);
             PlayerPrefs.SetInt("fe_hq",hqLevel);

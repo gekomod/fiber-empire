@@ -22,6 +22,8 @@ namespace FiberEmpire.Gameplay
 
         private bool Paved(float x, float z)
         {
+            if (x > InteriorEdge) return true;
+            if (x > 3f && x < 56f && z > 212f && z < 270f && (x < 17.2f || Mathf.Abs(z - 241f) < 2.2f)) return true;   // estate car park and paths
             if (z > MainRoadStart - 2f && z < MainRoadEnd + 2f && Mathf.Abs(x - RoadBend(z)) < 4.7f) return true;
             if (Mathf.Abs(x) < CrossRoadHalf + 2f && Mathf.Abs(z - CrossRoadZ(x)) < 4.7f) return true;
             float side = x - RoadBend(z);

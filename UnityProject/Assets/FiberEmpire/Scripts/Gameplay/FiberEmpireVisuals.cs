@@ -108,7 +108,7 @@ namespace FiberEmpire.Gameplay
         {
             if (z > MainRoadStart - 10f && z < MainRoadEnd + 10f && Mathf.Abs(x - RoadBend(z)) < 14f) return true;
             if (Mathf.Abs(x) < CrossRoadHalf + 10f && Mathf.Abs(z - CrossRoadZ(x)) < 14f) return true;
-            if (x > -42f && x < 68f && z > -50f && z < 165f) return true;   // Brzozowo and the headquarters
+            if (x > -42f && x < 68f && z > -50f && z < 285f) return true;   // Brzozowo and the headquarters
             foreach (var village in Villages)
                 if (Mathf.Abs(x - village.Centre.x) < 52f && Mathf.Abs(z - village.Centre.z) < 52f) return true;
             return Mathf.Abs(x - DabrowaTower.x) < 12f && Mathf.Abs(z - DabrowaTower.z) < 12f;

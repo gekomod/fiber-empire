@@ -72,7 +72,7 @@ namespace FiberEmpire.Gameplay
             if (reset)
             {
                 money = 25000; subscribers = 128; jobs = 0; missionStage = 0;
-                xp = 0; staff = 0; vanLevel = 0; oltLevel = 0; orderActive = true; orderId = 0; story = 0; orderStory = 0; serverBuilt = false; owned = 0; carChoice = 0; hqLevel = 1;
+                xp = 0; staff = 0; vanLevel = 0; oltLevel = 0; orderActive = true; orderId = 0; story = 0; orderStory = 0; serverBuilt = false; owned = 0; blocksWired = 0; blockEntered = 0; carChoice = 0; hqLevel = 1;
                 bonusShare = 0f; bonusClients = 0;
                 SaveProgress();
             }

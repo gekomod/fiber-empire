@@ -50,6 +50,7 @@ namespace FiberEmpire.Gameplay
         // New jobs after the first five: the order number picks the kind of work and the village.
         private static Mission CreateOrder(int id)
         {
+            if (id >= BlockOrder) return BlockJob(Mathf.Min(id - BlockOrder, Blocks.Length - 1));
             int kind = id % 6, place = id / 6 + id;
             var village = Villages[place % Villages.Length];
             var outer = Villages[1 + place % 3];

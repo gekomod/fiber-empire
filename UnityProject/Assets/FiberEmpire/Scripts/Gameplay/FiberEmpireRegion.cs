@@ -295,6 +295,7 @@ namespace FiberEmpire.Gameplay
 
         private void UpdateLocation()
         {
+            if (Interior != 0) return;
             var village = VillageNear(player.transform.position);
             if (village == null || village == lastVillage) return;
             lastVillage = village;

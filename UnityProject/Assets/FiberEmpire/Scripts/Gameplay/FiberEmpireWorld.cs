@@ -29,6 +29,9 @@ namespace FiberEmpire.Gameplay
             hills *= Mathf.Clamp01((fromHq - 16f) / 8f);
             float fromServer = Mathf.Sqrt((wx - ServerCentre.x) * (wx - ServerCentre.x) + (wz - ServerCentre.z) * (wz - ServerCentre.z));
             hills *= Mathf.Clamp01((fromServer - 9f) / 8f);
+            // And under the housing estate.
+            float fromEstate = Mathf.Max(Mathf.Max(8f - wx, wx - 58f), Mathf.Max(212f - wz, wz - 270f));
+            hills *= Mathf.Clamp01((fromEstate - 2f) / 8f);
             return ((broad - .5f) * 3f + (detail - .5f) * .24f) * hills - .03f;
         }
 

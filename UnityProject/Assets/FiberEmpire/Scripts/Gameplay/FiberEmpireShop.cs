@@ -101,6 +101,12 @@ namespace FiberEmpire.Gameplay
                     found++;
                     choices.Add(new Choice(offer.Title + " – " + Reward(offer) + " zł", () => AcceptOrder(-1, id)));
                 }
+            int block = NextBlock();
+            if (block >= 0)
+            {
+                var job = BlockJob(block);
+                choices.Add(new Choice(job.Title + " – " + Reward(job) + " zł", () => AcceptOrder(-1, BlockOrder + block)));
+            }
             choices.Add(new Choice("SKLEP", ShowShop));
             ShowPanel("KOMPUTER – PANEL ZLECEŃ", body, choices.ToArray());
         }
