@@ -97,6 +97,8 @@ namespace FiberEmpire.Gameplay
             }
             BuildWorld(); BuildPlayer(); BuildCamera(); BuildAudio(); BuildVillagers(); BuildUnityUI();
             Notify("Witaj w FiberNet — rozpocznij nową grę.",5);
+            var shots = ShotFolder();
+            if (shots != null) StartCoroutine(TakeShots(shots));
         }
 
         private async Task<GameObject> LoadArtModelAsync(string relativePath)

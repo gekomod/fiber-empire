@@ -1,0 +1,68 @@
+name: Unity Screenshots
+
+# Builds a Linux player, lets it walk through the game and publishes what it rendered.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'UnityProject/**'
+      - '.github/workflows/unity-screenshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fiber-empire-screenshots
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+
+      - name: Build Linux player
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityProject
+          unityVersion: 6000.0.38f1
+          targetPlatform: StandaloneLinux64
+          buildsPath: build
+          buildName: FiberEmpire
+          allowDirtyBuild: true
+
+      - name: Run the game and take screenshots
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglu1-mesa > /dev/null
+          sudo chown -R "$USER" build
+          GAME="$(find build -type f -name 'FiberEmpire*' -perm -u+x ! -name '*.so' -print -quit)"
+          test -n "$GAME" || { echo "::error::No Linux player found"; find build -maxdepth 3; exit 1; }
+          mkdir -p shots
+          timeout 900 xvfb-run -a -s "-screen 0 1600x720x24" "$GAME" -force-glcore \
+            -screen-width 1600 -screen-height 720 -screen-fullscreen 0 \
+            -fe-shots "$PWD/shots" -logFile "$PWD/shots/player.log" || echo "player exit code $?"
+          grep -E "Fiber Empire|Exception|rror" shots/player.log | head -80 || true
+          ls -l shots
+          ls shots/*.jpg > /dev/null
+
+      - name: Publish screenshots
+        if: always()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: game-screenshots
+          name: Zrzuty z gry (automatyczne)
+          body: Ostatnie zrzuty z commita ${{ github.sha }}.
+          files: shots/*
+          prerelease: true
+          overwrite_files: true
